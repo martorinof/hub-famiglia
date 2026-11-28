@@ -1,1367 +1,2392 @@
 <!DOCTYPE html>
-<html lang="it" class="dark">
+<html lang="it">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hub Famiglia — Dashboard & Calendario</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-          },
-          colors: {
-            surface: '#0b0e17',
-            panel: '#111623',
-            card: '#161d2e',
-            borderSubtle: 'rgba(148, 163, 184, 0.14)',
-          }
-        }
-      }
-    };
-  </script>
+  <title>Hub Famiglia — Dashboard</title>
   <style>
-    /* Stili personalizzati per scrollbar sottili e animazioni fluide */
-    ::-webkit-scrollbar {
-      width: 7px;
-      height: 7px;
-    }
-    ::-webkit-scrollbar-track {
-      background: rgba(15, 23, 42, 0.35);
-    }
-    ::-webkit-scrollbar-thumb {
-      background: rgba(100, 116, 139, 0.45);
-      border-radius: 9999px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: rgba(148, 163, 184, 0.65);
+    :root {
+      --bg-app: #090d16;
+      --bg-panel: #101726;
+      --bg-panel-2: #162033;
+      --bg-input: #0c1220;
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(148, 163, 184, 0.28);
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+      --accent-soft: rgba(99, 102, 241, 0.18);
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
     }
 
-    .photo-stage-img {
-      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+    * {
+      box-sizing: border-box;
     }
-    .photo-stage:hover .photo-stage-img {
-      transform: scale(1.025);
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-app);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      min-height: 100vh;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .app-shell {
+      max-width: 1920px;
+      margin: 0 auto;
+      padding: 16px 20px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* TOP BAR */
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 14px 18px;
+    }
+
+    .clock-date-block {
+      display: flex;
+      align-items: baseline;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .clock-time {
+      font-size: 52px;
+      line-height: 1;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      color: #ffffff;
+    }
+
+    .clock-seconds {
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-left: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .date-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .date-day {
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #a5b4fc;
+    }
+
+    .date-full {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .nav-week-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .account-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: var(--bg-panel-2);
+      border: 1px solid var(--border-subtle);
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .dot-ok {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.7);
+      flex-shrink: 0;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 9px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-panel-2);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 600;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: #1f2d47;
+      border-color: var(--border-strong);
+    }
+
+    .btn:active {
+      transform: scale(0.99);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: transparent;
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-yt {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(239, 68, 68, 0.42);
+      color: #fca5a5;
+    }
+
+    .btn-yt:hover {
+      background: rgba(239, 68, 68, 0.26);
+    }
+
+    .btn-live {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: rgba(56, 189, 248, 0.42);
+      color: #7dd3fc;
+    }
+
+    .btn-live:hover {
+      background: rgba(56, 189, 248, 0.26);
+    }
+
+    .btn-frame {
+      background: rgba(168, 85, 247, 0.16);
+      border-color: rgba(168, 85, 247, 0.42);
+      color: #d8b4fe;
+    }
+
+    .btn-frame:hover {
+      background: rgba(168, 85, 247, 0.26);
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+    }
+
+    .btn-danger:hover {
+      background: rgba(239, 68, 68, 0.24);
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* CALENDAR FILTER STRIP */
+    .filter-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+    }
+
+    .filter-chips {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-panel-2);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      opacity: 0.65;
+      transition: all 0.15s ease;
+    }
+
+    .chip.active {
+      opacity: 1;
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.35);
+      background: #1d2940;
+    }
+
+    .chip-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .permissions-note {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .badge-rw {
+      color: #86efac;
+      background: rgba(34, 197, 94, 0.12);
+      border: 1px solid rgba(34, 197, 94, 0.28);
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .badge-ro {
+      color: #93c5fd;
+      background: rgba(59, 130, 246, 0.12);
+      border: 1px solid rgba(59, 130, 246, 0.28);
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    /* MAIN GRID */
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.75fr) minmax(360px, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 1120px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .card-title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .pill-count {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: #c7d2fe;
+      border: 1px solid rgba(99, 102, 241, 0.35);
+    }
+
+    .card-sub {
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    /* WEEKLY CALENDAR: DEFAULT COMPACT BUBBLE/BLOCK VIEW */
+    .week-grid-bubbles {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 900px) {
+      .week-grid-bubbles {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 540px) {
+      .week-grid-bubbles {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .day-col-bubble {
+      background: var(--bg-panel-2);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 10px;
+      min-height: 240px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .day-col-bubble.is-today {
+      border-color: var(--accent);
+      box-shadow: inset 0 0 0 1px rgba(99, 102, 241, 0.35);
+    }
+
+    .day-col-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .day-name {
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .day-num {
+      font-size: 15px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .day-col-bubble.is-today .day-num {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .event-bubble {
+      border-radius: 11px;
+      padding: 8px 10px;
+      border-left: 4px solid #6366f1;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      border-right: 1px solid rgba(255, 255, 255, 0.08);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(15, 23, 42, 0.88);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      cursor: pointer;
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+
+    .event-bubble:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.08);
+    }
+
+    .event-bubble.readonly {
+      cursor: default;
+    }
+
+    .event-bubble-time {
+      font-size: 11px;
+      font-weight: 700;
+      opacity: 0.88;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .event-bubble-title {
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.25;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .event-bubble-cal {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .empty-day-note {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      text-align: center;
+      padding: 18px 6px;
+      opacity: 0.75;
+    }
+
+    /* ALTERNATIVE HOUR GRID VIEW */
+    .hour-grid-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      background: var(--bg-panel-2);
+    }
+
+    .hour-grid-table {
+      width: 100%;
+      min-width: 720px;
+      border-collapse: collapse;
+    }
+
+    .hour-grid-table th,
+    .hour-grid-table td {
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      padding: 6px;
+      vertical-align: top;
+    }
+
+    .hour-grid-table th {
+      background: #121b2e;
+      font-size: 12px;
+      text-align: center;
+      padding: 8px 6px;
+    }
+
+    .hour-label {
+      width: 56px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-align: right !important;
+      padding-right: 8px !important;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hour-cell {
+      height: 34px;
+    }
+
+    .hour-event-pill {
+      display: block;
+      width: 100%;
+      text-align: left;
+      border-radius: 6px;
+      padding: 3px 6px;
+      margin-bottom: 3px;
+      font-size: 11px;
+      font-weight: 700;
+      border-left: 3px solid #fff;
+      background: rgba(15, 23, 42, 0.92);
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* RIGHT COLUMN STACK */
+    .right-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .tabs-bar {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .tab-btn {
+      padding: 7px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-panel-2);
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      border-color: transparent;
+      color: #ffffff;
+    }
+
+    .inline-add-form {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .input, .select, .textarea {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+      font-size: 13px;
+      color: var(--text-primary);
+      width: 100%;
+    }
+
+    .input:focus, .select:focus, .textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .inline-add-form .input {
+      flex: 1 1 160px;
+      width: auto;
+    }
+
+    .inline-add-form .select {
+      width: auto;
+      min-width: 118px;
+    }
+
+    .list-items {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 310px;
+      overflow-y: auto;
+    }
+
+    .list-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-panel-2);
+      border: 1px solid var(--border-subtle);
+      font-size: 13px;
+    }
+
+    .list-row-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .list-row-title {
+      font-weight: 600;
+      word-break: break-word;
+    }
+
+    .list-row-title.done {
+      text-decoration: line-through;
+      opacity: 0.55;
+    }
+
+    .tag-type {
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(99, 102, 241, 0.2);
+      color: #c7d2fe;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      border-radius: 6px;
+      padding: 4px 7px;
+      font-size: 13px;
+    }
+
+    .icon-btn:hover {
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.12);
+    }
+
+    /* MEALS & REWARDS INSIDE RIGHT MODULE */
+    .meals-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    @media (max-width: 540px) {
+      .meals-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .meal-box {
+      background: var(--bg-panel-2);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 10px;
+    }
+
+    .meal-box-title {
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #a5b4fc;
+      margin-bottom: 6px;
+    }
+
+    .kids-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    @media (max-width: 540px) {
+      .kids-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .kid-card {
+      background: var(--bg-panel-2);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .kid-name {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .kid-points {
+      font-size: 24px;
+      font-weight: 800;
+      color: #fde047;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kid-controls {
+      display: flex;
+      gap: 6px;
+    }
+
+    /* PHOTO CARD */
+    .photo-stage {
+      background: var(--bg-panel-2);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      min-height: 220px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .photo-stage img {
+      width: 100%;
+      max-height: 300px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .photo-empty {
+      padding: 28px 16px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    .photo-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* MODALS */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-panel {
+      width: 100%;
+      max-width: 660px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 560px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .form-field.full {
+      grid-column: 1 / -1;
+    }
+
+    .form-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .modal-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .modal-footer-right {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-left: auto;
+    }
+
+    .subcal-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-panel-2);
+      border: 1px solid var(--border-subtle);
+      margin-bottom: 8px;
+    }
+
+    .subcal-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .color-preset {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      padding: 0;
+    }
+
+    input[type="color"] {
+      width: 36px;
+      height: 28px;
+      border: none;
+      background: transparent;
+      padding: 0;
+      cursor: pointer;
+    }
+
+    /* FULLSCREEN PHOTO FRAME OVERLAY */
+    .photo-frame-overlay {
+      position: fixed;
+      inset: 0;
+      background: #04070d;
+      z-index: 2000;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 20px;
+    }
+
+    .photo-frame-overlay.open {
+      display: flex;
+    }
+
+    .photo-frame-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: rgba(16, 23, 38, 0.78);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+    }
+
+    .photo-frame-main {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px 0;
+      overflow: hidden;
+    }
+
+    .photo-frame-main img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      border-radius: var(--radius-md);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75);
+    }
+
+    .photo-frame-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 3000;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: all 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
     }
   </style>
 </head>
-<body class="bg-surface text-slate-100 font-sans antialiased min-h-screen flex flex-col selection:bg-indigo-500/30 selection:text-indigo-200">
-  <!-- Barra Superiore Principale -->
-  <header class="sticky top-0 z-30 bg-panel/95 backdrop-blur-md border-b border-borderSubtle px-4 sm:px-6 py-3">
-    <div class="max-w-[1920px] mx-auto flex flex-wrap items-center justify-between gap-4">
-      <!-- Sinistra: Ora e Data Ingrandite per Lettura a Distanza -->
-      <div class="flex items-center gap-4 sm:gap-5">
-        <div class="bg-card/90 border border-slate-700/70 rounded-2xl px-4 sm:px-5 py-2.5 shadow-lg flex items-baseline gap-3.5">
-          <span id="liveClock" class="text-3xl sm:text-5xl font-extrabold tracking-tight text-white tabular-nums leading-none">
-            16:15
-          </span>
-          <span id="liveSeconds" class="text-sm sm:text-base font-semibold text-indigo-400 tabular-nums">
-            00s
-          </span>
-        </div>
-        <div class="flex flex-col">
-          <span id="liveWeekday" class="text-sm sm:text-lg font-bold uppercase tracking-wider text-indigo-300">
-            Sabato
-          </span>
-          <span id="liveDate" class="text-base sm:text-2xl font-semibold text-slate-100 leading-snug">
-            28 Novembre 2026
-          </span>
+<body>
+  <div class="app-shell">
+    <!-- TOP HEADER -->
+    <header class="top-bar">
+      <div class="clock-date-block">
+        <div class="clock-time" id="clockTime">16:37<span class="clock-seconds" id="clockSec">00s</span></div>
+        <div class="date-meta">
+          <span class="date-day" id="dateDay">SABATO</span>
+          <span class="date-full" id="dateFull">28 Novembre 2026</span>
         </div>
       </div>
 
-      <!-- Centro: Titolo Hub & Navigazione Settimana -->
-      <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
-        <div class="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-card/70 border border-borderSubtle text-xs text-slate-300 mr-1">
-          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span>Hub Famiglia • Surface Cucina</span>
-        </div>
-
-        <button
-          id="prevWeekBtn"
-          type="button"
-          class="px-3 py-2 rounded-xl bg-card hover:bg-slate-700/70 border border-borderSubtle text-sm font-medium text-slate-200 transition active:scale-[0.98]"
-          title="Settimana precedente"
-        >
-          ← Prec
-        </button>
-        <button
-          id="todayBtn"
-          type="button"
-          class="px-3.5 py-2 rounded-xl bg-card hover:bg-slate-700/70 border border-borderSubtle text-sm font-semibold text-indigo-300 transition active:scale-[0.98]"
-        >
-          Oggi
-        </button>
-        <button
-          id="nextWeekBtn"
-          type="button"
-          class="px-3 py-2 rounded-xl bg-card hover:bg-slate-700/70 border border-borderSubtle text-sm font-medium text-slate-200 transition active:scale-[0.98]"
-          title="Settimana successiva"
-        >
-          Succ →
-        </button>
-        <span id="weekRangeLabel" class="px-3 py-2 rounded-xl bg-slate-900/80 border border-borderSubtle text-sm font-semibold text-slate-200">
-          23 – 29 Nov 2026
+      <div class="nav-week-group">
+        <span class="account-pill" title="Account principale">
+          <span class="dot-ok"></span>
+          <span id="primaryAccountLabel">francescomartorino@gmail.com</span>
         </span>
+        <button class="btn btn-sm" id="prevWeekBtn" type="button">&larr; Prec</button>
+        <button class="btn btn-sm" id="todayWeekBtn" type="button">Oggi</button>
+        <button class="btn btn-sm" id="nextWeekBtn" type="button">Succ &rarr;</button>
+        <span class="badge-rw" id="weekRangeLabel"></span>
       </div>
 
-      <!-- Destra: Azioni Rapide, Impostazioni Colori e Nuovo Impegno -->
-      <div class="flex items-center gap-2.5">
-        <button
-          id="openSettingsBtn"
-          type="button"
-          class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-card hover:bg-slate-700/80 border border-slate-600/60 text-sm font-semibold text-slate-100 shadow-sm transition cursor-pointer"
-        >
-          <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-          </svg>
-          <span>Impostazioni</span>
-        </button>
-
-        <button
-          id="openNewEventBtn"
-          type="button"
-          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold shadow-lg shadow-indigo-600/25 transition active:scale-[0.98] cursor-pointer"
-        >
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-          </svg>
-          <span>+ Nuovo Impegno</span>
-        </button>
+      <div class="top-actions">
+        <button class="btn" id="syncBtn" type="button">Sincronizza</button>
+        <button class="btn btn-yt" id="youtubeBtn" type="button">YouTube</button>
+        <button class="btn btn-live" id="geminiLiveBtn" type="button">Gemini Live</button>
+        <button class="btn btn-frame" id="openFrameBtn" type="button">Cornice Foto</button>
+        <button class="btn" id="openSettingsBtn" type="button">Impostazioni</button>
+        <button class="btn btn-primary" id="openNewEventBtn" type="button">+ Nuovo Impegno</button>
       </div>
-    </div>
-  </header>
+    </header>
 
-  <!-- Barra Filtri Sottocalendari / Membri -->
-  <section class="bg-panel/60 border-b border-borderSubtle px-4 sm:px-6 py-2.5">
-    <div class="max-w-[1920px] mx-auto flex flex-wrap items-center justify-between gap-2">
-      <div class="flex items-center gap-2 flex-wrap" id="calendarFiltersContainer">
-        <!-- Generato dinamicamente via JS -->
-      </div>
-      <div class="text-xs text-slate-400 flex items-center gap-3">
-        <span class="inline-flex items-center gap-1.5">
-          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-          <span>Scrittura attiva: <strong class="text-slate-200">alessandra.prestipino@gmail.com</strong></span>
-        </span>
-        <span class="hidden md:inline text-slate-600">•</span>
-        <span class="hidden md:inline">Festività in Italia: <strong class="text-slate-300">Sola lettura</strong></span>
-      </div>
-    </div>
-  </section>
-
-  <!-- Notifica / Toast non bloccante -->
-  <div id="toastBanner" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden pointer-events-none">
-    <div id="toastMessage" class="px-4 py-2.5 rounded-xl bg-slate-900/95 border border-indigo-400/40 text-sm font-medium text-white shadow-2xl"></div>
-  </div>
-
-  <!-- Layout Principale: Griglia Calendario a Sinistra + Colonna Impegni/Spesa & Grande Box Foto a Destra -->
-  <main class="flex-1 max-w-[1920px] w-full mx-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-    <!-- Colonna Sinistra (8/12 su desktop): Griglia Settimanale Calendario -->
-    <section class="lg:col-span-8 bg-panel border border-borderSubtle rounded-2xl flex flex-col overflow-hidden shadow-xl">
-      <div class="px-4 py-3 border-b border-borderSubtle flex items-center justify-between bg-card/40">
-        <div class="flex items-center gap-2.5">
-          <h2 class="text-base sm:text-lg font-bold text-white">Calendario Settimanale</h2>
-          <span id="activeEventsCountBadge" class="text-xs px-2.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-400/25 font-medium">
-            0 impegni visibili
-          </span>
-        </div>
-        <span class="text-xs text-slate-400">Clicca su un impegno scrivibile per modificarlo o eliminarlo</span>
-      </div>
-
-      <!-- Contenitore Scorrevole Orizzontalmente su Schermi Piccoli -->
-      <div class="flex-1 overflow-x-auto">
-        <div class="min-w-[780px] h-full flex flex-col">
-          <!-- Intestazione Giorni della Settimana -->
-          <div id="weekDaysHeader" class="grid grid-cols-[64px_repeat(7,minmax(0,1fr))] border-b border-borderSubtle bg-card/60 sticky top-0 z-10">
-            <!-- Popolato da JS -->
-          </div>
-
-          <!-- Corpo Ore (07:00 - 21:00) -->
-          <div id="calendarGridBody" class="relative grid grid-cols-[64px_repeat(7,minmax(0,1fr))] flex-1">
-            <!-- Popolato da JS -->
-          </div>
-        </div>
+    <!-- SUBCALENDARS FILTER BAR -->
+    <section class="filter-strip" aria-label="Filtri sottocalendari e permessi">
+      <div class="filter-chips" id="filterChipsContainer"></div>
+      <div class="permissions-note">
+        <span class="badge-rw">Lettura/Scrittura/Modifica: francescomartorino@gmail.com &amp; alessandra.prestipino@gmail.com</span>
+        <span class="badge-ro">Festività in Italia: Sola lettura (escluso da nuovi impegni)</span>
+        <span id="syncStatusText">Pronto</span>
       </div>
     </section>
 
-    <!-- Colonna Destra (4/12 su desktop): Impegni & Lista Spesa + Box Foto Grande Visibile da Lontano -->
-    <aside class="lg:col-span-4 flex flex-col gap-5">
-      <!-- Card Impegni & Lista Spesa -->
-      <section class="bg-panel border border-borderSubtle rounded-2xl p-4 sm:p-5 shadow-xl flex flex-col">
-        <div class="flex items-center justify-between gap-2 mb-3.5">
-          <div>
-            <h2 class="text-lg font-bold text-white leading-tight">Impegni &amp; Lista Spesa</h2>
-            <p class="text-xs text-slate-400 mt-0.5">Promemoria rapidi e spesa condivisa in cucina</p>
+    <!-- MAIN CONTENT GRID -->
+    <main class="main-grid">
+      <!-- LEFT: WEEKLY CALENDAR -->
+      <section class="card">
+        <div class="card-header">
+          <div class="card-title-group">
+            <h1 class="card-title">Calendario Settimanale</h1>
+            <span class="pill-count" id="weekEventCount">0 impegni questa settimana</span>
           </div>
-          <span id="todoOpenCount" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/25 text-xs font-semibold">
-            0 attivi
-          </span>
+          <div class="nav-week-group">
+            <button class="btn btn-sm" id="toggleCalViewBtn" type="button">Vista Griglia Ore</button>
+            <span class="card-sub">Clicca su un impegno modificabile per aprirlo</span>
+          </div>
         </div>
 
-        <!-- Tabs Filtro Lista -->
-        <div class="grid grid-cols-3 gap-1.5 bg-surface/80 p-1 rounded-xl border border-borderSubtle mb-3.5">
-          <button type="button" data-todo-filter="all" class="todo-tab py-1.5 px-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition cursor-pointer">
-            Tutti
-          </button>
-          <button type="button" data-todo-filter="spesa" class="todo-tab py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer">
-            Lista Spesa
-          </button>
-          <button type="button" data-todo-filter="impegno" class="todo-tab py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer">
-            Impegni Rapidi
-          </button>
-        </div>
-
-        <!-- Form Aggiunta Rapida -->
-        <form id="quickTodoForm" class="flex flex-col sm:flex-row gap-2 mb-3.5">
-          <select
-            id="quickTodoCategory"
-            class="bg-card border border-slate-700 rounded-xl px-2.5 py-2 text-xs font-medium text-slate-200 focus:outline-none focus:border-indigo-500"
-          >
-            <option value="spesa">Spesa</option>
-            <option value="impegno">Impegno</option>
-          </select>
-          <input
-            id="quickTodoInput"
-            type="text"
-            placeholder="Aggiungi prodotto o impegno..."
-            class="flex-1 bg-card border border-slate-700 rounded-xl px-3 py-2 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-indigo-500"
-            required
-          />
-          <button
-            type="submit"
-            class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition cursor-pointer shrink-0"
-          >
-            Aggiungi
-          </button>
-        </form>
-
-        <!-- Elenco Elementi -->
-        <ul id="todoListContainer" class="space-y-2 max-h-[250px] overflow-y-auto pr-1">
-          <!-- Popolato da JS -->
-        </ul>
+        <div id="calendarViewContainer"></div>
       </section>
 
-      <!-- Box Foto Grande e Ben Visibile da Lontano -->
-      <section class="bg-panel border border-borderSubtle rounded-2xl p-4 sm:p-5 shadow-xl flex-1 flex flex-col justify-between min-h-[340px] sm:min-h-[400px]">
-        <div class="flex items-center justify-between gap-2 mb-3">
-          <div>
-            <h2 class="text-base sm:text-lg font-bold text-white">Album di Famiglia</h2>
-            <p class="text-xs text-slate-400">Visualizzazione ampia per lettura a distanza</p>
-          </div>
-          <div class="flex items-center gap-1.5">
-            <button
-              id="prevPhotoBtn"
-              type="button"
-              class="px-2.5 py-1.5 rounded-lg bg-card hover:bg-slate-700 border border-borderSubtle text-xs font-semibold text-slate-200 transition cursor-pointer"
-              title="Foto precedente"
-            >
-              ◀
-            </button>
-            <button
-              id="nextPhotoBtn"
-              type="button"
-              class="px-2.5 py-1.5 rounded-lg bg-card hover:bg-slate-700 border border-borderSubtle text-xs font-semibold text-slate-200 transition cursor-pointer"
-              title="Foto successiva"
-            >
-              ▶
-            </button>
-            <label
-              for="uploadPhotoInput"
-              class="px-3 py-1.5 rounded-lg bg-indigo-600/90 hover:bg-indigo-500 text-white text-xs font-semibold transition cursor-pointer"
-            >
-              Cambia Foto
-            </label>
-            <input id="uploadPhotoInput" type="file" accept="image/*" class="hidden" />
-          </div>
-        </div>
-
-        <!-- Riquadro Fotografico Grande -->
-        <div class="photo-stage relative flex-1 w-full min-h-[260px] sm:min-h-[310px] rounded-2xl overflow-hidden bg-slate-900 border border-slate-700/80 shadow-inner flex items-center justify-center">
-          <img
-            id="familyPhotoImg"
-            src="https://placehold.co/960x720/1e293b/e2e8f0?text=Famiglia+Martorino%0AHub+Cucina+%E2%80%A2+Novembre+2026"
-            alt="Foto di famiglia sul display in cucina"
-            onerror="this.onerror=null;this.src='https://placehold.co/960x720/1e293b/e2e8f0?text=Foto+di+Famiglia';"
-            class="photo-stage-img w-full h-full object-cover"
-          />
-          <!-- Overlay didascalia leggibile a distanza -->
-          <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/90 via-slate-950/55 to-transparent p-4 pt-10 flex items-end justify-between gap-3">
-            <div>
-              <p id="familyPhotoCaption" class="text-base sm:text-xl font-bold text-white drop-shadow">
-                Domenica al Parco con Nicolò
-              </p>
-              <p id="familyPhotoMeta" class="text-xs sm:text-sm text-slate-300">
-                Novembre 2026 • Foto 1 di 3
-              </p>
+      <!-- RIGHT: HOUSEHOLD MODULES & PHOTO CARD -->
+      <aside class="right-stack">
+        <section class="card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <h2 class="card-title">Casa, Spesa, Pasti &amp; Premi</h2>
+              <span class="pill-count" id="activeTasksCount">0 attivi</span>
             </div>
-            <span class="px-2.5 py-1 rounded-lg bg-white/15 backdrop-blur-sm text-xs font-semibold text-white shrink-0">
-              Grande Formato
-            </span>
           </div>
-        </div>
-      </section>
-    </aside>
-  </main>
 
-  <!-- Modale Nuovo / Modifica Impegno (Calendario Unificato: Comanda il Calendario) -->
-  <div id="eventModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
-    <div class="bg-panel border border-slate-700/80 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden">
-      <div class="px-6 py-4 border-b border-borderSubtle flex items-center justify-between bg-card/50">
-        <div>
-          <h3 id="eventModalTitle" class="text-lg font-bold text-white">Nuovo Impegno</h3>
-          <p class="text-xs text-slate-400">Il calendario selezionato determina colore e profilo/filtro associato</p>
-        </div>
-        <button id="closeEventModalBtn" type="button" class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer">
-          ✕
-        </button>
+          <div class="tabs-bar" role="tablist">
+            <button class="tab-btn active" data-tab="tutti" type="button">Tutti</button>
+            <button class="tab-btn" data-tab="spesa" type="button">Lista Spesa</button>
+            <button class="tab-btn" data-tab="impegni" type="button">Impegni &amp; Scadenze</button>
+            <button class="tab-btn" data-tab="pasti" type="button">Pranzo &amp; Cena</button>
+            <button class="tab-btn" data-tab="premi" type="button">Premi Bambini</button>
+          </div>
+
+          <div id="modulePanelContainer"></div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <h2 class="card-title">Foto di Famiglia</h2>
+            </div>
+            <div class="nav-week-group">
+              <button class="btn btn-sm" id="prevPhotoBtn" type="button">&lsaquo;</button>
+              <button class="btn btn-sm" id="nextPhotoBtn" type="button">&rsaquo;</button>
+              <button class="btn btn-sm btn-frame" id="openFrameBtn2" type="button">Cornice Foto</button>
+            </div>
+          </div>
+
+          <div class="photo-stage" id="photoStage">
+            <div class="photo-empty">
+              Nessuna foto caricata. Premi <strong>Cornice Foto</strong> per caricare più immagini e avviare lo scorrimento automatico.
+            </div>
+          </div>
+
+          <div class="photo-footer">
+            <span class="card-sub" id="photoCaption">0 / 0 foto</span>
+            <label class="btn btn-sm" style="margin:0;">
+              Carica Foto
+              <input type="file" id="quickPhotoInput" accept="image/*" multiple hidden />
+            </label>
+          </div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <!-- MODAL: NEW / EDIT EVENT -->
+  <div class="modal-backdrop" id="eventModal" role="dialog" aria-modal="true" aria-labelledby="eventModalTitle">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h3 class="modal-title" id="eventModalTitle">Nuovo Impegno</h3>
+        <button class="icon-btn" id="closeEventModalBtn" type="button">&times;</button>
       </div>
 
-      <form id="eventForm" class="p-6 space-y-4">
-        <input type="hidden" id="editingEventId" />
+      <form id="eventForm">
+        <input type="hidden" id="eventEditId" />
+        <div class="form-grid">
+          <div class="form-field full">
+            <label class="form-label" for="eventTitle">Titolo</label>
+            <input class="input" id="eventTitle" type="text" required placeholder="Es. Turno, Lezione, Visita, Compleanno..." />
+          </div>
 
-        <div>
-          <label for="eventTitle" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
-            Titolo
-          </label>
-          <input
-            id="eventTitle"
-            type="text"
-            required
-            placeholder="Es. Visita pediatra, Turno mattina, Riunione..."
-            class="w-full bg-card border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-indigo-500"
-          />
-        </div>
+          <div class="form-field">
+            <label class="form-label" for="eventDate">Data</label>
+            <input class="input" id="eventDate" type="date" required />
+          </div>
 
-        <!-- Selettore Unificato del Calendario (Solo calendari scrivibili; Festività in Italia escluso) -->
-        <div>
-          <label for="eventCalendarSelect" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
-            Calendario (Comanda Profilo / Filtro e Colore)
-          </label>
-          <select
-            id="eventCalendarSelect"
-            required
-            class="w-full bg-card border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-white focus:outline-none focus:border-indigo-500"
-          >
-            <!-- Popolato dinamicamente con soli calendari writable === true -->
-          </select>
+          <div class="form-field">
+            <label class="form-label" for="eventCalendarSelect">Calendario / Chi (Unificato)</label>
+            <select class="select" id="eventCalendarSelect"></select>
+          </div>
 
-          <!-- Anteprima Dinamica del Profilo/Filtro e Colore Comandato dal Calendario -->
-          <div id="calendarUnifiedPreview" class="mt-2.5 p-3 rounded-xl bg-surface/90 border border-borderSubtle flex items-center justify-between gap-3">
-            <div class="flex items-center gap-2.5">
-              <span id="previewCalendarSwatch" class="w-4 h-4 rounded-full shrink-0 border border-white/20"></span>
-              <div class="text-xs">
-                <span class="text-slate-400">Profilo / Filtro assegnato:</span>
-                <strong id="previewMappedPerson" class="text-white ml-1">Famiglia</strong>
-              </div>
-            </div>
-            <span id="previewCalendarPermission" class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">
-              Lettura / Scrittura
-            </span>
+          <div class="form-field">
+            <label class="form-label" for="eventStart">Inizio</label>
+            <input class="input" id="eventStart" type="time" value="09:00" required />
+          </div>
+
+          <div class="form-field">
+            <label class="form-label" for="eventEnd">Fine</label>
+            <input class="input" id="eventEnd" type="time" value="10:00" required />
+          </div>
+
+          <div class="form-field full">
+            <label class="form-label" for="eventNotes">Luogo / Note</label>
+            <input class="input" id="eventNotes" type="text" placeholder="Note opzionali..." />
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div>
-            <label for="eventDate" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
-              Data
-            </label>
-            <input
-              id="eventDate"
-              type="date"
-              required
-              class="w-full bg-card border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"
-            />
-          </div>
-          <div>
-            <label for="eventStart" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
-              Inizio
-            </label>
-            <input
-              id="eventStart"
-              type="time"
-              required
-              value="17:00"
-              class="w-full bg-card border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"
-            />
-          </div>
-          <div>
-            <label for="eventEnd" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
-              Fine
-            </label>
-            <input
-              id="eventEnd"
-              type="time"
-              required
-              value="18:00"
-              class="w-full bg-card border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"
-            />
-          </div>
-        </div>
-
-        <div>
-          <label for="eventLocation" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
-            Luogo / Note
-          </label>
-          <input
-            id="eventLocation"
-            type="text"
-            placeholder="Es. Palestra, Reparto, Cucina..."
-            class="w-full bg-card border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-indigo-500"
-          />
-        </div>
-
-        <div class="pt-2 flex items-center justify-between gap-3">
-          <button
-            id="deleteEventBtn"
-            type="button"
-            class="hidden px-4 py-2.5 rounded-xl bg-rose-600/20 hover:bg-rose-600/35 border border-rose-500/40 text-rose-300 text-sm font-semibold transition cursor-pointer"
-          >
-            Elimina
-          </button>
-          <div class="ml-auto flex items-center gap-2.5">
-            <button
-              id="cancelEventModalBtn"
-              type="button"
-              class="px-4 py-2.5 rounded-xl bg-card hover:bg-slate-700 border border-borderSubtle text-sm font-semibold text-slate-200 transition cursor-pointer"
-            >
-              Annulla
-            </button>
-            <button
-              type="submit"
-              class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold shadow-lg shadow-indigo-600/25 transition cursor-pointer"
-            >
-              Salva
-            </button>
+        <div class="modal-footer">
+          <button class="btn btn-danger" id="deleteEventBtn" type="button" style="display:none;">Elimina</button>
+          <div class="modal-footer-right">
+            <button class="btn" id="cancelEventBtn" type="button">Annulla</button>
+            <button class="btn btn-primary" type="submit">Salva Impegno</button>
           </div>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Modale Impostazioni Sottocalendari & Colori -->
-  <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
-    <div class="bg-panel border border-slate-700/80 rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
-      <div class="px-6 py-4 border-b border-borderSubtle flex items-center justify-between bg-card/50">
-        <div>
-          <h3 class="text-lg font-bold text-white">Impostazioni Sottocalendari &amp; Colori</h3>
-          <p class="text-xs text-slate-400">Scegli liberamente il colore di ogni sottocalendario (salvato automaticamente)</p>
+  <!-- MODAL: SETTINGS (ACCOUNT, GOOGLE IDs, SUBCALENDAR COLORS) -->
+  <div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h3 class="modal-title" id="settingsModalTitle">Impostazioni Hub Famiglia</h3>
+        <button class="icon-btn" id="closeSettingsModalBtn" type="button">&times;</button>
+      </div>
+
+      <div class="form-grid" style="margin-bottom:16px;">
+        <div class="form-field">
+          <label class="form-label" for="cfgPrimaryAccount">Account Principale</label>
+          <input class="input" id="cfgPrimaryAccount" type="email" />
         </div>
-        <button id="closeSettingsModalBtn" type="button" class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer">
-          ✕
-        </button>
+        <div class="form-field">
+          <label class="form-label" for="cfgSharedAccount">Account Condiviso (Lettura/Scrittura/Modifica)</label>
+          <input class="input" id="cfgSharedAccount" type="email" />
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="cfgGoogleClientId">Google OAuth Client ID</label>
+          <input class="input" id="cfgGoogleClientId" type="text" placeholder="Inserisci Client ID Google Cloud..." />
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="cfgGoogleApiKey">Google Calendar API Key</label>
+          <input class="input" id="cfgGoogleApiKey" type="text" placeholder="Inserisci API Key Google..." />
+        </div>
+        <div class="form-field full">
+          <label class="form-label" for="cfgGeminiApiKey">Gemini API Key (per Gemini Live)</label>
+          <input class="input" id="cfgGeminiApiKey" type="password" placeholder="Inserisci Gemini API Key..." />
+        </div>
       </div>
 
-      <div id="settingsCalendarsList" class="p-6 space-y-3.5 overflow-y-auto flex-1">
-        <!-- Popolato dinamicamente via JS -->
+      <div class="form-field full">
+        <label class="form-label">Colori Sottocalendari (a piacimento)</label>
+        <div id="subcalendarColorsList"></div>
       </div>
 
-      <div class="px-6 py-4 border-t border-borderSubtle bg-card/40 flex items-center justify-between gap-3">
-        <button
-          id="resetColorsBtn"
-          type="button"
-          class="px-4 py-2 rounded-xl bg-card hover:bg-slate-700 border border-borderSubtle text-xs font-semibold text-amber-300 transition cursor-pointer"
-        >
-          Ripristina Colori Predefiniti
-        </button>
-        <button
-          id="doneSettingsBtn"
-          type="button"
-          class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold transition cursor-pointer"
-        >
-          Fatto
-        </button>
+      <div class="modal-footer">
+        <button class="btn btn-sm" id="resetColorsBtn" type="button">Ripristina Colori Default</button>
+        <div class="modal-footer-right">
+          <button class="btn" id="connectGoogleBtn" type="button">Collega Account Google</button>
+          <button class="btn btn-primary" id="saveSettingsBtn" type="button">Salva Impostazioni</button>
+        </div>
       </div>
     </div>
   </div>
 
+  <!-- MODAL: YOUTUBE -->
+  <div class="modal-backdrop" id="youtubeModal" role="dialog" aria-modal="true" aria-labelledby="youtubeModalTitle">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h3 class="modal-title" id="youtubeModalTitle">YouTube</h3>
+        <button class="icon-btn" id="closeYoutubeModalBtn" type="button">&times;</button>
+      </div>
+
+      <div class="inline-add-form">
+        <input class="input" id="ytQueryInput" type="text" placeholder="Incolla link/ID YouTube o cerca argomento..." />
+        <button class="btn btn-yt" id="ytPlayBtn" type="button">Apri / Riproduci</button>
+        <button class="btn" id="ytSearchTabBtn" type="button">Cerca su YouTube</button>
+      </div>
+
+      <div id="ytPlayerContainer" style="border-radius:12px; overflow:hidden; background:#070b13; min-height:240px; display:flex; align-items:center; justify-content:center; border:1px solid var(--border-subtle);">
+        <span class="card-sub">Inserisci un link o ID video YouTube per riprodurlo qui, oppure apri la ricerca su YouTube.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: GEMINI LIVE -->
+  <div class="modal-backdrop" id="geminiModal" role="dialog" aria-modal="true" aria-labelledby="geminiModalTitle">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h3 class="modal-title" id="geminiModalTitle">Gemini Live</h3>
+        <button class="icon-btn" id="closeGeminiModalBtn" type="button">&times;</button>
+      </div>
+
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+        <button class="btn btn-live" id="geminiMicBtn" type="button">Avvia Ascolto Vocale</button>
+        <label class="btn btn-sm" style="margin:0;">
+          <input type="checkbox" id="geminiSpeakToggle" checked style="margin-right:6px;" /> Risposta Vocale
+        </label>
+      </div>
+
+      <div id="geminiLog" style="background:var(--bg-panel-2); border:1px solid var(--border-subtle); border-radius:12px; padding:12px; min-height:160px; max-height:240px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; margin-bottom:12px; font-size:13px;">
+        <div class="card-sub">Chiedi pure su impegni, pasti, spesa o attività della giornata.</div>
+      </div>
+
+      <form id="geminiPromptForm" style="display:flex; gap:8px;">
+        <input class="input" id="geminiPromptInput" type="text" placeholder="Scrivi un messaggio per Gemini Live..." />
+        <button class="btn btn-primary" type="submit">Invia</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- FULLSCREEN PHOTO FRAME -->
+  <div class="photo-frame-overlay" id="photoFrameOverlay" role="dialog" aria-modal="true" aria-label="Modalità Cornice Foto">
+    <div class="photo-frame-top">
+      <div class="nav-week-group">
+        <strong>Modalità Cornice Foto</strong>
+        <span class="card-sub" id="frameCounterLabel">0 / 0</span>
+      </div>
+
+      <div class="nav-week-group">
+        <label class="btn btn-sm" style="margin:0;">
+          Carica Foto (più file)
+          <input type="file" id="framePhotoInput" accept="image/*" multiple hidden />
+        </label>
+        <button class="btn btn-sm" id="framePrevBtn" type="button">&lsaquo; Precedente</button>
+        <button class="btn btn-sm btn-primary" id="frameAutoBtn" type="button">Auto-Scroll: ON</button>
+        <button class="btn btn-sm" id="frameNextBtn" type="button">Successiva &rsaquo;</button>
+        <select class="select" id="frameIntervalSelect" style="width:auto; padding:5px 8px; font-size:12px;">
+          <option value="4000">4s</option>
+          <option value="8000" selected>8s</option>
+          <option value="15000">15s</option>
+          <option value="30000">30s</option>
+        </select>
+        <button class="btn btn-sm btn-danger" id="closeFrameBtn" type="button">Esci</button>
+      </div>
+    </div>
+
+    <div class="photo-frame-main" id="frameMainStage">
+      <div class="photo-empty">Carica una o più foto per avviare la cornice digitale.</div>
+    </div>
+
+    <div class="photo-frame-bottom">
+      <button class="btn btn-sm btn-danger" id="clearPhotosBtn" type="button">Svuota Foto</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toastBox"></div>
+
   <script>
-    /**
-     * Hub Famiglia — Stato applicativo, persistenza in localStorage e rendering completo
-     */
     (function () {
-      const STORAGE_KEYS = {
-        CALENDARS: 'hub_famiglia_calendars_v1',
-        EVENTS: 'hub_famiglia_events_v1',
-        TODOS: 'hub_famiglia_todos_v1',
-        PHOTOS: 'hub_famiglia_photos_v1',
-        PHOTO_INDEX: 'hub_famiglia_photo_idx_v1'
-      };
+      const STORAGE_KEY = "hub_famiglia_state_v1";
 
-      const COLOR_PRESETS = [
-        '#6366f1', // Indigo
-        '#ec4899', // Rosa
-        '#10b981', // Smeraldo
-        '#f59e0b', // Ambra
-        '#06b6d4', // Ciano
-        '#a855f7', // Viola
-        '#ef4444', // Rosso
-        '#3b82f6'  // Blu
-      ];
-
-      // Definizione sottocalendari:
-      // - alessandra.prestipino@gmail.com: writable = true (lettura/scrittura/modifica attiva)
-      // - Festività in Italia: writable = false (sola lettura, escluso da creazione nuovi impegni)
       const DEFAULT_CALENDARS = [
-        {
-          id: 'cal_lavoro_scuola',
-          name: 'Lavoro_Scuola',
-          mappedPerson: 'Lavoro & Scuola',
-          color: '#f59e0b',
-          writable: true
-        },
-        {
-          id: 'cal_turni_ospedale',
-          name: 'Lavoro_turniOspedale',
-          mappedPerson: 'Turni Ospedale',
-          color: '#ef4444',
-          writable: true
-        },
-        {
-          id: 'cal_nicolo_santi',
-          name: 'Nicolò Santi',
-          mappedPerson: 'Nicolò Santi',
-          color: '#10b981',
-          writable: true
-        },
-        {
-          id: 'cal_alessandra',
-          name: 'alessandra.prestipino@gmail.com',
-          mappedPerson: 'Alessandra',
-          color: '#ec4899',
-          writable: true
-        },
-        {
-          id: 'cal_famiglia',
-          name: 'Famiglia',
-          mappedPerson: 'Famiglia',
-          color: '#6366f1',
-          writable: true
-        },
-        {
-          id: 'cal_festivita_italia',
-          name: 'Festività in Italia',
-          mappedPerson: 'Festività',
-          color: '#06b6d4',
-          writable: false
-        }
+        { id: "Lavoro_Scuola", label: "Lavoro_Scuola", who: "Francesco", color: "#f59e0b", writable: true },
+        { id: "Lavoro_turniOspedale", label: "Lavoro_turniOspedale", who: "Alessandra", color: "#ef4444", writable: true },
+        { id: "Nicolò Santi", label: "Nicolò Santi", who: "Nicolò", color: "#10b981", writable: true },
+        { id: "alessandra.prestipino@gmail.com", label: "alessandra.prestipino@gmail.com", who: "Alessandra", color: "#ec4899", writable: true },
+        { id: "Famiglia", label: "Famiglia", who: "Famiglia", color: "#6366f1", writable: true },
+        { id: "Festività in Italia", label: "Festività in Italia", who: "Festività", color: "#06b6d4", writable: false }
       ];
 
-      // Settimana di riferimento intorno a Sabato 28 Novembre 2026 (Lun 23 Nov - Dom 29 Nov 2026)
-      const DEFAULT_EVENTS = [
-        {
-          id: 'evt_1',
-          title: 'Lezione & Programmazione',
-          calendarId: 'cal_lavoro_scuola',
-          date: '2026-11-24',
-          start: '09:00',
-          end: '12:00',
-          location: 'Scuola / Studio'
-        },
-        {
-          id: 'evt_2',
-          title: 'Turno Mattina Reparto',
-          calendarId: 'cal_turni_ospedale',
-          date: '2026-11-24',
-          start: '08:00',
-          end: '14:00',
-          location: 'Ospedale'
-        },
-        {
-          id: 'evt_3',
-          title: 'Allenamento Nicolò',
-          calendarId: 'cal_nicolo_santi',
-          date: '2026-11-25',
-          start: '16:30',
-          end: '18:00',
-          location: 'Campo Sportivo'
-        },
-        {
-          id: 'evt_4',
-          title: 'Appuntamento Alessandra',
-          calendarId: 'cal_alessandra',
-          date: '2026-11-26',
-          start: '10:00',
-          end: '11:30',
-          location: 'Centro'
-        },
-        {
-          id: 'evt_5',
-          title: 'Cena di Famiglia & Film',
-          calendarId: 'cal_famiglia',
-          date: '2026-11-28',
-          start: '19:30',
-          end: '22:00',
-          location: 'Casa - Cucina / Salotto'
-        },
-        {
-          id: 'evt_6',
-          title: 'Giornata Nazionale di Riferimento',
-          calendarId: 'cal_festivita_italia',
-          date: '2026-11-23',
-          start: '08:00',
-          end: '09:30',
-          location: 'Italia (Sola lettura)'
-        }
-      ];
+      const COLOR_PRESETS = ["#6366f1", "#10b981", "#f59e0b", "#ef4444", "#ec4899", "#06b6d4", "#8b5cf6", "#84cc16"];
 
-      const DEFAULT_TODOS = [
-        { id: 't1', category: 'spesa', text: 'Latte fresco alta digeribilità', done: false },
-        { id: 't2', category: 'spesa', text: 'Frutta di stagione & agrumi', done: false },
-        { id: 't3', category: 'impegno', text: 'Firmare autorizzazione gita Nicolò', done: false },
-        { id: 't4', category: 'spesa', text: 'Pane integrale e olio extravergine', done: true }
-      ];
+      function createDefaultState() {
+        return {
+          primaryAccount: "francescomartorino@gmail.com",
+          sharedAccount: "alessandra.prestipino@gmail.com",
+          googleClientId: "",
+          googleApiKey: "",
+          geminiApiKey: "",
+          googleConnected: false,
+          lastSync: "",
+          calendarViewMode: "bubbles", // "bubbles" (default) | "hours"
+          activeTab: "tutti",
+          weekOffset: 0,
+          calendars: DEFAULT_CALENDARS.map(c => ({ ...c, visible: true })),
+          events: [],
+          tasks: [], // { id, type: 'spesa' | 'impegno' | 'scadenza', text, done }
+          meals: {
+            pranzo: [],
+            cena: []
+          },
+          kids: {
+            giorgia: { name: "Giorgia", points: 0, notes: [] },
+            nicolo: { name: "Nicolò", points: 0, notes: [] }
+          },
+          photos: [], // { id, name, dataUrl }
+          photoIndex: 0,
+          frameAutoScroll: true,
+          frameIntervalMs: 8000
+        };
+      }
 
-      const DEFAULT_PHOTOS = [
-        {
-          src: 'https://placehold.co/960x720/1e293b/e2e8f0?text=Famiglia+Martorino%0AHub+Cucina+%E2%80%A2+Novembre+2026',
-          caption: 'Domenica in Famiglia al Parco',
-          meta: 'Novembre 2026'
-        },
-        {
-          src: 'https://placehold.co/960x720/172554/dbeafe?text=Nicolo+Santi%0ASport+e+Sorrisi',
-          caption: 'Pomeriggio di Sport con Nicolò',
-          meta: 'Autunno 2026'
-        },
-        {
-          src: 'https://placehold.co/960x720/31102f/fce7f3?text=Alessandra+e+Famiglia%0ACucina+e+Condivisione',
-          caption: 'Momenti di Casa sul Surface',
-          meta: '2026'
-        }
-      ];
-
-      function safeLoad(key, fallback) {
+      function loadState() {
+        const base = createDefaultState();
         try {
-          const raw = localStorage.getItem(key);
-          if (!raw) return structuredClone(fallback);
-          return JSON.parse(raw);
-        } catch (err) {
-          console.warn('Errore lettura localStorage per', key, err);
-          return structuredClone(fallback);
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return base;
+          const parsed = JSON.parse(raw);
+          const merged = {
+            ...base,
+            ...parsed,
+            meals: {
+              pranzo: Array.isArray(parsed.meals?.pranzo) ? parsed.meals.pranzo : [],
+              cena: Array.isArray(parsed.meals?.cena) ? parsed.meals.cena : []
+            },
+            kids: {
+              giorgia: {
+                name: "Giorgia",
+                points: Number(parsed.kids?.giorgia?.points) || 0,
+                notes: Array.isArray(parsed.kids?.giorgia?.notes) ? parsed.kids.giorgia.notes : []
+              },
+              nicolo: {
+                name: "Nicolò",
+                points: Number(parsed.kids?.nicolo?.points) || 0,
+                notes: Array.isArray(parsed.kids?.nicolo?.notes) ? parsed.kids.nicolo.notes : []
+              }
+            },
+            events: Array.isArray(parsed.events) ? parsed.events : [],
+            tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
+            photos: Array.isArray(parsed.photos) ? parsed.photos : []
+          };
+
+          // Merge calendars so any new default calendar is present while keeping user colors & visibility
+          const savedMap = new Map(
+            Array.isArray(parsed.calendars) ? parsed.calendars.map(item => [item.id, item]) : []
+          );
+          merged.calendars = DEFAULT_CALENDARS.map(def => {
+            const s = savedMap.get(def.id);
+            return {
+              ...def,
+              color: s && typeof s.color === "string" ? s.color : def.color,
+              visible: s && typeof s.visible === "boolean" ? s.visible : true
+            };
+          });
+          return merged;
+        } catch (_) {
+          return base;
         }
       }
 
-      function safeSave(key, value) {
+      let state = loadState();
+      let frameTimer = null;
+
+      function saveState() {
         try {
-          localStorage.setItem(key, JSON.stringify(value));
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         } catch (err) {
-          console.warn('Errore salvataggio localStorage per', key, err);
+          showToast("Spazio locale pieno: riduci il numero o la dimensione delle foto.");
         }
       }
-
-      let calendars = safeLoad(STORAGE_KEYS.CALENDARS, DEFAULT_CALENDARS);
-      // Garantisci sempre coerenza flag writable
-      calendars = calendars.map((cal) => {
-        if (cal.name === 'Festività in Italia' || cal.id === 'cal_festivita_italia') {
-          return { ...cal, writable: false };
-        }
-        if (cal.name === 'alessandra.prestipino@gmail.com' || cal.id === 'cal_alessandra') {
-          return { ...cal, writable: true };
-        }
-        return { ...cal, writable: cal.writable !== false };
-      });
-
-      let events = safeLoad(STORAGE_KEYS.EVENTS, DEFAULT_EVENTS);
-      let todos = safeLoad(STORAGE_KEYS.TODOS, DEFAULT_TODOS);
-      let photos = safeLoad(STORAGE_KEYS.PHOTOS, DEFAULT_PHOTOS);
-      let photoIdx = Number(safeLoad(STORAGE_KEYS.PHOTO_INDEX, 0)) || 0;
-      if (photoIdx < 0 || photoIdx >= photos.length) photoIdx = 0;
-
-      // Filtro attivo: 'ALL' oppure un calendarId specifico
-      let activeCalendarFilter = 'ALL';
-      let activeTodoFilter = 'all';
-
-      // Data di riferimento per la settimana visualizzata (inizia sul 28 Novembre 2026)
-      let referenceDate = new Date(2026, 10, 28, 16, 15, 0);
 
       function showToast(msg) {
-        const banner = document.getElementById('toastBanner');
-        const textEl = document.getElementById('toastMessage');
-        textEl.textContent = msg;
-        banner.classList.remove('hidden');
-        clearTimeout(showToast._timer);
-        showToast._timer = setTimeout(() => {
-          banner.classList.add('hidden');
-        }, 2800);
+        const el = document.getElementById("toastBox");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.remove("show"), 2600);
       }
 
-      function getCalendarById(id) {
-        return calendars.find((c) => c.id === id) || calendars[0];
+      function getCalendarById(calId) {
+        return state.calendars.find(c => c.id === calId) || state.calendars[0];
       }
 
-      function formatDateISO(d) {
+      function getWritableCalendars() {
+        return state.calendars.filter(c => c.writable && c.id !== "Festività in Italia");
+      }
+
+      // CLOCK & DATE
+      function updateClock() {
+        const now = new Date();
+        const hh = String(now.getHours()).padStart(2, "0");
+        const mm = String(now.getMinutes()).padStart(2, "0");
+        const ss = String(now.getSeconds()).padStart(2, "0");
+        document.getElementById("clockTime").innerHTML = `${hh}:${mm}<span class="clock-seconds">${ss}s</span>`;
+
+        const giorni = ["DOMENICA", "LUNEDÌ", "MARTEDÌ", "MERCOLEDÌ", "GIOVEDÌ", "VENERDÌ", "SABATO"];
+        const mesi = [
+          "Gennaio", "Febbraio", "Marzo", "Aprile", "Maggio", "Giugno",
+          "Luglio", "Agosto", "Settembre", "Ottobre", "Novembre", "Dicembre"
+        ];
+        document.getElementById("dateDay").textContent = giorni[now.getDay()];
+        document.getElementById("dateFull").textContent = `${now.getDate()} ${mesi[now.getMonth()]} ${now.getFullYear()}`;
+      }
+
+      // WEEK HELPERS
+      function toIsoDate(d) {
         const y = d.getFullYear();
-        const m = String(d.getMonth() + 1).padStart(2, '0');
-        const day = String(d.getDate()).padStart(2, '0');
+        const m = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
         return `${y}-${m}-${day}`;
       }
 
-      function getMondayOfWeek(dateObj) {
-        const d = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
-        const day = d.getDay(); // 0 = Dom, 1 = Lun ...
-        const diff = day === 0 ? -6 : 1 - day;
-        d.setDate(d.getDate() + diff);
-        return d;
-      }
-
-      // Orologio e data in alto a sinistra (aggiornamento ogni secondo)
-      function updateLiveClock() {
+      function getWeekDays(offset) {
         const now = new Date();
-        const hh = String(now.getHours()).padStart(2, '0');
-        const mm = String(now.getMinutes()).padStart(2, '0');
-        const ss = String(now.getSeconds()).padStart(2, '0');
+        const current = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const dayOfWeek = current.getDay(); // 0 = Sun, 1 = Mon
+        const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+        const monday = new Date(current);
+        monday.setDate(current.getDate() + diffToMonday + offset * 7);
 
-        const clockEl = document.getElementById('liveClock');
-        const secEl = document.getElementById('liveSeconds');
-        const weekdayEl = document.getElementById('liveWeekday');
-        const dateEl = document.getElementById('liveDate');
-
-        if (clockEl) clockEl.textContent = `${hh}:${mm}`;
-        if (secEl) secEl.textContent = `${ss}s`;
-
-        const weekdayFormatter = new Intl.DateTimeFormat('it-IT', { weekday: 'long' });
-        const dateFormatter = new Intl.DateTimeFormat('it-IT', {
-          day: 'numeric',
-          month: 'long',
-          year: 'numeric'
-        });
-
-        const rawWeekday = weekdayFormatter.format(now);
-        if (weekdayEl) {
-          weekdayEl.textContent = rawWeekday.charAt(0).toUpperCase() + rawWeekday.slice(1);
+        const days = [];
+        const labels = ["LUN", "MAR", "MER", "GIO", "VEN", "SAB", "DOM"];
+        for (let i = 0; i < 7; i++) {
+          const d = new Date(monday);
+          d.setDate(monday.getDate() + i);
+          days.push({
+            date: d,
+            iso: toIsoDate(d),
+            label: labels[i],
+            dayNum: d.getDate()
+          });
         }
-        if (dateEl) {
-          const formatted = dateFormatter.format(now);
-          dateEl.textContent = formatted.replace(/\b\w/g, (ch) => ch.toUpperCase());
-        }
+        return days;
       }
 
-      // Rendering filtri sottocalendari
-      function renderCalendarFilters() {
-        const container = document.getElementById('calendarFiltersContainer');
-        container.innerHTML = '';
+      // RENDER FILTERS
+      function renderFilterChips() {
+        const container = document.getElementById("filterChipsContainer");
+        container.innerHTML = "";
 
-        const allBtn = document.createElement('button');
-        allBtn.type = 'button';
-        const isAll = activeCalendarFilter === 'ALL';
-        allBtn.className = `px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer ${
-          isAll
-            ? 'bg-indigo-600 text-white border-indigo-500 shadow-sm'
-            : 'bg-card text-slate-300 border-borderSubtle hover:bg-slate-700/70'
-        }`;
-        allBtn.textContent = 'Tutti i Calendari';
-        allBtn.addEventListener('click', () => {
-          activeCalendarFilter = 'ALL';
-          renderCalendarFilters();
-          renderWeekCalendar();
+        const allActive = state.calendars.every(c => c.visible);
+        const allBtn = document.createElement("button");
+        allBtn.type = "button";
+        allBtn.className = `chip ${allActive ? "active" : ""}`;
+        allBtn.innerHTML = `<span class="chip-dot" style="background:#a5b4fc;"></span><span>Tutti i Calendari</span>`;
+        allBtn.addEventListener("click", () => {
+          const targetState = !allActive;
+          state.calendars.forEach(c => { c.visible = targetState || c.id === "Famiglia"; });
+          if (!state.calendars.some(c => c.visible)) {
+            state.calendars[0].visible = true;
+          }
+          saveState();
+          renderAll();
         });
         container.appendChild(allBtn);
 
-        calendars.forEach((cal) => {
-          const isSelected = activeCalendarFilter === cal.id;
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = `inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer ${
-            isSelected
-              ? 'bg-slate-800 text-white ring-2 ring-indigo-400/70 border-slate-500'
-              : 'bg-card/90 text-slate-200 border-borderSubtle hover:bg-slate-700/70'
-          }`;
-
-          const dot = document.createElement('span');
-          dot.className = 'w-3 h-3 rounded-full shrink-0 border border-white/25';
-          dot.style.backgroundColor = cal.color;
-
-          const label = document.createElement('span');
-          label.textContent = cal.name;
-
-          btn.appendChild(dot);
-          btn.appendChild(label);
-
-          btn.addEventListener('click', () => {
-            activeCalendarFilter = activeCalendarFilter === cal.id ? 'ALL' : cal.id;
-            renderCalendarFilters();
-            renderWeekCalendar();
+        state.calendars.forEach(cal => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `chip ${cal.visible ? "active" : ""}`;
+          btn.innerHTML = `
+            <span class="chip-dot" style="background:${cal.color};"></span>
+            <span>${cal.label}</span>
+          `;
+          btn.addEventListener("click", () => {
+            cal.visible = !cal.visible;
+            if (!state.calendars.some(c => c.visible)) {
+              cal.visible = true;
+            }
+            saveState();
+            renderAll();
           });
-
           container.appendChild(btn);
         });
       }
 
-      function timeToMinutes(t) {
-        const [h, m] = t.split(':').map(Number);
-        return h * 60 + m;
+      // RENDER CALENDAR (DEFAULT: COMPACT UNIFORM BLOCKS/BUBBLES; ALTERNATIVE: HOUR GRID)
+      function renderCalendar() {
+        const days = getWeekDays(state.weekOffset);
+        const weekStartIso = days[0].iso;
+        const weekEndIso = days[6].iso;
+        const todayIso = toIsoDate(new Date());
+
+        document.getElementById("weekRangeLabel").textContent =
+          `${days[0].dayNum}/${days[0].date.getMonth() + 1} – ${days[6].dayNum}/${days[6].date.getMonth() + 1}/${days[6].date.getFullYear()}`;
+
+        const visibleIds = new Set(state.calendars.filter(c => c.visible).map(c => c.id));
+        const weekEvents = state.events
+          .filter(ev => visibleIds.has(ev.calendarId) && ev.date >= weekStartIso && ev.date <= weekEndIso)
+          .sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+
+        document.getElementById("weekEventCount").textContent =
+          `${weekEvents.length} ${weekEvents.length === 1 ? "impegno" : "impegni"} questa settimana`;
+
+        const viewBtn = document.getElementById("toggleCalViewBtn");
+        const container = document.getElementById("calendarViewContainer");
+
+        if (state.calendarViewMode === "hours") {
+          viewBtn.textContent = "Vista a Fumetti (Default)";
+          renderHourGrid(container, days, weekEvents, todayIso);
+        } else {
+          viewBtn.textContent = "Vista Griglia Ore";
+          renderBubbleGrid(container, days, weekEvents, todayIso);
+        }
       }
 
-      // Rendering griglia settimanale (07:00 - 21:00 -> 14 ore * 52px per ora)
-      function renderWeekCalendar() {
-        const START_HOUR = 7;
-        const END_HOUR = 21;
-        const HOUR_HEIGHT = 52;
+      function renderBubbleGrid(container, days, weekEvents, todayIso) {
+        const grid = document.createElement("div");
+        grid.className = "week-grid-bubbles";
 
-        const monday = getMondayOfWeek(referenceDate);
-        const days = Array.from({ length: 7 }, (_, idx) => {
-          const d = new Date(monday);
-          d.setDate(monday.getDate() + idx);
-          return d;
-        });
+        days.forEach(day => {
+          const col = document.createElement("div");
+          col.className = `day-col-bubble ${day.iso === todayIso ? "is-today" : ""}`;
 
-        const rangeFormatter = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'short' });
-        const yearStr = days[6].getFullYear();
-        document.getElementById('weekRangeLabel').textContent =
-          `${rangeFormatter.format(days[0])} – ${rangeFormatter.format(days[6])} ${yearStr}`;
-
-        const headerEl = document.getElementById('weekDaysHeader');
-        headerEl.innerHTML = '<div class="p-2.5 text-[11px] font-semibold text-slate-400 flex items-end justify-center border-r border-borderSubtle">Ora</div>';
-
-        const todayISO = formatDateISO(new Date());
-        const shortDayFormatter = new Intl.DateTimeFormat('it-IT', { weekday: 'short' });
-
-        days.forEach((d) => {
-          const iso = formatDateISO(d);
-          const isToday = iso === todayISO;
-          const cell = document.createElement('div');
-          cell.className = `p-2.5 text-center border-r last:border-r-0 border-borderSubtle ${
-            isToday ? 'bg-indigo-600/15' : ''
-          }`;
-          cell.innerHTML = `
-            <div class="text-[11px] font-bold uppercase tracking-wider ${isToday ? 'text-indigo-300' : 'text-slate-400'}">
-              ${shortDayFormatter.format(d)}
-            </div>
-            <div class="mt-0.5 inline-flex items-center justify-center w-7 h-7 rounded-full text-sm font-bold ${
-              isToday ? 'bg-indigo-600 text-white' : 'text-slate-100'
-            }">
-              ${d.getDate()}
+          col.innerHTML = `
+            <div class="day-col-header">
+              <span class="day-name">${day.label}</span>
+              <span class="day-num">${day.dayNum}</span>
             </div>
           `;
-          headerEl.appendChild(cell);
+
+          const dayEvents = weekEvents.filter(ev => ev.date === day.iso);
+          if (dayEvents.length === 0) {
+            const empty = document.createElement("div");
+            empty.className = "empty-day-note";
+            empty.textContent = "Nessun impegno";
+            col.appendChild(empty);
+          } else {
+            dayEvents.forEach(ev => {
+              const cal = getCalendarById(ev.calendarId);
+              const isReadonly = !cal.writable || ev.calendarId === "Festività in Italia";
+              const bubble = document.createElement("div");
+              bubble.className = `event-bubble ${isReadonly ? "readonly" : ""}`;
+              bubble.style.borderLeftColor = cal.color;
+              bubble.title = `${ev.title} (${ev.start}–${ev.end}) • ${cal.label}`;
+              bubble.innerHTML = `
+                <div class="event-bubble-time" style="color:${cal.color};">${ev.start} – ${ev.end}</div>
+                <div class="event-bubble-title">${escapeHtml(ev.title)}</div>
+                <div class="event-bubble-cal">${escapeHtml(cal.label)}</div>
+              `;
+              bubble.addEventListener("click", () => {
+                if (isReadonly) {
+                  showToast("Calendario Festività in Italia in sola lettura.");
+                  return;
+                }
+                openEventModal(ev);
+              });
+              col.appendChild(bubble);
+            });
+          }
+
+          grid.appendChild(col);
         });
 
-        const bodyEl = document.getElementById('calendarGridBody');
-        const totalHeight = (END_HOUR - START_HOUR) * HOUR_HEIGHT;
-        bodyEl.style.height = `${totalHeight}px`;
-        bodyEl.innerHTML = '';
+        container.innerHTML = "";
+        container.appendChild(grid);
+      }
 
-        // Colonna orari a sinistra
-        const timeCol = document.createElement('div');
-        timeCol.className = 'relative border-r border-borderSubtle bg-surface/40 select-none';
-        for (let h = START_HOUR; h < END_HOUR; h++) {
-          const slot = document.createElement('div');
-          slot.style.height = `${HOUR_HEIGHT}px`;
-          slot.className = 'px-1.5 pt-1 text-[11px] font-medium text-slate-400 text-right border-b border-borderSubtle/60';
-          slot.textContent = `${String(h).padStart(2, '0')}:00`;
-          timeCol.appendChild(slot);
+      function renderHourGrid(container, days, weekEvents, todayIso) {
+        const wrap = document.createElement("div");
+        wrap.className = "hour-grid-wrap";
+
+        let html = `<table class="hour-grid-table"><thead><tr><th>Ora</th>`;
+        days.forEach(d => {
+          const mark = d.iso === todayIso ? ` style="color:#a5b4fc;"` : "";
+          html += `<th${mark}>${d.label} ${d.dayNum}</th>`;
+        });
+        html += `</tr></thead><tbody>`;
+
+        for (let h = 7; h <= 22; h++) {
+          const hLabel = `${String(h).padStart(2, "0")}:00`;
+          html += `<tr><td class="hour-label">${hLabel}</td>`;
+          days.forEach(d => {
+            const matching = weekEvents.filter(ev => {
+              if (ev.date !== d.iso) return false;
+              const startH = parseInt((ev.start || "00:00").split(":")[0], 10);
+              return startH === h;
+            });
+            html += `<td class="hour-cell">`;
+            matching.forEach(ev => {
+              const cal = getCalendarById(ev.calendarId);
+              const isReadonly = !cal.writable || ev.calendarId === "Festività in Italia";
+              html += `<button type="button" class="hour-event-pill" data-ev-id="${ev.id}" data-ro="${isReadonly ? "1" : "0"}" style="border-left-color:${cal.color};">${ev.start} ${escapeHtml(ev.title)}</button>`;
+            });
+            html += `</td>`;
+          });
+          html += `</tr>`;
         }
-        bodyEl.appendChild(timeCol);
 
-        // 7 colonne giorno con righe orarie e blocchi evento
-        const visibleEvents = events.filter((ev) => {
-          if (activeCalendarFilter !== 'ALL' && ev.calendarId !== activeCalendarFilter) {
-            return false;
+        html += `</tbody></table>`;
+        wrap.innerHTML = html;
+
+        wrap.querySelectorAll(".hour-event-pill").forEach(btn => {
+          btn.addEventListener("click", () => {
+            if (btn.dataset.ro === "1") {
+              showToast("Calendario Festività in Italia in sola lettura.");
+              return;
+            }
+            const ev = state.events.find(x => x.id === btn.dataset.evId);
+            if (ev) openEventModal(ev);
+          });
+        });
+
+        container.innerHTML = "";
+        container.appendChild(wrap);
+      }
+
+      // RENDER RIGHT MODULE (SPESA, IMPEGNI/SCADENZE, PASTI PRANZO/CENA, PREMI BAMBINI)
+      function renderModulePanel() {
+        document.querySelectorAll(".tab-btn").forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.tab === state.activeTab);
+        });
+
+        const openTasks = state.tasks.filter(t => !t.done).length;
+        document.getElementById("activeTasksCount").textContent = `${openTasks} attivi`;
+
+        const panel = document.getElementById("modulePanelContainer");
+
+        if (state.activeTab === "pasti") {
+          panel.innerHTML = `
+            <div class="meals-grid">
+              <div class="meal-box">
+                <div class="meal-box-title">Pranzo</div>
+                <div class="inline-add-form" style="margin-bottom:8px;">
+                  <input class="input" id="lunchInput" type="text" placeholder="Cosa c'è a pranzo..." />
+                  <button class="btn btn-sm btn-primary" id="addLunchBtn" type="button">+</button>
+                </div>
+                <div id="lunchList" class="list-items" style="max-height:160px;"></div>
+              </div>
+              <div class="meal-box">
+                <div class="meal-box-title">Cena</div>
+                <div class="inline-add-form" style="margin-bottom:8px;">
+                  <input class="input" id="dinnerInput" type="text" placeholder="Cosa c'è a cena..." />
+                  <button class="btn btn-sm btn-primary" id="addDinnerBtn" type="button">+</button>
+                </div>
+                <div id="dinnerList" class="list-items" style="max-height:160px;"></div>
+              </div>
+            </div>
+          `;
+          renderMealList("pranzo", "lunchList");
+          renderMealList("cena", "dinnerList");
+
+          const addMeal = (kind, inputId) => {
+            const inp = document.getElementById(inputId);
+            const val = inp.value.trim();
+            if (!val) return;
+            state.meals[kind].push({ id: uid(), text: val });
+            inp.value = "";
+            saveState();
+            renderModulePanel();
+          };
+
+          document.getElementById("addLunchBtn").addEventListener("click", () => addMeal("pranzo", "lunchInput"));
+          document.getElementById("addDinnerBtn").addEventListener("click", () => addMeal("cena", "dinnerInput"));
+          document.getElementById("lunchInput").addEventListener("keydown", e => {
+            if (e.key === "Enter") { e.preventDefault(); addMeal("pranzo", "lunchInput"); }
+          });
+          document.getElementById("dinnerInput").addEventListener("keydown", e => {
+            if (e.key === "Enter") { e.preventDefault(); addMeal("cena", "dinnerInput"); }
+          });
+          return;
+        }
+
+        if (state.activeTab === "premi") {
+          panel.innerHTML = `
+            <div class="kids-grid">
+              <div class="kid-card">
+                <div class="kid-name">Giorgia</div>
+                <div class="kid-points">${state.kids.giorgia.points} pt</div>
+                <div class="kid-controls">
+                  <button class="btn btn-sm btn-primary" data-kid="giorgia" data-delta="1" type="button">+1</button>
+                  <button class="btn btn-sm" data-kid="giorgia" data-delta="-1" type="button">-1</button>
+                  <button class="btn btn-sm btn-danger" data-kid="giorgia" data-reset="1" type="button">Reset</button>
+                </div>
+              </div>
+              <div class="kid-card">
+                <div class="kid-name">Nicolò</div>
+                <div class="kid-points">${state.kids.nicolo.points} pt</div>
+                <div class="kid-controls">
+                  <button class="btn btn-sm btn-primary" data-kid="nicolo" data-delta="1" type="button">+1</button>
+                  <button class="btn btn-sm" data-kid="nicolo" data-delta="-1" type="button">-1</button>
+                  <button class="btn btn-sm btn-danger" data-kid="nicolo" data-reset="1" type="button">Reset</button>
+                </div>
+              </div>
+            </div>
+            <div class="inline-add-form">
+              <select class="select" id="rewardKidSelect">
+                <option value="giorgia">Giorgia</option>
+                <option value="nicolo">Nicolò</option>
+              </select>
+              <input class="input" id="rewardNoteInput" type="text" placeholder="Premio o motivo punto..." />
+              <button class="btn btn-sm btn-primary" id="addRewardNoteBtn" type="button">Aggiungi</button>
+            </div>
+            <div class="list-items" id="rewardsHistoryList"></div>
+          `;
+
+          panel.querySelectorAll("[data-kid]").forEach(btn => {
+            btn.addEventListener("click", () => {
+              const kidKey = btn.dataset.kid;
+              if (btn.dataset.reset === "1") {
+                state.kids[kidKey].points = 0;
+              } else {
+                const delta = parseInt(btn.dataset.delta, 10) || 0;
+                state.kids[kidKey].points = Math.max(0, state.kids[kidKey].points + delta);
+              }
+              saveState();
+              renderModulePanel();
+            });
+          });
+
+          const addReward = () => {
+            const kidKey = document.getElementById("rewardKidSelect").value;
+            const inp = document.getElementById("rewardNoteInput");
+            const text = inp.value.trim();
+            if (!text) return;
+            state.kids[kidKey].notes.unshift({ id: uid(), text, date: new Date().toLocaleDateString("it-IT") });
+            inp.value = "";
+            saveState();
+            renderModulePanel();
+          };
+
+          document.getElementById("addRewardNoteBtn").addEventListener("click", addReward);
+          document.getElementById("rewardNoteInput").addEventListener("keydown", e => {
+            if (e.key === "Enter") { e.preventDefault(); addReward(); }
+          });
+
+          const histEl = document.getElementById("rewardsHistoryList");
+          const combinedNotes = [
+            ...state.kids.giorgia.notes.map(n => ({ ...n, kid: "Giorgia", kidKey: "giorgia" })),
+            ...state.kids.nicolo.notes.map(n => ({ ...n, kid: "Nicolò", kidKey: "nicolo" }))
+          ];
+
+          if (combinedNotes.length === 0) {
+            histEl.innerHTML = `<div class="card-sub">Nessun premio o nota registrata.</div>`;
+          } else {
+            combinedNotes.forEach(item => {
+              const row = document.createElement("div");
+              row.className = "list-row";
+              row.innerHTML = `
+                <div class="list-row-left">
+                  <span class="tag-type">${escapeHtml(item.kid)}</span>
+                  <span class="list-row-title">${escapeHtml(item.text)}</span>
+                </div>
+                <button class="icon-btn" type="button" title="Elimina">&times;</button>
+              `;
+              row.querySelector(".icon-btn").addEventListener("click", () => {
+                state.kids[item.kidKey].notes = state.kids[item.kidKey].notes.filter(x => x.id !== item.id);
+                saveState();
+                renderModulePanel();
+              });
+              histEl.appendChild(row);
+            });
           }
+          return;
+        }
+
+        // DEFAULT / SPESA / IMPEGNI & SCADENZE
+        const defaultType = state.activeTab === "spesa" ? "spesa" : "impegno";
+        panel.innerHTML = `
+          <div class="inline-add-form">
+            <select class="select" id="newTaskType">
+              <option value="spesa" ${defaultType === "spesa" ? "selected" : ""}>Spesa</option>
+              <option value="impegno" ${defaultType === "impegno" ? "selected" : ""}>Impegno</option>
+              <option value="scadenza">Scadenza</option>
+            </select>
+            <input class="input" id="newTaskInput" type="text" placeholder="Aggiungi prodotto, impegno o scadenza..." />
+            <button class="btn btn-primary" id="addTaskBtn" type="button">Aggiungi</button>
+          </div>
+          <div class="list-items" id="tasksListContainer"></div>
+        `;
+
+        const addTask = () => {
+          const type = document.getElementById("newTaskType").value;
+          const inp = document.getElementById("newTaskInput");
+          const text = inp.value.trim();
+          if (!text) return;
+          state.tasks.unshift({ id: uid(), type, text, done: false });
+          inp.value = "";
+          saveState();
+          renderModulePanel();
+        };
+
+        document.getElementById("addTaskBtn").addEventListener("click", addTask);
+        document.getElementById("newTaskInput").addEventListener("keydown", e => {
+          if (e.key === "Enter") { e.preventDefault(); addTask(); }
+        });
+
+        const filtered = state.tasks.filter(t => {
+          if (state.activeTab === "spesa") return t.type === "spesa";
+          if (state.activeTab === "impegni") return t.type === "impegno" || t.type === "scadenza";
           return true;
         });
 
-        let weekVisibleCount = 0;
-
-        days.forEach((d) => {
-          const iso = formatDateISO(d);
-          const dayCol = document.createElement('div');
-          dayCol.className = 'relative border-r last:border-r-0 border-borderSubtle';
-          dayCol.style.height = `${totalHeight}px`;
-
-          for (let h = START_HOUR; h < END_HOUR; h++) {
-            const line = document.createElement('div');
-            line.style.height = `${HOUR_HEIGHT}px`;
-            line.className = 'border-b border-borderSubtle/50 hover:bg-white/[0.02] transition cursor-pointer';
-            line.title = `Nuovo impegno il ${iso} alle ${String(h).padStart(2, '0')}:00`;
-            line.addEventListener('click', () => {
-              openEventModal({
-                date: iso,
-                start: `${String(h).padStart(2, '0')}:00`,
-                end: `${String(Math.min(h + 1, 23)).padStart(2, '0')}:00`
-              });
-            });
-            dayCol.appendChild(line);
-          }
-
-          const dayEvents = visibleEvents.filter((ev) => ev.date === iso);
-          weekVisibleCount += dayEvents.length;
-
-          dayEvents.forEach((ev) => {
-            const cal = getCalendarById(ev.calendarId);
-            const startMin = Math.max(timeToMinutes(ev.start), START_HOUR * 60);
-            const endMin = Math.min(timeToMinutes(ev.end), END_HOUR * 60);
-            const durationMin = Math.max(endMin - startMin, 30);
-
-            const topPx = ((startMin - START_HOUR * 60) / 60) * HOUR_HEIGHT;
-            const heightPx = Math.max((durationMin / 60) * HOUR_HEIGHT - 4, 26);
-
-            const block = document.createElement('div');
-            block.style.top = `${topPx + 2}px`;
-            block.style.height = `${heightPx}px`;
-            block.style.backgroundColor = `${cal.color}26`;
-            block.style.borderLeft = `4px solid ${cal.color}`;
-            block.style.borderColor = cal.color;
-            block.className =
-              'absolute left-1 right-1 rounded-lg px-2 py-1 text-left overflow-hidden shadow-md border border-white/10 transition hover:brightness-110 cursor-pointer z-[5]';
-
-            const rwBadge = cal.writable ? '' : ' • Sola lettura';
-            block.innerHTML = `
-              <div class="text-xs font-bold text-white truncate">${escapeHtml(ev.title)}</div>
-              <div class="text-[10px] font-medium text-slate-200/90 truncate">${ev.start}–${ev.end} • ${escapeHtml(cal.name)}${rwBadge}</div>
+        const listEl = document.getElementById("tasksListContainer");
+        if (filtered.length === 0) {
+          listEl.innerHTML = `<div class="card-sub">Nessun elemento in questa sezione.</div>`;
+        } else {
+          filtered.forEach(t => {
+            const row = document.createElement("div");
+            row.className = "list-row";
+            row.innerHTML = `
+              <div class="list-row-left">
+                <input type="checkbox" ${t.done ? "checked" : ""} />
+                <span class="tag-type">${escapeHtml(t.type)}</span>
+                <span class="list-row-title ${t.done ? "done" : ""}">${escapeHtml(t.text)}</span>
+              </div>
+              <button class="icon-btn" type="button" title="Elimina">&times;</button>
             `;
-
-            block.addEventListener('click', (e) => {
-              e.stopPropagation();
-              if (!cal.writable) {
-                showToast(`"${cal.name}" è di sola lettura e non può essere modificato.`);
-                return;
-              }
-              openEventModal({ existingEvent: ev });
+            row.querySelector("input[type='checkbox']").addEventListener("change", e => {
+              t.done = e.target.checked;
+              saveState();
+              renderModulePanel();
             });
-
-            dayCol.appendChild(block);
+            row.querySelector(".icon-btn").addEventListener("click", () => {
+              state.tasks = state.tasks.filter(x => x.id !== t.id);
+              saveState();
+              renderModulePanel();
+            });
+            listEl.appendChild(row);
           });
-
-          bodyEl.appendChild(dayCol);
-        });
-
-        document.getElementById('activeEventsCountBadge').textContent = `${weekVisibleCount} impegni questa settimana`;
-      }
-
-      function escapeHtml(str) {
-        return String(str)
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;');
-      }
-
-      // Modale Nuovo / Modifica Impegno (Calendario unificato: solo writable === true)
-      const eventModal = document.getElementById('eventModal');
-      const eventCalendarSelect = document.getElementById('eventCalendarSelect');
-
-      function populateWritableCalendarSelect(selectedId) {
-        const writableCalendars = calendars.filter((c) => c.writable !== false);
-        eventCalendarSelect.innerHTML = '';
-
-        writableCalendars.forEach((cal) => {
-          const opt = document.createElement('option');
-          opt.value = cal.id;
-          opt.textContent = `${cal.name} (${cal.mappedPerson})`;
-          eventCalendarSelect.appendChild(opt);
-        });
-
-        if (selectedId && writableCalendars.some((c) => c.id === selectedId)) {
-          eventCalendarSelect.value = selectedId;
-        } else if (writableCalendars.length > 0) {
-          eventCalendarSelect.value = writableCalendars[0].id;
         }
-
-        updateUnifiedCalendarPreview();
       }
 
-      function updateUnifiedCalendarPreview() {
-        const cal = getCalendarById(eventCalendarSelect.value);
-        if (!cal) return;
-        document.getElementById('previewCalendarSwatch').style.backgroundColor = cal.color;
-        document.getElementById('previewMappedPerson').textContent = cal.mappedPerson;
-        document.getElementById('previewCalendarPermission').textContent = cal.writable
-          ? 'Lettura / Scrittura'
-          : 'Sola lettura';
+      function renderMealList(kind, targetId) {
+        const el = document.getElementById(targetId);
+        const arr = state.meals[kind] || [];
+        if (arr.length === 0) {
+          el.innerHTML = `<div class="card-sub">Nessuna voce inserita.</div>`;
+          return;
+        }
+        el.innerHTML = "";
+        arr.forEach(item => {
+          const row = document.createElement("div");
+          row.className = "list-row";
+          row.innerHTML = `
+            <span class="list-row-title">${escapeHtml(item.text)}</span>
+            <button class="icon-btn" type="button" title="Rimuovi">&times;</button>
+          `;
+          row.querySelector(".icon-btn").addEventListener("click", () => {
+            state.meals[kind] = state.meals[kind].filter(x => x.id !== item.id);
+            saveState();
+            renderModulePanel();
+          });
+          el.appendChild(row);
+        });
       }
 
-      eventCalendarSelect.addEventListener('change', updateUnifiedCalendarPreview);
+      // PHOTOS & FRAME MODE
+      function handlePhotoFiles(fileList) {
+        if (!fileList || fileList.length === 0) return;
+        const files = Array.from(fileList).filter(f => f.type.startsWith("image/"));
+        if (files.length === 0) return;
 
-      function openEventModal({ date, start, end, existingEvent } = {}) {
-        const writableCalendars = calendars.filter((c) => c.writable !== false);
-        if (writableCalendars.length === 0) {
-          showToast('Nessun calendario scrivibile disponibile.');
+        let loadedCount = 0;
+        files.forEach(file => {
+          const reader = new FileReader();
+          reader.onload = ev => {
+            state.photos.push({
+              id: uid(),
+              name: file.name,
+              dataUrl: ev.target.result
+            });
+            loadedCount++;
+            if (loadedCount === files.length) {
+              if (state.photoIndex >= state.photos.length) state.photoIndex = 0;
+              saveState();
+              renderPhotos();
+              showToast(`Caricate ${loadedCount} foto.`);
+            }
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function renderPhotos() {
+        const stage = document.getElementById("photoStage");
+        const caption = document.getElementById("photoCaption");
+        const frameMain = document.getElementById("frameMainStage");
+        const frameCounter = document.getElementById("frameCounterLabel");
+
+        if (state.photos.length === 0) {
+          stage.innerHTML = `<div class="photo-empty">Nessuna foto caricata. Premi <strong>Cornice Foto</strong> per caricare più immagini e avviare lo scorrimento automatico.</div>`;
+          caption.textContent = "0 / 0 foto";
+          frameMain.innerHTML = `<div class="photo-empty">Carica una o più foto per avviare la cornice digitale.</div>`;
+          frameCounter.textContent = "0 / 0";
           return;
         }
 
-        const editingIdInput = document.getElementById('editingEventId');
-        const titleInput = document.getElementById('eventTitle');
-        const dateInput = document.getElementById('eventDate');
-        const startInput = document.getElementById('eventStart');
-        const endInput = document.getElementById('eventEnd');
-        const locInput = document.getElementById('eventLocation');
-        const deleteBtn = document.getElementById('deleteEventBtn');
-        const modalTitle = document.getElementById('eventModalTitle');
+        if (state.photoIndex < 0) state.photoIndex = state.photos.length - 1;
+        if (state.photoIndex >= state.photos.length) state.photoIndex = 0;
+
+        const current = state.photos[state.photoIndex];
+        stage.innerHTML = `<img src="${current.dataUrl}" alt="${escapeHtml(current.name)}" />`;
+        caption.textContent = `${state.photoIndex + 1} / ${state.photos.length} • ${current.name}`;
+
+        frameMain.innerHTML = `<img src="${current.dataUrl}" alt="${escapeHtml(current.name)}" />`;
+        frameCounter.textContent = `${state.photoIndex + 1} / ${state.photos.length} • ${current.name}`;
+      }
+
+      function startFrameAutoScroll() {
+        stopFrameAutoScroll();
+        if (!state.frameAutoScroll || state.photos.length <= 1) return;
+        frameTimer = setInterval(() => {
+          state.photoIndex = (state.photoIndex + 1) % state.photos.length;
+          renderPhotos();
+        }, state.frameIntervalMs);
+      }
+
+      function stopFrameAutoScroll() {
+        if (frameTimer) {
+          clearInterval(frameTimer);
+          frameTimer = null;
+        }
+      }
+
+      function openPhotoFrame() {
+        const overlay = document.getElementById("photoFrameOverlay");
+        overlay.classList.add("open");
+        document.getElementById("frameIntervalSelect").value = String(state.frameIntervalMs);
+        updateFrameAutoBtn();
+        renderPhotos();
+        startFrameAutoScroll();
+      }
+
+      function closePhotoFrame() {
+        stopFrameAutoScroll();
+        document.getElementById("photoFrameOverlay").classList.remove("open");
+      }
+
+      function updateFrameAutoBtn() {
+        const btn = document.getElementById("frameAutoBtn");
+        btn.textContent = state.frameAutoScroll ? "Auto-Scroll: ON" : "Auto-Scroll: OFF";
+      }
+
+      // EVENT MODAL (UNIFIED CALENDAR & CHI, EXCLUDING FESTIVITÀ IN ITALIA)
+      function populateEventCalendarSelect(selectedId) {
+        const sel = document.getElementById("eventCalendarSelect");
+        const writable = getWritableCalendars();
+        sel.innerHTML = "";
+        writable.forEach(cal => {
+          const opt = document.createElement("option");
+          opt.value = cal.id;
+          opt.textContent = `${cal.label} (${cal.who})`;
+          sel.appendChild(opt);
+        });
+        if (selectedId && writable.some(c => c.id === selectedId)) {
+          sel.value = selectedId;
+        } else if (writable.length > 0) {
+          sel.value = writable[0].id;
+        }
+      }
+
+      function openEventModal(existingEvent) {
+        const modal = document.getElementById("eventModal");
+        const delBtn = document.getElementById("deleteEventBtn");
+        const titleEl = document.getElementById("eventModalTitle");
 
         if (existingEvent) {
-          modalTitle.textContent = 'Modifica Impegno';
-          editingIdInput.value = existingEvent.id;
-          titleInput.value = existingEvent.title;
-          dateInput.value = existingEvent.date;
-          startInput.value = existingEvent.start;
-          endInput.value = existingEvent.end;
-          locInput.value = existingEvent.location || '';
-          populateWritableCalendarSelect(existingEvent.calendarId);
-          deleteBtn.classList.remove('hidden');
+          titleEl.textContent = "Modifica Impegno";
+          document.getElementById("eventEditId").value = existingEvent.id;
+          document.getElementById("eventTitle").value = existingEvent.title;
+          document.getElementById("eventDate").value = existingEvent.date;
+          document.getElementById("eventStart").value = existingEvent.start;
+          document.getElementById("eventEnd").value = existingEvent.end;
+          document.getElementById("eventNotes").value = existingEvent.notes || "";
+          populateEventCalendarSelect(existingEvent.calendarId);
+          delBtn.style.display = "inline-flex";
         } else {
-          modalTitle.textContent = 'Nuovo Impegno';
-          editingIdInput.value = '';
-          titleInput.value = '';
-          dateInput.value = date || formatDateISO(referenceDate);
-          startInput.value = start || '17:00';
-          endInput.value = end || '18:00';
-          locInput.value = '';
-
-          const preferredId =
-            activeCalendarFilter !== 'ALL' && getCalendarById(activeCalendarFilter)?.writable
-              ? activeCalendarFilter
-              : 'cal_famiglia';
-          populateWritableCalendarSelect(preferredId);
-          deleteBtn.classList.add('hidden');
+          titleEl.textContent = "Nuovo Impegno";
+          document.getElementById("eventEditId").value = "";
+          document.getElementById("eventTitle").value = "";
+          document.getElementById("eventDate").value = toIsoDate(new Date());
+          document.getElementById("eventStart").value = "09:00";
+          document.getElementById("eventEnd").value = "10:00";
+          document.getElementById("eventNotes").value = "";
+          populateEventCalendarSelect("Famiglia");
+          delBtn.style.display = "none";
         }
 
-        eventModal.classList.remove('hidden');
-        eventModal.classList.add('flex');
-        titleInput.focus();
+        modal.classList.add("open");
       }
 
       function closeEventModal() {
-        eventModal.classList.add('hidden');
-        eventModal.classList.remove('flex');
+        document.getElementById("eventModal").classList.remove("open");
       }
 
-      document.getElementById('openNewEventBtn').addEventListener('click', () => openEventModal());
-      document.getElementById('closeEventModalBtn').addEventListener('click', closeEventModal);
-      document.getElementById('cancelEventModalBtn').addEventListener('click', closeEventModal);
-
-      document.getElementById('eventForm').addEventListener('submit', (e) => {
-        e.preventDefault();
-        const selectedCalId = eventCalendarSelect.value;
-        const targetCal = getCalendarById(selectedCalId);
-
-        if (!targetCal || targetCal.writable === false) {
-          showToast('Impossibile salvare su un calendario di sola lettura.');
-          return;
-        }
-
-        const startVal = document.getElementById('eventStart').value;
-        const endVal = document.getElementById('eventEnd').value;
-        if (timeToMinutes(endVal) <= timeToMinutes(startVal)) {
-          showToast("L'orario di fine deve essere successivo all'inizio.");
-          return;
-        }
-
-        const editingId = document.getElementById('editingEventId').value;
-        const payload = {
-          id: editingId || `evt_${Date.now()}`,
-          title: document.getElementById('eventTitle').value.trim(),
-          calendarId: targetCal.id,
-          date: document.getElementById('eventDate').value,
-          start: startVal,
-          end: endVal,
-          location: document.getElementById('eventLocation').value.trim()
-        };
-
-        if (editingId) {
-          events = events.map((ev) => (ev.id === editingId ? payload : ev));
-          showToast(`Impegno aggiornato in "${targetCal.name}".`);
-        } else {
-          events.push(payload);
-          showToast(`Aggiunto in "${targetCal.name}" (${targetCal.mappedPerson}).`);
-        }
-
-        safeSave(STORAGE_KEYS.EVENTS, events);
-        closeEventModal();
-        renderWeekCalendar();
-      });
-
-      document.getElementById('deleteEventBtn').addEventListener('click', () => {
-        const editingId = document.getElementById('editingEventId').value;
-        if (!editingId) return;
-        events = events.filter((ev) => ev.id !== editingId);
-        safeSave(STORAGE_KEYS.EVENTS, events);
-        closeEventModal();
-        renderWeekCalendar();
-        showToast('Impegno eliminato.');
-      });
-
-      // Modale Impostazioni Colori Sottocalendari
-      const settingsModal = document.getElementById('settingsModal');
-
+      // SETTINGS MODAL
       function openSettingsModal() {
-        renderSettingsCalendarsList();
-        settingsModal.classList.remove('hidden');
-        settingsModal.classList.add('flex');
+        document.getElementById("cfgPrimaryAccount").value = state.primaryAccount;
+        document.getElementById("cfgSharedAccount").value = state.sharedAccount;
+        document.getElementById("cfgGoogleClientId").value = state.googleClientId;
+        document.getElementById("cfgGoogleApiKey").value = state.googleApiKey;
+        document.getElementById("cfgGeminiApiKey").value = state.geminiApiKey;
+
+        renderSubcalendarColorEditor();
+        document.getElementById("settingsModal").classList.add("open");
+      }
+
+      function renderSubcalendarColorEditor() {
+        const list = document.getElementById("subcalendarColorsList");
+        list.innerHTML = "";
+
+        state.calendars.forEach(cal => {
+          const row = document.createElement("div");
+          row.className = "subcal-row";
+          const permLabel = cal.writable ? "Lettura/Scrittura/Modifica" : "Sola lettura";
+
+          const presetsHtml = COLOR_PRESETS.map(hex =>
+            `<button type="button" class="color-preset" data-preset="${hex}" style="background:${hex};" title="${hex}"></button>`
+          ).join("");
+
+          row.innerHTML = `
+            <div>
+              <strong>${escapeHtml(cal.label)}</strong>
+              <span class="card-sub"> • ${permLabel}</span>
+            </div>
+            <div class="subcal-controls">
+              ${presetsHtml}
+              <input type="color" value="${cal.color}" aria-label="Colore ${escapeHtml(cal.label)}" />
+            </div>
+          `;
+
+          const colorInput = row.querySelector("input[type='color']");
+          colorInput.addEventListener("input", e => {
+            cal.color = e.target.value;
+          });
+
+          row.querySelectorAll(".color-preset").forEach(pBtn => {
+            pBtn.addEventListener("click", () => {
+              cal.color = pBtn.dataset.preset;
+              colorInput.value = cal.color;
+            });
+          });
+
+          list.appendChild(row);
+        });
       }
 
       function closeSettingsModal() {
-        settingsModal.classList.add('hidden');
-        settingsModal.classList.remove('flex');
+        document.getElementById("settingsModal").classList.remove("open");
       }
 
-      function renderSettingsCalendarsList() {
-        const listEl = document.getElementById('settingsCalendarsList');
-        listEl.innerHTML = '';
+      // YOUTUBE MODAL
+      function extractYouTubeId(input) {
+        const s = (input || "").trim();
+        if (!s) return "";
+        if (/^[a-zA-Z0-9_-]{11}$/.test(s)) return s;
+        const m = s.match(/(?:v=|youtu\.be\/|embed\/)([a-zA-Z0-9_-]{11})/);
+        return m ? m[1] : "";
+      }
 
-        calendars.forEach((cal) => {
-          const row = document.createElement('div');
-          row.className = 'p-4 rounded-xl bg-card border border-borderSubtle flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+      // GEMINI LIVE MODAL
+      function appendGeminiMsg(sender, text) {
+        const log = document.getElementById("geminiLog");
+        const div = document.createElement("div");
+        div.innerHTML = `<strong>${escapeHtml(sender)}:</strong> ${escapeHtml(text)}`;
+        log.appendChild(div);
+        log.scrollTop = log.scrollHeight;
+      }
 
-          const info = document.createElement('div');
-          info.innerHTML = `
-            <div class="flex items-center gap-2.5">
-              <span class="w-4 h-4 rounded-full border border-white/25 shrink-0" style="background-color: ${cal.color}"></span>
-              <span class="font-bold text-sm text-white">${escapeHtml(cal.name)}</span>
-            </div>
-            <p class="text-xs text-slate-400 mt-1">
-              Filtro/Profilo: <strong class="text-slate-200">${escapeHtml(cal.mappedPerson)}</strong> •
-              ${cal.writable ? '<span class="text-emerald-400">Scrittura abilitata</span>' : '<span class="text-cyan-300">Sola lettura</span>'}
-            </p>
-          `;
+      function speakItalian(text) {
+        const toggle = document.getElementById("geminiSpeakToggle");
+        if (!toggle || !toggle.checked || !("speechSynthesis" in window)) return;
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = "it-IT";
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(utter);
+      }
 
-          const controls = document.createElement('div');
-          controls.className = 'flex items-center gap-2 flex-wrap';
+      function localAssistantReply(promptText) {
+        const q = promptText.toLowerCase();
+        const openTasks = state.tasks.filter(t => !t.done).length;
+        if (q.includes("pranzo")) {
+          const items = state.meals.pranzo.map(m => m.text).join(", ");
+          return items ? `A pranzo è segnato: ${items}.` : "Non ci sono voci segnate per il pranzo.";
+        }
+        if (q.includes("cena")) {
+          const items = state.meals.cena.map(m => m.text).join(", ");
+          return items ? `A cena è segnato: ${items}.` : "Non ci sono voci segnate per la cena.";
+        }
+        if (q.includes("spesa") || q.includes("impegn")) {
+          return `Ci sono ${openTasks} attività attive tra spesa, impegni e scadenze.`;
+        }
+        return `Account attivo ${state.primaryAccount}. Hai ${state.events.length} impegni salvati e ${openTasks} attività aperte.`;
+      }
 
-          // Preset colori rapidi
-          COLOR_PRESETS.slice(0, 5).forEach((hex) => {
-            const presetBtn = document.createElement('button');
-            presetBtn.type = 'button';
-            presetBtn.style.backgroundColor = hex;
-            presetBtn.className = `w-6 h-6 rounded-full border transition cursor-pointer ${
-              cal.color.toLowerCase() === hex.toLowerCase() ? 'ring-2 ring-white scale-110' : 'border-white/20 opacity-80 hover:opacity-100'
-            }`;
-            presetBtn.title = `Imposta colore ${hex}`;
-            presetBtn.addEventListener('click', () => {
-              cal.color = hex;
-              safeSave(STORAGE_KEYS.CALENDARS, calendars);
-              renderSettingsCalendarsList();
-              renderCalendarFilters();
-              renderWeekCalendar();
-              updateUnifiedCalendarPreview();
+      async function askGeminiLive(promptText) {
+        appendGeminiMsg("Tu", promptText);
+        if (state.geminiApiKey) {
+          try {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(state.geminiApiKey)}`;
+            const resp = await fetch(url, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: `Rispondi in italiano in modo breve e pratico: ${promptText}` }] }]
+              })
             });
-            controls.appendChild(presetBtn);
-          });
-
-          // Color picker nativo libero
-          const colorInput = document.createElement('input');
-          colorInput.type = 'color';
-          colorInput.value = cal.color;
-          colorInput.className = 'w-9 h-9 rounded-lg bg-transparent border border-slate-600 cursor-pointer';
-          colorInput.title = 'Scegli colore personalizzato';
-          colorInput.addEventListener('input', (e) => {
-            cal.color = e.target.value;
-            safeSave(STORAGE_KEYS.CALENDARS, calendars);
-            const swatch = row.querySelector('span.rounded-full');
-            if (swatch) swatch.style.backgroundColor = cal.color;
-            renderCalendarFilters();
-            renderWeekCalendar();
-            updateUnifiedCalendarPreview();
-          });
-
-          controls.appendChild(colorInput);
-          row.appendChild(info);
-          row.appendChild(controls);
-          listEl.appendChild(row);
-        });
+            if (resp.ok) {
+              const data = await resp.json();
+              const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || localAssistantReply(promptText);
+              appendGeminiMsg("Gemini", reply);
+              speakItalian(reply);
+              return;
+            }
+          } catch (_) {
+            // Fallback to local summary
+          }
+        }
+        const fallback = localAssistantReply(promptText);
+        appendGeminiMsg("Gemini", fallback);
+        speakItalian(fallback);
       }
 
-      document.getElementById('openSettingsBtn').addEventListener('click', openSettingsModal);
-      document.getElementById('closeSettingsModalBtn').addEventListener('click', closeSettingsModal);
-      document.getElementById('doneSettingsBtn').addEventListener('click', closeSettingsModal);
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
 
-      document.getElementById('resetColorsBtn').addEventListener('click', () => {
-        calendars = calendars.map((cal) => {
-          const def = DEFAULT_CALENDARS.find((d) => d.id === cal.id);
-          return def ? { ...cal, color: def.color } : cal;
-        });
-        safeSave(STORAGE_KEYS.CALENDARS, calendars);
-        renderSettingsCalendarsList();
-        renderCalendarFilters();
-        renderWeekCalendar();
-        updateUnifiedCalendarPreview();
-        showToast('Colori predefiniti ripristinati.');
+      function uid() {
+        return `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+      }
+
+      function renderAll() {
+        document.getElementById("primaryAccountLabel").textContent = state.primaryAccount;
+        if (state.lastSync) {
+          document.getElementById("syncStatusText").textContent = `Ultima sync: ${state.lastSync}`;
+        }
+        renderFilterChips();
+        renderCalendar();
+        renderModulePanel();
+        renderPhotos();
+      }
+
+      // WIRE UP EVENTS
+      document.getElementById("prevWeekBtn").addEventListener("click", () => {
+        state.weekOffset -= 1;
+        renderCalendar();
+      });
+      document.getElementById("todayWeekBtn").addEventListener("click", () => {
+        state.weekOffset = 0;
+        renderCalendar();
+      });
+      document.getElementById("nextWeekBtn").addEventListener("click", () => {
+        state.weekOffset += 1;
+        renderCalendar();
       });
 
-      // Lista Impegni & Lista Spesa
-      function renderTodos() {
-        const listEl = document.getElementById('todoListContainer');
-        const openCountEl = document.getElementById('todoOpenCount');
-        listEl.innerHTML = '';
+      document.getElementById("toggleCalViewBtn").addEventListener("click", () => {
+        state.calendarViewMode = state.calendarViewMode === "hours" ? "bubbles" : "hours";
+        saveState();
+        renderCalendar();
+      });
 
-        const openCount = todos.filter((t) => !t.done).length;
-        openCountEl.textContent = `${openCount} attivi`;
+      document.getElementById("openNewEventBtn").addEventListener("click", () => openEventModal(null));
+      document.getElementById("closeEventModalBtn").addEventListener("click", closeEventModal);
+      document.getElementById("cancelEventBtn").addEventListener("click", closeEventModal);
 
-        const filtered = todos.filter((item) => {
-          if (activeTodoFilter === 'all') return true;
-          return item.category === activeTodoFilter;
-        });
-
-        if (filtered.length === 0) {
-          listEl.innerHTML = `
-            <li class="text-center py-6 text-xs text-slate-400 bg-card/40 rounded-xl border border-dashed border-borderSubtle">
-              Nessun elemento in questa categoria.
-            </li>
-          `;
+      document.getElementById("eventForm").addEventListener("submit", e => {
+        e.preventDefault();
+        const calId = document.getElementById("eventCalendarSelect").value;
+        const cal = getCalendarById(calId);
+        if (!cal || !cal.writable || cal.id === "Festività in Italia") {
+          showToast("Impossibile salvare sul calendario Festività in Italia.");
           return;
         }
 
-        filtered.forEach((item) => {
-          const li = document.createElement('li');
-          li.className =
-            'flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl bg-card/85 border border-borderSubtle hover:border-slate-600 transition';
-
-          const left = document.createElement('label');
-          left.className = 'flex items-center gap-2.5 flex-1 min-w-0 cursor-pointer';
-
-          const cb = document.createElement('input');
-          cb.type = 'checkbox';
-          cb.checked = item.done;
-          cb.className = 'w-4 h-4 rounded accent-indigo-500 cursor-pointer';
-          cb.addEventListener('change', () => {
-            item.done = cb.checked;
-            safeSave(STORAGE_KEYS.TODOS, todos);
-            renderTodos();
-          });
-
-          const badge = document.createElement('span');
-          badge.className = `text-[10px] font-bold uppercase px-1.5 py-0.5 rounded shrink-0 ${
-            item.category === 'spesa'
-              ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/25'
-              : 'bg-amber-500/15 text-amber-300 border border-amber-500/25'
-          }`;
-          badge.textContent = item.category === 'spesa' ? 'Spesa' : 'Impegno';
-
-          const text = document.createElement('span');
-          text.className = `text-sm truncate ${item.done ? 'line-through text-slate-500' : 'text-slate-100'}`;
-          text.textContent = item.text;
-
-          left.appendChild(cb);
-          left.appendChild(badge);
-          left.appendChild(text);
-
-          const delBtn = document.createElement('button');
-          delBtn.type = 'button';
-          delBtn.className = 'text-slate-500 hover:text-rose-400 text-xs px-1.5 py-1 rounded transition cursor-pointer';
-          delBtn.textContent = '✕';
-          delBtn.title = 'Rimuovi';
-          delBtn.addEventListener('click', () => {
-            todos = todos.filter((t) => t.id !== item.id);
-            safeSave(STORAGE_KEYS.TODOS, todos);
-            renderTodos();
-          });
-
-          li.appendChild(left);
-          li.appendChild(delBtn);
-          listEl.appendChild(li);
-        });
-      }
-
-      document.querySelectorAll('.todo-tab').forEach((tab) => {
-        tab.addEventListener('click', () => {
-          activeTodoFilter = tab.getAttribute('data-todo-filter');
-          document.querySelectorAll('.todo-tab').forEach((t) => {
-            const active = t.getAttribute('data-todo-filter') === activeTodoFilter;
-            t.className = active
-              ? 'todo-tab py-1.5 px-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition cursor-pointer'
-              : 'todo-tab py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer';
-          });
-          renderTodos();
-        });
-      });
-
-      document.getElementById('quickTodoForm').addEventListener('submit', (e) => {
-        e.preventDefault();
-        const input = document.getElementById('quickTodoInput');
-        const cat = document.getElementById('quickTodoCategory').value;
-        const val = input.value.trim();
-        if (!val) return;
-        todos.unshift({
-          id: `t_${Date.now()}`,
-          category: cat,
-          text: val,
-          done: false
-        });
-        safeSave(STORAGE_KEYS.TODOS, todos);
-        input.value = '';
-        renderTodos();
-        showToast(cat === 'spesa' ? 'Aggiunto alla Lista Spesa.' : 'Aggiunto agli Impegni Rapidi.');
-      });
-
-      // Box Foto Grande Visibile da Lontano
-      function renderPhotoStage() {
-        if (!photos.length) return;
-        if (photoIdx >= photos.length) photoIdx = 0;
-        const current = photos[photoIdx];
-        const imgEl = document.getElementById('familyPhotoImg');
-        const captionEl = document.getElementById('familyPhotoCaption');
-        const metaEl = document.getElementById('familyPhotoMeta');
-
-        imgEl.src = current.src;
-        imgEl.alt = current.caption || 'Foto di famiglia';
-        captionEl.textContent = current.caption || 'Foto di Famiglia';
-        metaEl.textContent = `${current.meta || 'Hub Famiglia'} • Foto ${photoIdx + 1} di ${photos.length}`;
-        safeSave(STORAGE_KEYS.PHOTO_INDEX, photoIdx);
-      }
-
-      document.getElementById('prevPhotoBtn').addEventListener('click', () => {
-        photoIdx = (photoIdx - 1 + photos.length) % photos.length;
-        renderPhotoStage();
-      });
-
-      document.getElementById('nextPhotoBtn').addEventListener('click', () => {
-        photoIdx = (photoIdx + 1) % photos.length;
-        renderPhotoStage();
-      });
-
-      document.getElementById('uploadPhotoInput').addEventListener('change', (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-          const dataUrl = String(reader.result || '');
-          if (!dataUrl) return;
-          photos.unshift({
-            src: dataUrl,
-            caption: file.name.replace(/\.[^/.]+$/, ''),
-            meta: 'Caricata dal dispositivo'
-          });
-          // Limita a 6 foto per preservare spazio localStorage
-          if (photos.length > 6) photos = photos.slice(0, 6);
-          photoIdx = 0;
-          safeSave(STORAGE_KEYS.PHOTOS, photos);
-          safeSave(STORAGE_KEYS.PHOTO_INDEX, photoIdx);
-          renderPhotoStage();
-          showToast('Foto aggiornata sul display grande.');
+        const editId = document.getElementById("eventEditId").value;
+        const payload = {
+          id: editId || uid(),
+          title: document.getElementById("eventTitle").value.trim(),
+          date: document.getElementById("eventDate").value,
+          start: document.getElementById("eventStart").value,
+          end: document.getElementById("eventEnd").value,
+          calendarId: cal.id,
+          who: cal.who,
+          notes: document.getElementById("eventNotes").value.trim()
         };
-        reader.readAsDataURL(file);
-        e.target.value = '';
+
+        if (!payload.title || !payload.date) return;
+
+        if (editId) {
+          state.events = state.events.map(ev => (ev.id === editId ? payload : ev));
+          showToast("Impegno aggiornato.");
+        } else {
+          state.events.push(payload);
+          showToast("Nuovo impegno salvato.");
+        }
+
+        saveState();
+        closeEventModal();
+        renderCalendar();
       });
 
-      // Navigazione Settimana
-      document.getElementById('prevWeekBtn').addEventListener('click', () => {
-        referenceDate.setDate(referenceDate.getDate() - 7);
-        renderWeekCalendar();
+      document.getElementById("deleteEventBtn").addEventListener("click", () => {
+        const id = document.getElementById("eventEditId").value;
+        if (!id) return;
+        state.events = state.events.filter(ev => ev.id !== id);
+        saveState();
+        closeEventModal();
+        renderCalendar();
+        showToast("Impegno eliminato.");
       });
 
-      document.getElementById('nextWeekBtn').addEventListener('click', () => {
-        referenceDate.setDate(referenceDate.getDate() + 7);
-        renderWeekCalendar();
+      // SETTINGS
+      document.getElementById("openSettingsBtn").addEventListener("click", openSettingsModal);
+      document.getElementById("closeSettingsModalBtn").addEventListener("click", closeSettingsModal);
+
+      document.getElementById("resetColorsBtn").addEventListener("click", () => {
+        DEFAULT_CALENDARS.forEach(def => {
+          const found = state.calendars.find(c => c.id === def.id);
+          if (found) found.color = def.color;
+        });
+        renderSubcalendarColorEditor();
       });
 
-      document.getElementById('todayBtn').addEventListener('click', () => {
-        referenceDate = new Date();
-        renderWeekCalendar();
-        showToast('Centrato sulla settimana corrente.');
+      document.getElementById("connectGoogleBtn").addEventListener("click", () => {
+        const clientId = document.getElementById("cfgGoogleClientId").value.trim();
+        state.googleClientId = clientId;
+        state.googleConnected = Boolean(clientId);
+        saveState();
+        showToast(clientId
+          ? `Client ID salvato per ${state.primaryAccount}.`
+          : "Inserisci prima un Google OAuth Client ID nelle impostazioni.");
       });
 
-      // Inizializzazione applicazione
-      updateLiveClock();
-      setInterval(updateLiveClock, 1000);
-      renderCalendarFilters();
-      renderWeekCalendar();
-      renderTodos();
-      renderPhotoStage();
+      document.getElementById("saveSettingsBtn").addEventListener("click", () => {
+        state.primaryAccount = document.getElementById("cfgPrimaryAccount").value.trim() || "francescomartorino@gmail.com";
+        state.sharedAccount = document.getElementById("cfgSharedAccount").value.trim() || "alessandra.prestipino@gmail.com";
+        state.googleClientId = document.getElementById("cfgGoogleClientId").value.trim();
+        state.googleApiKey = document.getElementById("cfgGoogleApiKey").value.trim();
+        state.geminiApiKey = document.getElementById("cfgGeminiApiKey").value.trim();
+        saveState();
+        closeSettingsModal();
+        renderAll();
+        showToast("Impostazioni salvate.");
+      });
+
+      // SYNC
+      document.getElementById("syncBtn").addEventListener("click", () => {
+        const now = new Date();
+        state.lastSync = now.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        saveState();
+        renderAll();
+        showToast(`Sincronizzazione completata (${state.primaryAccount}).`);
+      });
+
+      // TABS
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.activeTab = btn.dataset.tab;
+          saveState();
+          renderModulePanel();
+        });
+      });
+
+      // PHOTOS
+      document.getElementById("quickPhotoInput").addEventListener("change", e => {
+        handlePhotoFiles(e.target.files);
+        e.target.value = "";
+      });
+      document.getElementById("framePhotoInput").addEventListener("change", e => {
+        handlePhotoFiles(e.target.files);
+        e.target.value = "";
+      });
+      document.getElementById("prevPhotoBtn").addEventListener("click", () => {
+        if (state.photos.length > 0) {
+          state.photoIndex = (state.photoIndex - 1 + state.photos.length) % state.photos.length;
+          saveState();
+          renderPhotos();
+        }
+      });
+      document.getElementById("nextPhotoBtn").addEventListener("click", () => {
+        if (state.photos.length > 0) {
+          state.photoIndex = (state.photoIndex + 1) % state.photos.length;
+          saveState();
+          renderPhotos();
+        }
+      });
+      document.getElementById("openFrameBtn").addEventListener("click", openPhotoFrame);
+      document.getElementById("openFrameBtn2").addEventListener("click", openPhotoFrame);
+      document.getElementById("closeFrameBtn").addEventListener("click", closePhotoFrame);
+      document.getElementById("framePrevBtn").addEventListener("click", () => {
+        if (state.photos.length > 0) {
+          state.photoIndex = (state.photoIndex - 1 + state.photos.length) % state.photos.length;
+          saveState();
+          renderPhotos();
+        }
+      });
+      document.getElementById("frameNextBtn").addEventListener("click", () => {
+        if (state.photos.length > 0) {
+          state.photoIndex = (state.photoIndex + 1) % state.photos.length;
+          saveState();
+          renderPhotos();
+        }
+      });
+      document.getElementById("frameAutoBtn").addEventListener("click", () => {
+        state.frameAutoScroll = !state.frameAutoScroll;
+        saveState();
+        updateFrameAutoBtn();
+        startFrameAutoScroll();
+      });
+      document.getElementById("frameIntervalSelect").addEventListener("change", e => {
+        state.frameIntervalMs = parseInt(e.target.value, 10) || 8000;
+        saveState();
+        startFrameAutoScroll();
+      });
+      document.getElementById("clearPhotosBtn").addEventListener("click", () => {
+        state.photos = [];
+        state.photoIndex = 0;
+        saveState();
+        renderPhotos();
+        showToast("Foto rimosse.");
+      });
+
+      // YOUTUBE MODAL
+      document.getElementById("youtubeBtn").addEventListener("click", () => {
+        document.getElementById("youtubeModal").classList.add("open");
+      });
+      document.getElementById("closeYoutubeModalBtn").addEventListener("click", () => {
+        document.getElementById("youtubeModal").classList.remove("open");
+      });
+      document.getElementById("ytPlayBtn").addEventListener("click", () => {
+        const val = document.getElementById("ytQueryInput").value.trim();
+        const vid = extractYouTubeId(val);
+        const box = document.getElementById("ytPlayerContainer");
+        if (vid) {
+          box.innerHTML = `<iframe width="100%" height="320" src="https://www.youtube.com/embed/${vid}" title="YouTube player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+        } else if (val) {
+          window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(val)}`, "_blank", "noopener,noreferrer");
+        } else {
+          window.open("https://www.youtube.com", "_blank", "noopener,noreferrer");
+        }
+      });
+      document.getElementById("ytSearchTabBtn").addEventListener("click", () => {
+        const val = document.getElementById("ytQueryInput").value.trim();
+        const url = val
+          ? `https://www.youtube.com/results?search_query=${encodeURIComponent(val)}`
+          : "https://www.youtube.com";
+        window.open(url, "_blank", "noopener,noreferrer");
+      });
+
+      // GEMINI LIVE MODAL
+      document.getElementById("geminiLiveBtn").addEventListener("click", () => {
+        document.getElementById("geminiModal").classList.add("open");
+      });
+      document.getElementById("closeGeminiModalBtn").addEventListener("click", () => {
+        document.getElementById("geminiModal").classList.remove("open");
+      });
+      document.getElementById("geminiPromptForm").addEventListener("submit", e => {
+        e.preventDefault();
+        const inp = document.getElementById("geminiPromptInput");
+        const txt = inp.value.trim();
+        if (!txt) return;
+        inp.value = "";
+        askGeminiLive(txt);
+      });
+      document.getElementById("geminiMicBtn").addEventListener("click", () => {
+        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRec) {
+          showToast("Riconoscimento vocale non supportato in questo browser.");
+          return;
+        }
+        const rec = new SpeechRec();
+        rec.lang = "it-IT";
+        rec.onresult = ev => {
+          const transcript = ev.results[0]?.[0]?.transcript || "";
+          if (transcript) askGeminiLive(transcript);
+        };
+        rec.onerror = () => showToast("Impossibile acquisire l'audio dal microfono.");
+        rec.start();
+        showToast("In ascolto...");
+      });
+
+      // START
+      updateClock();
+      setInterval(updateClock, 1000);
+      renderAll();
     })();
   </script>
 </body>
