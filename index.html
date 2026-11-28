@@ -1227,7 +1227,7 @@
       align-items: center;
       justify-content: center;
       padding: 14px;
-      z-index: 2500;
+      z-index: 2200;
     }
 
     .modal.open { display: flex; }
@@ -2614,26 +2614,41 @@
           return mapIdx[new Date().getDay()];
         }
 
+        function getCleaningCompletedTotals() {
+          const totals = { Francesco: 0, Alessandra: 0, Giorgia: 0, Nicolò: 0 };
+          WEEK_MEAL_DAYS.forEach(d => {
+            (state.weeklyCleaning[d.key] || []).forEach(item => {
+              if (item.done && Object.prototype.hasOwnProperty.call(totals, item.member)) {
+                totals[item.member] += Math.max(1, parseInt(item.points, 10) || 1);
+              }
+            });
+          });
+          return totals;
+        }
+
         function getAllFamilyTotals() {
+          const cleanDone = getCleaningCompletedTotals();
           return {
-            Francesco: Math.max(0, Number(state.adultsPoints?.francesco) || 0),
-            Alessandra: Math.max(0, Number(state.adultsPoints?.alessandra) || 0),
-            Giorgia: Math.max(0, Number(state.kids?.giorgia?.points) || 0),
-            Nicolò: Math.max(0, Number(state.kids?.nicolo?.points) || 0)
+            Francesco: (state.adultsPoints?.francesco || 0) + cleanDone.Francesco,
+            Alessandra: (state.adultsPoints?.alessandra || 0) + cleanDone.Alessandra,
+            Giorgia: (state.kids?.giorgia?.points || 0) + cleanDone.Giorgia,
+            Nicolò: (state.kids?.nicolo?.points || 0) + cleanDone.Nicolò
           };
         }
 
         function applyCleaningPoints(item, deltaSign) {
-          const pts = Math.max(1, parseInt(item.points, 10) || 1) * deltaSign;
-          if (item.member === "Giorgia") {
-            state.kids.giorgia.points = Math.max(0, (state.kids.giorgia.points || 0) + pts);
-          } else if (item.member === "Nicolò") {
-            state.kids.nicolo.points = Math.max(0, (state.kids.nicolo.points || 0) + pts);
-          } else if (item.member === "Francesco") {
-            state.adultsPoints.francesco = Math.max(0, (state.adultsPoints.francesco || 0) + pts);
-          } else if (item.member === "Alessandra") {
-            state.adultsPoints.alessandra = Math.max(0, (state.adultsPoints.alessandra || 0) + pts);
-          }
+          // Completed cleaning tasks are already summed dynamically via getCleaningCompletedTotals()
+          // so toggling item.done never double-counts or desynchronizes totals.
+          return deltaSign;
+        }
+
+        function resetAllCleaningPointsAndTasks() {
+          state.adultsPoints = { francesco: 0, alessandra: 0 };
+          if (state.kids?.giorgia) state.kids.giorgia.points = 0;
+          if (state.kids?.nicolo) state.kids.nicolo.points = 0;
+          WEEK_MEAL_DAYS.forEach(d => {
+            (state.weeklyCleaning[d.key] || []).forEach(it => { it.done = false; });
+          });
         }
 
         function openTouchAddModal(cfg) {
@@ -2702,18 +2717,19 @@
               }).join("")
             }</div>`;
 
-            const activeMealSlotByDay = {};
+            const lastSlotByDay = {};
             bodyEl.querySelectorAll(".sheet-meal-ta").forEach(ta => {
               const markSlot = () => {
                 const dk = ta.closest("[data-sday]")?.dataset.sday;
-                if (dk && ta.dataset.slot) activeMealSlotByDay[dk] = ta.dataset.slot;
+                const sk = ta.dataset.slot;
+                if (dk && sk) lastSlotByDay[dk] = sk;
               };
               ta.addEventListener("focus", markSlot);
               ta.addEventListener("click", markSlot);
               ta.addEventListener("input", () => {
-                markSlot();
                 const dk = ta.closest("[data-sday]").dataset.sday;
                 const sk = ta.dataset.slot;
+                lastSlotByDay[dk] = sk;
                 state.weeklyMeals[dk][sk] = ta.value;
                 save();
                 renderRightPanel();
@@ -2723,14 +2739,19 @@
               btn.addEventListener("click", () => {
                 const card = btn.closest("[data-sday]");
                 const dk = card.dataset.sday;
-                const targetSlot = activeMealSlotByDay[dk] || "colazione";
+                const activeEl = document.activeElement;
+                let targetSlot = "colazione";
+                if (activeEl && activeEl.classList && activeEl.classList.contains("sheet-meal-ta") && activeEl.closest("[data-sday]") === card) {
+                  targetSlot = activeEl.dataset.slot || "colazione";
+                } else if (lastSlotByDay[dk]) {
+                  targetSlot = lastSlotByDay[dk];
+                }
                 if (!state.weeklyMeals[dk]) state.weeklyMeals[dk] = { colazione: "", pranzo: "", cena: "" };
                 const cur = state.weeklyMeals[dk][targetSlot] || "";
                 state.weeklyMeals[dk][targetSlot] = cur ? `${cur}, ${btn.dataset.mp}` : btn.dataset.mp;
                 save();
                 openPageSheet("pasti");
                 renderRightPanel();
-                toast(`Aggiunto "${btn.dataset.mp}" a ${targetSlot}.`);
               });
             });
             bodyEl.querySelectorAll(".sheet-clear-day").forEach(btn => {
@@ -2782,10 +2803,8 @@
                         <button class="btn btn-xs btn-primary sheet-kid-btn" data-kid="${key}" data-act="pt1" type="button">+1 Pt</button>
                         <button class="btn btn-xs sheet-kid-btn" data-kid="${key}" data-act="pt5" type="button">+5 Pt</button>
                         <button class="btn btn-xs sheet-kid-btn" data-kid="${key}" data-act="pt-1" type="button">-1 Pt</button>
-                        <button class="btn btn-xs btn-primary sheet-kid-btn" data-kid="${key}" data-act="star1" type="button">+1 ★</button>
-                        <button class="btn btn-xs btn-primary sheet-kid-btn" data-kid="${key}" data-act="star-1" type="button">-1 ★</button>
-                        <button class="btn btn-xs btn-primary sheet-kid-btn" data-kid="${key}" data-act="cup1" type="button">+1 🏆</button>
-                        <button class="btn btn-xs btn-primary sheet-kid-btn" data-kid="${key}" data-act="cup-1" type="button">-1 🏆</button>
+                        <button class="btn btn-xs sheet-kid-btn" data-kid="${key}" data-act="star1" type="button">+1 ★</button>
+                        <button class="btn btn-xs sheet-kid-btn" data-kid="${key}" data-act="cup1" type="button">+1 🏆</button>
                         <button class="btn btn-xs btn-danger sheet-kid-btn" data-kid="${key}" data-act="resetKid" type="button">↺ Reset</button>
                       </div>
                     </div>
@@ -2852,13 +2871,12 @@
               btn.addEventListener("click", () => {
                 const k = state.kids[btn.dataset.kid];
                 const act = btn.dataset.act;
-                if (act === "pt1") k.points = (k.points || 0) + 1;
-                else if (act === "pt5") k.points = (k.points || 0) + 5;
-                else if (act === "pt-1") k.points = Math.max(0, (k.points || 0) - 1);
+                if (act === "pt1") k.points += 1;
+                else if (act === "pt5") k.points += 5;
+                else if (act === "pt-1") k.points = Math.max(0, k.points - 1);
                 else if (act === "star1") k.stars = (k.stars || 0) + 1;
-                else if (act === "star-1") k.stars = Math.max(0, (k.stars || 0) - 1);
                 else if (act === "cup1") k.cupsWon = (k.cupsWon || 0) + 1;
-                else if (act === "cup-1") k.cupsWon = Math.max(0, (k.cupsWon || 0) - 1);
+                else if (act === "resetKid") {
                   k.points = 0;
                   k.stars = 0;
                   k.redeemedCount = 0;
@@ -2963,11 +2981,7 @@
 
             bodyEl.querySelectorAll(".sheet-del-hist").forEach(btn => {
               btn.addEventListener("click", () => {
-                const target = (state.rewardsHistory || []).find(x => x.id === btn.dataset.hid);
-                if (target && target.kidKey && state.kids[target.kidKey]) {
-                  state.kids[target.kidKey].redeemedCount = Math.max(0, (state.kids[target.kidKey].redeemedCount || 0) - 1);
-                }
-                state.rewardsHistory = (state.rewardsHistory || []).filter(x => x.id !== btn.dataset.hid);
+                state.rewardsHistory = state.rewardsHistory.filter(x => x.id !== btn.dataset.hid);
                 save();
                 openPageSheet("premi");
                 renderRightPanel();
@@ -2976,8 +2990,6 @@
 
             document.getElementById("sheetClearHistBtn").addEventListener("click", () => {
               state.rewardsHistory = [];
-              if (state.kids?.giorgia) state.kids.giorgia.redeemedCount = 0;
-              if (state.kids?.nicolo) state.kids.nicolo.redeemedCount = 0;
               save();
               openPageSheet("premi");
               renderRightPanel();
@@ -2994,7 +3006,7 @@
               <div class="card">
                 <div class="card-head">
                   <span class="card-title">📊 Istogramma Punti Famiglia</span>
-                  <button class="btn btn-xs btn-danger" id="sheetResetCleanPtsBtn" type="button">↺ Azzera Punti Pulizie</button>
+                  <button class="btn btn-xs btn-danger" id="sheetResetCleanPtsBtn" type="button">↺ Azzera Punti</button>
                 </div>
                 <div class="hist-bars">
                   ${Object.entries(totals).map(([name, val]) => {
@@ -3045,13 +3057,22 @@
               </div>
             `;
 
-            function openCleaningTaskModal(dk, dLabel, presetText = "") {
+            document.getElementById("sheetResetCleanPtsBtn").addEventListener("click", () => {
+              resetAllCleaningPointsAndTasks();
+              save();
+              openPageSheet("pulizie");
+              renderRightPanel();
+              toast("Punti pulizie azzerati.");
+            });
+
+            function openNewCleaningModal(dk, dLabel, presetText = "", presetPts = 2) {
               openTouchAddModal({
                 title: `🧹 Nuova Pulizia — ${dLabel}`,
                 html: `
                   <div class="field full">
                     <span class="lbl">Chi fa l'attività</span>
                     <select class="select" id="tmCleanMember">
+                      <option value="">-- Seleziona chi fa l'attività --</option>
                       <option value="Francesco">Francesco</option>
                       <option value="Alessandra">Alessandra</option>
                       <option value="Giorgia">Giorgia</option>
@@ -3060,12 +3081,12 @@
                   </div>
                   <div class="field full">
                     <span class="lbl">Attività</span>
-                    <input class="input" id="tmCleanText" type="text" placeholder="Es. Riordinare camera, Lavastoviglie..." value="${esc(presetText)}" />
+                    <input class="input" id="tmCleanText" type="text" value="${esc(presetText)}" placeholder="Es. Riordinare camera, Lavastoviglie..." />
                   </div>
                   <div class="field full">
                     <div class="slider-box">
-                      <div class="slider-row"><span>Punti Assegnati</span><strong id="tmCleanPtsVal">2 pt</strong></div>
-                      <input class="touch-slider" id="tmCleanPtsSlider" type="range" min="1" max="15" value="2" />
+                      <div class="slider-row"><span>Punti Assegnati</span><strong id="tmCleanPtsVal">${presetPts} pt</strong></div>
+                      <input class="touch-slider" id="tmCleanPtsSlider" type="range" min="1" max="15" value="${presetPts}" />
                     </div>
                   </div>
                 `,
@@ -3073,13 +3094,12 @@
                   const sl = b.querySelector("#tmCleanPtsSlider");
                   const lbl = b.querySelector("#tmCleanPtsVal");
                   sl.addEventListener("input", () => { lbl.textContent = `${sl.value} pt`; });
-                  const memSel = b.querySelector("#tmCleanMember");
-                  if (memSel) memSel.focus();
                 },
                 onConfirm: (b) => {
                   const member = b.querySelector("#tmCleanMember").value;
                   const text = b.querySelector("#tmCleanText").value.trim();
                   const points = parseInt(b.querySelector("#tmCleanPtsSlider").value, 10) || 1;
+                  if (!member) { toast("Seleziona prima chi fa l'attività."); return false; }
                   if (!text) { toast("Inserisci o scegli un'attività."); return false; }
                   if (!Array.isArray(state.weeklyCleaning[dk])) state.weeklyCleaning[dk] = [];
                   state.weeklyCleaning[dk].unshift({ id: uid(), member, text, points, done: false });
@@ -3090,29 +3110,16 @@
               });
             }
 
-            document.getElementById("sheetResetCleanPtsBtn").addEventListener("click", () => {
-              state.adultsPoints = { francesco: 0, alessandra: 0 };
-              if (state.kids?.giorgia) state.kids.giorgia.points = 0;
-              if (state.kids?.nicolo) state.kids.nicolo.points = 0;
-              WEEK_MEAL_DAYS.forEach(d => {
-                (state.weeklyCleaning[d.key] || []).forEach(it => { it.done = false; });
-              });
-              save();
-              openPageSheet("pulizie");
-              renderRightPanel();
-              toast("Punti pulizie azzerati.");
-            });
-
             bodyEl.querySelectorAll("[data-cday]").forEach(card => {
               const dk = card.dataset.cday;
               const dLabel = WEEK_MEAL_DAYS.find(x => x.key === dk)?.label || dk;
               card.querySelector(".sheet-open-clean-modal").addEventListener("click", () => {
-                openCleaningTaskModal(dk, dLabel, "");
+                openNewCleaningModal(dk, dLabel, "", 2);
               });
 
               card.querySelectorAll(".sheet-qclean").forEach(qb => {
                 qb.addEventListener("click", () => {
-                  openCleaningTaskModal(dk, dLabel, qb.dataset.cp || "");
+                  openNewCleaningModal(dk, dLabel, qb.dataset.cp || "", 2);
                 });
               });
 
@@ -3389,10 +3396,7 @@
           `;
           document.getElementById("sideOpenCleanBtn").onclick = () => openPageSheet("pulizie");
           document.getElementById("sideResetCleanBtn").onclick = () => {
-            state.adultsPoints = { francesco: 0, alessandra: 0 };
-            if (state.kids?.giorgia) state.kids.giorgia.points = 0;
-            if (state.kids?.nicolo) state.kids.nicolo.points = 0;
-            WEEK_MEAL_DAYS.forEach(d => { (state.weeklyCleaning[d.key] || []).forEach(it => { it.done = false; }); });
+            resetAllCleaningPointsAndTasks();
             save();
             renderRightPanel();
             toast("Punti pulizie azzerati.");
