@@ -1402,6 +1402,329 @@
       opacity: 1;
       transform: translateY(0);
     }
+
+    /* MEGA FULLSCREEN DAILY SUMMARY VIEW */
+    .mega-overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--bg-app);
+      color: var(--text);
+      z-index: 2500;
+      display: none;
+      flex-direction: column;
+      padding: 20px 26px 36px;
+      overflow-y: auto;
+    }
+
+    .mega-overlay.open {
+      display: flex;
+    }
+
+    .mega-inner {
+      max-width: 1840px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .mega-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      background: var(--bg-panel);
+      border: 2px solid var(--border-strong);
+      border-radius: 18px;
+      padding: 18px 24px;
+    }
+
+    .mega-clock-block {
+      display: flex;
+      align-items: baseline;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .mega-time {
+      font-size: 68px;
+      line-height: 1;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mega-sec {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-left: 6px;
+    }
+
+    .mega-date-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .mega-dow {
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #a5b4fc;
+    }
+
+    :root[data-theme="light"] .mega-dow {
+      color: #4338ca;
+    }
+
+    .mega-date {
+      font-size: 32px;
+      font-weight: 800;
+      line-height: 1.15;
+    }
+
+    .mega-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .mega-btn {
+      min-height: 54px;
+      padding: 12px 20px;
+      border-radius: 14px;
+      font-size: 18px;
+      font-weight: 800;
+      touch-action: manipulation;
+    }
+
+    .mega-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 1100px) {
+      .mega-grid {
+        grid-template-columns: 1fr;
+      }
+      .mega-time {
+        font-size: 52px;
+      }
+      .mega-date {
+        font-size: 24px;
+      }
+    }
+
+    .mega-card {
+      background: var(--bg-panel);
+      border: 2px solid var(--border);
+      border-radius: 18px;
+      padding: 22px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .mega-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 12px;
+    }
+
+    .mega-card-title {
+      margin: 0;
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: -0.01em;
+    }
+
+    .mega-badge {
+      font-size: 17px;
+      font-weight: 800;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(99, 102, 241, 0.18);
+      color: #c7d2fe;
+      border: 1px solid rgba(99, 102, 241, 0.4);
+    }
+
+    :root[data-theme="light"] .mega-badge {
+      background: rgba(79, 70, 229, 0.12);
+      color: #3730a3;
+    }
+
+    .mega-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .mega-ev-item {
+      background: var(--bg-panel-2);
+      border: 1px solid var(--border);
+      border-left: 7px solid var(--accent);
+      border-radius: 14px;
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .mega-ev-time {
+      font-size: 18px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mega-ev-title {
+      font-size: 24px;
+      font-weight: 800;
+      line-height: 1.25;
+    }
+
+    .mega-ev-meta {
+      font-size: 17px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .mega-meals-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    @media (max-width: 780px) {
+      .mega-meals-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .mega-meal-box {
+      background: var(--bg-panel-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      min-height: 130px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .mega-meal-lbl {
+      font-size: 16px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #a5b4fc;
+    }
+
+    :root[data-theme="light"] .mega-meal-lbl {
+      color: #4338ca;
+    }
+
+    .mega-meal-txt {
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1.35;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .mega-pts-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    @media (max-width: 640px) {
+      .mega-pts-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .mega-person-box {
+      background: var(--bg-panel-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .mega-person-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 22px;
+      font-weight: 800;
+    }
+
+    .mega-person-score {
+      font-size: 26px;
+      font-weight: 900;
+      color: #fde047;
+      font-variant-numeric: tabular-nums;
+    }
+
+    :root[data-theme="light"] .mega-person-score {
+      color: #b45309;
+    }
+
+    .mega-person-sub {
+      font-size: 17px;
+      color: var(--text-soft);
+      font-weight: 600;
+    }
+
+    .mega-task-row {
+      background: var(--bg-panel-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      font-size: 21px;
+      font-weight: 700;
+    }
+
+    .mega-task-row input[type="checkbox"] {
+      width: 26px;
+      height: 26px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .mega-task-amt {
+      font-size: 22px;
+      font-weight: 900;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mega-empty {
+      font-size: 21px;
+      color: var(--muted);
+      font-weight: 600;
+      padding: 12px 4px;
+    }
+
   </style>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
@@ -1434,6 +1757,7 @@
         <button class="btn" id="syncNowBtn" type="button">Sincronizza</button>
         <a class="btn btn-yt" id="ytOpenBtn" href="https://www.youtube.com" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">YouTube</a>
         <a class="btn btn-live" id="liveOpenBtn" href="https://gemini.google.com" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">Gemini Live</a>
+        <button class="btn btn-primary" id="megaViewOpenBtn" type="button" style="font-weight:800;">MAXI Vista MEGA</button>
         <button class="btn btn-frame" id="frameOpenBtn" type="button">Cornice Foto</button>
         <button class="btn" id="settingsOpenBtn" type="button">Impostazioni</button>
         <button class="btn btn-primary" id="newEvBtn" type="button">+ Nuovo Impegno</button>
@@ -1766,6 +2090,28 @@
         <button class="btn btn-sm" id="cancelTouchAddBtn" type="button">Annulla</button>
         <button class="btn btn-sm btn-primary" id="confirmTouchAddBtn" type="button">&#10003; Salva Voce</button>
       </div>
+    </div>
+  </div>
+
+    <!-- MEGA FULLSCREEN DAILY SUMMARY -->
+  <div class="mega-overlay" id="megaViewOverlay" role="dialog" aria-modal="true" aria-label="Vista MEGA Riepilogo Giornaliero">
+    <div class="mega-inner">
+      <header class="mega-topbar">
+        <div class="mega-clock-block">
+          <div class="mega-time" id="megaClockHm">20:05<span class="mega-sec" id="megaClockS">00s</span></div>
+          <div class="mega-date-wrap">
+            <span class="mega-dow" id="megaDateDow">SABATO</span>
+            <span class="mega-date" id="megaDateStr">28 Novembre 2026</span>
+          </div>
+        </div>
+
+        <div class="mega-controls">
+          <button class="btn mega-btn" id="megaThemeBtn" type="button">Tema: Scuro</button>
+          <button class="btn btn-primary mega-btn" id="megaExitBtn" type="button">← Torna alla Dashboard</button>
+        </div>
+      </header>
+
+      <div class="mega-grid" id="megaGridContent"></div>
     </div>
   </div>
 
@@ -2366,6 +2712,7 @@
         const mm = String(now.getMinutes()).padStart(2, "0");
         const ss = String(now.getSeconds()).padStart(2, "0");
         document.getElementById("clockHm").innerHTML = `${hh}:${mm}<span class="clock-sec">${ss}s</span>`;
+        syncMegaClock();
 
         const days = ["DOMENICA", "LUNEDÌ", "MARTEDÌ", "MERCOLEDÌ", "GIOVEDÌ", "VENERDÌ", "SABATO"];
         const months = [
@@ -3722,8 +4069,245 @@
       function applyTheme() {
         const t = THEME_LABELS[state.theme] ? state.theme : "dark";
         document.documentElement.setAttribute("data-theme", t);
+        const label = `Tema: ${THEME_LABELS[t]}`;
         const btn = document.getElementById("themeBtn");
-        if (btn) btn.textContent = `Tema: ${THEME_LABELS[t]}`;
+        if (btn) btn.textContent = label;
+        const mBtn = document.getElementById("megaThemeBtn");
+        if (mBtn) mBtn.textContent = label;
+      }
+
+      function syncMegaClock() {
+        const ov = document.getElementById("megaViewOverlay");
+        if (!ov || !ov.classList.contains("open")) return;
+        const now = new Date();
+        const hh = String(now.getHours()).padStart(2, "0");
+        const mm = String(now.getMinutes()).padStart(2, "0");
+        const ss = String(now.getSeconds()).padStart(2, "0");
+        const hmEl = document.getElementById("megaClockHm");
+        if (hmEl) hmEl.innerHTML = `${hh}:${mm}<span class="mega-sec">${ss}s</span>`;
+
+        const days = ["DOMENICA", "LUNEDÌ", "MARTEDÌ", "MERCOLEDÌ", "GIOVEDÌ", "VENERDÌ", "SABATO"];
+        const months = [
+          "Gennaio", "Febbraio", "Marzo", "Aprile", "Maggio", "Giugno",
+          "Luglio", "Agosto", "Settembre", "Ottobre", "Novembre", "Dicembre"
+        ];
+        const dowEl = document.getElementById("megaDateDow");
+        const strEl = document.getElementById("megaDateStr");
+        if (dowEl) dowEl.textContent = days[now.getDay()];
+        if (strEl) strEl.textContent = `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+      }
+
+      function getMegaTodayKey() {
+        const mapIdx = ["dom", "lun", "mar", "mer", "gio", "ven", "sab"];
+        return mapIdx[new Date().getDay()];
+      }
+
+      function getMegaCleaningTotals() {
+        const totals = { Francesco: 0, Alessandra: 0, Giorgia: 0, Nicolò: 0 };
+        WEEK_MEAL_DAYS.forEach(d => {
+          (state.weeklyCleaning[d.key] || []).forEach(item => {
+            if (item.done && Object.prototype.hasOwnProperty.call(totals, item.member)) {
+              totals[item.member] += Math.max(1, parseInt(item.points, 10) || 1);
+            }
+          });
+        });
+        return totals;
+      }
+
+      function renderMegaView() {
+        const ov = document.getElementById("megaViewOverlay");
+        const grid = document.getElementById("megaGridContent");
+        if (!ov || !grid) return;
+
+        syncMegaClock();
+        const todayIso = isoDate(new Date());
+        const tKey = getMegaTodayKey();
+
+        // 1. All today's events across all calendars
+        const todayEvents = state.events
+          .filter(ev => ev.date === todayIso)
+          .sort((a, b) => (a.start || "").localeCompare(b.start || ""));
+
+        // 2. Today's meals
+        const meals = state.weeklyMeals[tKey] || { colazione: "", pranzo: "", cena: "" };
+
+        // 3. Kids & cleaning points today + overall
+        const cleanTotals = getMegaCleaningTotals();
+        const todayCleanItems = state.weeklyCleaning[tKey] || [];
+        const g = state.kids?.giorgia || { name: "Giorgia", points: 0, goal: 20, stars: 0 };
+        const n = state.kids?.nicolo || { name: "Nicolò", points: 0, goal: 20, stars: 0 };
+        const gTotPts = (g.points || 0) + cleanTotals.Giorgia;
+        const nTotPts = (n.points || 0) + cleanTotals.Nicolò;
+        const fTotPts = (state.adultsPoints?.francesco || 0) + cleanTotals.Francesco;
+        const aTotPts = (state.adultsPoints?.alessandra || 0) + cleanTotals.Alessandra;
+
+        // 4. Today's deadlines / expenses (dueDate === todayIso or active tasks due today)
+        const todayTasks = state.tasks.filter(t => t.dueDate === todayIso);
+        const totalTodayAmt = todayTasks.reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
+
+        grid.innerHTML = `
+          <!-- CARD 1: IMPEGNI DI TUTTI OGGI -->
+          <section class="mega-card">
+            <div class="mega-card-head">
+              <h2 class="mega-card-title">📅 Impegni di Tutti Oggi</h2>
+              <span class="mega-badge">${todayEvents.length} ${todayEvents.length === 1 ? "impegno" : "impegni"}</span>
+            </div>
+            <div class="mega-list">
+              ${
+                todayEvents.length === 0
+                  ? `<div class="mega-empty">Nessun impegno in calendario per oggi.</div>`
+                  : todayEvents.map(ev => {
+                      const cal = getCal(ev.calendarId);
+                      return `
+                        <div class="mega-ev-item" style="border-left-color:${cal.color};">
+                          <div class="mega-ev-time" style="color:${cal.color};">${esc(formatSpan(ev))} • ${esc(cal.label)} (${esc(cal.who)})</div>
+                          <div class="mega-ev-title">${esc(ev.title)}</div>
+                          ${ev.notes ? `<div class="mega-ev-meta">${esc(ev.notes)}</div>` : ""}
+                        </div>
+                      `;
+                    }).join("")
+              }
+            </div>
+          </section>
+
+          <!-- CARD 2: PASTI DELLA GIORNATA -->
+          <section class="mega-card">
+            <div class="mega-card-head">
+              <h2 class="mega-card-title">🍽️ Pasti di Oggi</h2>
+              <span class="mega-badge">${esc((WEEK_MEAL_DAYS.find(x => x.key === tKey)?.label || "Oggi"))}</span>
+            </div>
+            <div class="mega-meals-3">
+              <div class="mega-meal-box">
+                <span class="mega-meal-lbl">☀️ Colazione</span>
+                <div class="mega-meal-txt">${esc(meals.colazione) || "—"}</div>
+              </div>
+              <div class="mega-meal-box">
+                <span class="mega-meal-lbl">🍝 Pranzo</span>
+                <div class="mega-meal-txt">${esc(meals.pranzo) || "—"}</div>
+              </div>
+              <div class="mega-meal-box">
+                <span class="mega-meal-lbl">🌙 Cena</span>
+                <div class="mega-meal-txt">${esc(meals.cena) || "—"}</div>
+              </div>
+            </div>
+          </section>
+
+          <!-- CARD 3: PUNTI BAMBINI & PULIZIE -->
+          <section class="mega-card">
+            <div class="mega-card-head">
+              <h2 class="mega-card-title">🏆 Punti Bambini &amp; Pulizie</h2>
+              <span class="mega-badge">Pulizie oggi: ${todayCleanItems.filter(i => i.done).length}/${todayCleanItems.length}</span>
+            </div>
+            <div class="mega-pts-grid">
+              <div class="mega-person-box">
+                <div class="mega-person-top">
+                  <span>👧🏻 Giorgia</span>
+                  <span class="mega-person-score">${gTotPts} pt</span>
+                </div>
+                <div class="mega-person-sub">Premi: ${g.points || 0}/${g.goal || 20} pt • Pulizie: ${cleanTotals.Giorgia} pt • ${g.stars || 0} ★</div>
+              </div>
+              <div class="mega-person-box">
+                <div class="mega-person-top">
+                  <span>👦🏻 Nicolò</span>
+                  <span class="mega-person-score">${nTotPts} pt</span>
+                </div>
+                <div class="mega-person-sub">Premi: ${n.points || 0}/${n.goal || 20} pt • Pulizie: ${cleanTotals.Nicolò} pt • ${n.stars || 0} ★</div>
+              </div>
+              <div class="mega-person-box">
+                <div class="mega-person-top">
+                  <span>👨🏻 Francesco</span>
+                  <span class="mega-person-score">${fTotPts} pt</span>
+                </div>
+                <div class="mega-person-sub">Pulizie completate: ${cleanTotals.Francesco} pt</div>
+              </div>
+              <div class="mega-person-box">
+                <div class="mega-person-top">
+                  <span>👩🏻 Alessandra</span>
+                  <span class="mega-person-score">${aTotPts} pt</span>
+                </div>
+                <div class="mega-person-sub">Pulizie completate: ${cleanTotals.Alessandra} pt</div>
+              </div>
+            </div>
+            <div class="mega-list">
+              ${
+                todayCleanItems.length === 0
+                  ? `<div class="mega-empty">Nessuna attività di pulizia segnata per oggi.</div>`
+                  : todayCleanItems.map(item => `
+                      <div class="mega-task-row">
+                        <label style="display:flex; align-items:center; gap:12px; cursor:pointer; flex:1;">
+                          <input type="checkbox" class="mega-clean-chk" data-id="${item.id}" ${item.done ? "checked" : ""} />
+                          <span class="${item.done ? "done" : ""}">${esc(item.member)}: ${esc(item.text)}</span>
+                        </label>
+                        <span class="mega-task-amt">+${item.points} pt</span>
+                      </div>
+                    `).join("")
+              }
+            </div>
+          </section>
+
+          <!-- CARD 4: SCADENZE E SPESE DI OGGI -->
+          <section class="mega-card">
+            <div class="mega-card-head">
+              <h2 class="mega-card-title">💶 Scadenze &amp; Spese di Oggi</h2>
+              <span class="mega-badge">Totale oggi: € ${totalTodayAmt.toFixed(2)}</span>
+            </div>
+            <div class="mega-list">
+              ${
+                todayTasks.length === 0
+                  ? `<div class="mega-empty">Nessuna scadenza o spesa prevista per oggi.</div>`
+                  : todayTasks.map(t => `
+                      <div class="mega-task-row">
+                        <label style="display:flex; align-items:center; gap:12px; cursor:pointer; flex:1;">
+                          <input type="checkbox" class="mega-task-chk" data-id="${t.id}" ${t.done ? "checked" : ""} />
+                          <span class="${t.done ? "done" : ""}">[${esc(t.type)}] ${esc(t.text)}</span>
+                        </label>
+                        <span class="mega-task-amt">€ ${(Number(t.amount) || 0).toFixed(2)}</span>
+                      </div>
+                    `).join("")
+              }
+            </div>
+          </section>
+        `;
+
+        grid.querySelectorAll(".mega-clean-chk").forEach(chk => {
+          chk.addEventListener("change", () => {
+            const arr = state.weeklyCleaning[tKey] || [];
+            const found = arr.find(x => x.id === chk.dataset.id);
+            if (found) {
+              found.done = chk.checked;
+              save();
+              renderMegaView();
+              renderRightPanel();
+            }
+          });
+        });
+
+        grid.querySelectorAll(".mega-task-chk").forEach(chk => {
+          chk.addEventListener("change", () => {
+            const found = state.tasks.find(x => x.id === chk.dataset.id);
+            if (found) {
+              found.done = chk.checked;
+              save();
+              renderMegaView();
+              renderRightPanel();
+            }
+          });
+        });
+      }
+
+      function openMegaView() {
+        const ov = document.getElementById("megaViewOverlay");
+        if (!ov) return;
+        ov.classList.add("open");
+        applyTheme();
+        renderMegaView();
+      }
+
+      function closeMegaView() {
+        const ov = document.getElementById("megaViewOverlay");
+        if (!ov) return;
+        ov.classList.remove("open");
+        renderAll();
       }
 
       function cycleTheme() {
@@ -4100,6 +4684,12 @@
       });
 
       document.getElementById("themeBtn").addEventListener("click", cycleTheme);
+      document.getElementById("megaThemeBtn").addEventListener("click", () => {
+        cycleTheme();
+        renderMegaView();
+      });
+      document.getElementById("megaViewOpenBtn").addEventListener("click", openMegaView);
+      document.getElementById("megaExitBtn").addEventListener("click", closeMegaView);
       document.getElementById("ansaRefreshBtn").addEventListener("click", () => {
         toast("Aggiornamento ANSA...");
         loadAnsaNews();
