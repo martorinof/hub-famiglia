@@ -69,6 +69,91 @@
       color: #fbf3e4;
     }
 
+
+    .weekly-meals-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 340px;
+      overflow-y: auto;
+    }
+
+    .day-meal-row {
+      background: var(--bg-panel-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .day-meal-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: #a5b4fc;
+    }
+
+    .meal-3cols {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    @media (max-width: 560px) {
+      .meal-3cols { grid-template-columns: 1fr; }
+    }
+
+    .meal-slot {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .meal-slot-lbl {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .meal-slot .input {
+      padding: 6px 8px;
+      font-size: 12px;
+    }
+
+    .challenge-banner {
+      background: var(--bg-panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12px;
+    }
+
+    .trophy-pill {
+      font-weight: 800;
+      color: #fde047;
+    }
+
+    .history-box {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 170px;
+      overflow-y: auto;
+    }
+
     * { box-sizing: border-box; }
 
     html, body {
@@ -1249,7 +1334,7 @@
       const LEGACY_KEYS = ["hub_famiglia_v2", "hub_famiglia_state_v1"];
 
       const MAIN_ACCOUNT = "francescomartorino@gmail.com";
-      const CALENDAR_SCOPE = "https://www.googleapis.com/auth/calendar";
+      const CALENDAR_SCOPE = "https://www.googleapis.com/auth/calendar https://www.googleapis.com/auth/tasks";
 
       const DEFAULT_CALS = [
         { id: "Lavoro_Scuola", label: "Lavoro_Scuola", who: "Francesco", color: "#f59e0b", writable: true },
@@ -1276,16 +1361,86 @@
           calendars: DEFAULT_CALS.map(c => ({ ...c, visible: true, googleId: null })),
           events: [],
           tasks: [],
-          meals: { pranzo: [], cena: [] },
-          kids: {
-            giorgia: { name: "Giorgia", points: 0, goal: 20, rewards: [] },
-            nicolo: { name: "Nicolò", points: 0, goal: 20, rewards: [] }
+          weeklyMeals: {
+            lun: { colazione: "", pranzo: "", cena: "" },
+            mar: { colazione: "", pranzo: "", cena: "" },
+            mer: { colazione: "", pranzo: "", cena: "" },
+            gio: { colazione: "", pranzo: "", cena: "" },
+            ven: { colazione: "", pranzo: "", cena: "" },
+            sab: { colazione: "", pranzo: "", cena: "" },
+            dom: { colazione: "", pranzo: "", cena: "" }
           },
+          kids: {
+            giorgia: { name: "Giorgia", points: 0, goal: 20, rewards: [], redeemedCount: 0 },
+            nicolo: { name: "Nicolò", points: 0, goal: 20, rewards: [], redeemedCount: 0 }
+          },
+          rewardsHistory: [],
+          syncHistoryToTasks: false,
           photos: [],
           photoIdx: 0,
           autoScroll: true,
           scrollMs: 8000
         };
+      }
+
+
+      const WEEK_MEAL_DAYS = [
+        { key: "lun", label: "Lunedì" },
+        { key: "mar", label: "Martedì" },
+        { key: "mer", label: "Mercoledì" },
+        { key: "gio", label: "Giovedì" },
+        { key: "ven", label: "Venerdì" },
+        { key: "sab", label: "Sabato" },
+        { key: "dom", label: "Domenica" }
+      ];
+
+      function normalizeWeeklyMeals(rawWeekly, legacyMeals) {
+        const out = {};
+        WEEK_MEAL_DAYS.forEach((d, idx) => {
+          const srcDay = rawWeekly && typeof rawWeekly === "object" ? rawWeekly[d.key] : null;
+          const legPranzo = Array.isArray(legacyMeals?.pranzo) && legacyMeals.pranzo[idx]?.text ? legacyMeals.pranzo[idx].text : "";
+          const legCena = Array.isArray(legacyMeals?.cena) && legacyMeals.cena[idx]?.text ? legacyMeals.cena[idx].text : "";
+          out[d.key] = {
+            colazione: typeof srcDay?.colazione === "string" ? srcDay.colazione : "",
+            pranzo: typeof srcDay?.pranzo === "string" ? srcDay.pranzo : legPranzo,
+            cena: typeof srcDay?.cena === "string" ? srcDay.cena : legCena
+          };
+        });
+        return out;
+      }
+
+      async function pushRewardHistoryToGoogleTasks(entryText) {
+        if (!state.syncHistoryToTasks || !hasValidToken()) return;
+        try {
+          const res = await fetch("https://tasks.googleapis.com/tasks/v1/lists/@default/tasks", {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${accessToken}`,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              title: entryText,
+              status: "completed"
+            })
+          });
+          if (res.ok) {
+            toast("Storico premio salvato anche in Google Tasks.");
+          }
+        } catch (_) {}
+      }
+
+      function currentMonthKey() {
+        const n = new Date();
+        return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}`;
+      }
+
+      function currentMonthLabel() {
+        const months = [
+          "Gennaio", "Febbraio", "Marzo", "Aprile", "Maggio", "Giugno",
+          "Luglio", "Agosto", "Settembre", "Ottobre", "Novembre", "Dicembre"
+        ];
+        const n = new Date();
+        return `${months[n.getMonth()]} ${n.getFullYear()}`;
       }
 
       function normalizeKid(rawKid, fallbackName) {
@@ -1350,14 +1505,13 @@
             }),
             events: Array.isArray(p.events) ? p.events : [],
             tasks: Array.isArray(p.tasks) ? p.tasks : [],
-            meals: {
-              pranzo: Array.isArray(p.meals?.pranzo) ? p.meals.pranzo : [],
-              cena: Array.isArray(p.meals?.cena) ? p.meals.cena : []
-            },
+            weeklyMeals: normalizeWeeklyMeals(p.weeklyMeals, p.meals),
             kids: {
-              giorgia: normalizeKid(p.kids?.giorgia, "Giorgia"),
-              nicolo: normalizeKid(p.kids?.nicolo, "Nicolò")
+              giorgia: { ...normalizeKid(p.kids?.giorgia, "Giorgia"), redeemedCount: Number(p.kids?.giorgia?.redeemedCount) || 0 },
+              nicolo: { ...normalizeKid(p.kids?.nicolo, "Nicolò"), redeemedCount: Number(p.kids?.nicolo?.redeemedCount) || 0 }
             },
+            rewardsHistory: Array.isArray(p.rewardsHistory) ? p.rewardsHistory : [],
+            syncHistoryToTasks: Boolean(p.syncHistoryToTasks),
             photos: Array.isArray(p.photos) ? p.photos : [],
             photoIdx: Number(p.photoIdx ?? p.photoIndex) || 0,
             autoScroll: typeof p.autoScroll === "boolean" ? p.autoScroll : true,
@@ -1962,42 +2116,51 @@
         const panel = document.getElementById("rightPanel");
 
         if (state.tab === "pasti") {
-          panel.innerHTML = `
-            <div class="meals-2">
-              <div class="meal-card">
-                <div class="meal-title">Pranzo</div>
-                <div class="add-row">
-                  <input class="input" id="lunchInp" type="text" placeholder="Pranzo..." />
-                  <button class="btn btn-xs btn-primary" id="lunchAddBtn" type="button">+</button>
+          const rowsHtml = WEEK_MEAL_DAYS.map(d => {
+            const slot = state.weeklyMeals[d.key] || { colazione: "", pranzo: "", cena: "" };
+            return `
+              <div class="day-meal-row" data-day="${d.key}">
+                <div class="day-meal-hdr">
+                  <span>${d.label}</span>
+                  <button class="btn btn-xs clear-day-meal-btn" type="button" title="Pulisci ${d.label}">Pulisci</button>
                 </div>
-                <div class="list-box" id="lunchBox" style="max-height:150px;"></div>
-              </div>
-              <div class="meal-card">
-                <div class="meal-title">Cena</div>
-                <div class="add-row">
-                  <input class="input" id="dinnerInp" type="text" placeholder="Cena..." />
-                  <button class="btn btn-xs btn-primary" id="dinnerAddBtn" type="button">+</button>
+                <div class="meal-3cols">
+                  <div class="meal-slot">
+                    <span class="meal-slot-lbl">Colazione</span>
+                    <input class="input meal-inp" data-slot="colazione" type="text" value="${esc(slot.colazione)}" placeholder="Colazione..." />
+                  </div>
+                  <div class="meal-slot">
+                    <span class="meal-slot-lbl">Pranzo</span>
+                    <input class="input meal-inp" data-slot="pranzo" type="text" value="${esc(slot.pranzo)}" placeholder="Pranzo..." />
+                  </div>
+                  <div class="meal-slot">
+                    <span class="meal-slot-lbl">Cena</span>
+                    <input class="input meal-inp" data-slot="cena" type="text" value="${esc(slot.cena)}" placeholder="Cena..." />
+                  </div>
                 </div>
-                <div class="list-box" id="dinnerBox" style="max-height:150px;"></div>
               </div>
-            </div>
-          `;
-          paintMeals("pranzo", "lunchBox");
-          paintMeals("cena", "dinnerBox");
+            `;
+          }).join("");
 
-          const addMeal = (kind, inpId) => {
-            const inp = document.getElementById(inpId);
-            const val = inp.value.trim();
-            if (!val) return;
-            state.meals[kind].push({ id: uid(), text: val });
-            inp.value = "";
-            save();
-            renderRightPanel();
-          };
-          document.getElementById("lunchAddBtn").addEventListener("click", () => addMeal("pranzo", "lunchInp"));
-          document.getElementById("dinnerAddBtn").addEventListener("click", () => addMeal("cena", "dinnerInp"));
-          document.getElementById("lunchInp").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); addMeal("pranzo", "lunchInp"); } });
-          document.getElementById("dinnerInp").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); addMeal("cena", "dinnerInp"); } });
+          panel.innerHTML = `<div class="weekly-meals-list">${rowsHtml}</div>`;
+
+          panel.querySelectorAll(".meal-inp").forEach(inp => {
+            inp.addEventListener("input", () => {
+              const dayKey = inp.closest("[data-day]").dataset.day;
+              const slotKey = inp.dataset.slot;
+              state.weeklyMeals[dayKey][slotKey] = inp.value;
+              save();
+            });
+          });
+
+          panel.querySelectorAll(".clear-day-meal-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+              const dayKey = btn.closest("[data-day]").dataset.day;
+              state.weeklyMeals[dayKey] = { colazione: "", pranzo: "", cena: "" };
+              save();
+              renderRightPanel();
+            });
+          });
           return;
         }
 
@@ -2007,7 +2170,27 @@
           const gPct = Math.min(100, Math.round((g.points / Math.max(1, g.goal)) * 100));
           const nPct = Math.min(100, Math.round((n.points / Math.max(1, n.goal)) * 100));
 
+          const mKey = currentMonthKey();
+          const monthHist = (state.rewardsHistory || []).filter(h => h.monthKey === mKey);
+          const gMonthCount = monthHist.filter(h => h.kidKey === "giorgia").length;
+          const nMonthCount = monthHist.filter(h => h.kidKey === "nicolo").length;
+
+          let leaderHtml = `<span>Sfida ${esc(currentMonthLabel())}: pareggio (${gMonthCount}–${nMonthCount})</span>`;
+          if (gMonthCount > nMonthCount) {
+            leaderHtml = `<span class="trophy-pill">Coppa Mensile: Giorgia (${gMonthCount} premi)</span>`;
+          } else if (nMonthCount > gMonthCount) {
+            leaderHtml = `<span class="trophy-pill">Coppa Mensile: Nicolò (${nMonthCount} premi)</span>`;
+          }
+
           panel.innerHTML = `
+            <div class="challenge-banner">
+              ${leaderHtml}
+              <label style="display:inline-flex; align-items:center; gap:5px; font-size:11px; color:var(--text-soft); cursor:pointer;">
+                <input type="checkbox" id="syncTasksChk" ${state.syncHistoryToTasks ? "checked" : ""} />
+                <span>Sync Google Tasks</span>
+              </label>
+            </div>
+
             <div class="kids-2">
               <div class="kid-box">
                 <div class="kid-head">
@@ -2016,7 +2199,7 @@
                 </div>
                 <div class="progress-track"><div class="progress-fill" style="width:${gPct}%;"></div></div>
                 <div class="kid-meta-row">
-                  <span>Obiettivo: ${g.goal} pt</span>
+                  <span>Obiettivo: ${g.goal} pt • Premi: ${g.redeemedCount || 0}</span>
                   ${g.points >= g.goal ? '<span class="goal-reached">Obiettivo raggiunto!</span>' : ""}
                 </div>
                 <div class="kid-btns">
@@ -2034,7 +2217,7 @@
                 </div>
                 <div class="progress-track"><div class="progress-fill" style="width:${nPct}%;"></div></div>
                 <div class="kid-meta-row">
-                  <span>Obiettivo: ${n.goal} pt</span>
+                  <span>Obiettivo: ${n.goal} pt • Premi: ${n.redeemedCount || 0}</span>
                   ${n.points >= n.goal ? '<span class="goal-reached">Obiettivo raggiunto!</span>' : ""}
                 </div>
                 <div class="kid-btns">
@@ -2056,8 +2239,19 @@
               <button class="btn btn-xs btn-primary" id="rewAddBtn" type="button">Aggiungi</button>
             </div>
 
-            <div class="list-box" id="rewList"></div>
+            <div class="list-box" id="rewList" style="max-height:150px;"></div>
+
+            <div class="lbl" style="margin-top:10px;">Storico Premi Riscattati</div>
+            <div class="history-box" id="rewHistoryBox"></div>
           `;
+
+          document.getElementById("syncTasksChk").addEventListener("change", async (e) => {
+            state.syncHistoryToTasks = e.target.checked;
+            save();
+            if (state.syncHistoryToTasks) {
+              await requestGoogleToken(true);
+            }
+          });
 
           panel.querySelectorAll("[data-kid]").forEach(btn => {
             btn.addEventListener("click", () => {
@@ -2120,16 +2314,29 @@
               `;
               const redeemBtn = row.querySelector(".btn-xs");
               if (redeemBtn) {
-                redeemBtn.addEventListener("click", () => {
+                redeemBtn.addEventListener("click", async () => {
                   const kObj = state.kids[item.kidKey];
                   if (kObj.points < item.cost) {
                     toast(`${kObj.name} ha ${kObj.points} pt (servono ${item.cost} pt).`);
                     return;
                   }
                   kObj.points -= item.cost;
+                  kObj.redeemedCount = (kObj.redeemedCount || 0) + 1;
+                  const nowObj = new Date();
+                  const entryLabel = `Premio ${kObj.name}: ${item.text} (-${item.cost} pt) • ${nowObj.toLocaleDateString("it-IT")}`;
+                  state.rewardsHistory.unshift({
+                    id: uid(),
+                    kidKey: item.kidKey,
+                    kidName: kObj.name,
+                    text: item.text,
+                    cost: item.cost,
+                    dateStr: nowObj.toLocaleDateString("it-IT"),
+                    monthKey: currentMonthKey()
+                  });
                   save();
                   renderRightPanel();
                   toast(`Premio "${item.text}" riscattato per ${kObj.name}!`);
+                  await pushRewardHistoryToGoogleTasks(entryLabel);
                 });
               }
               row.querySelector(".x-btn").addEventListener("click", () => {
@@ -2138,6 +2345,23 @@
                 renderRightPanel();
               });
               rewBox.appendChild(row);
+            });
+          }
+
+          const histBox = document.getElementById("rewHistoryBox");
+          if (!state.rewardsHistory || state.rewardsHistory.length === 0) {
+            histBox.innerHTML = `<div class="hint">Nessun premio riscattato finora.</div>`;
+          } else {
+            state.rewardsHistory.forEach(h => {
+              const hRow = document.createElement("div");
+              hRow.className = "item-row";
+              hRow.innerHTML = `
+                <div class="item-left">
+                  <span class="tag">${esc(h.kidName)}</span>
+                  <span class="item-txt">${esc(h.text)} (${h.cost} pt) • ${esc(h.dateStr)}</span>
+                </div>
+              `;
+              histBox.appendChild(hRow);
             });
           }
           return;
