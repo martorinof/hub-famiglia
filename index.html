@@ -22,6 +22,53 @@
       --radius: 14px;
     }
 
+
+    :root[data-theme="light"] {
+      --bg-app: #f1f5f9;
+      --bg-panel: #ffffff;
+      --bg-panel-2: #e2e8f0;
+      --bg-input: #f8fafc;
+      --border: rgba(15, 23, 42, 0.14);
+      --border-strong: rgba(15, 23, 42, 0.28);
+      --text: #0f172a;
+      --text-soft: #334155;
+      --muted: #64748b;
+    }
+    :root[data-theme="light"] .ev-bubble,
+    :root[data-theme="light"] .hr-pill {
+      background: rgba(255, 255, 255, 0.96);
+      color: #0f172a;
+    }
+    :root[data-theme="light"] .ev-title,
+    :root[data-theme="light"] .hr-pill {
+      color: #0f172a;
+    }
+    :root[data-theme="light"] .hour-tbl th {
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+
+    :root[data-theme="sepia"] {
+      --bg-app: #231b12;
+      --bg-panel: #2f2419;
+      --bg-panel-2: #3b2d1f;
+      --bg-input: #261d14;
+      --border: rgba(245, 222, 179, 0.16);
+      --border-strong: rgba(245, 222, 179, 0.30);
+      --text: #fbf3e4;
+      --text-soft: #e7d7be;
+      --muted: #cbb596;
+    }
+    :root[data-theme="sepia"] .ev-bubble,
+    :root[data-theme="sepia"] .hr-pill {
+      background: rgba(35, 27, 18, 0.94);
+      color: #fbf3e4;
+    }
+    :root[data-theme="sepia"] .hour-tbl th {
+      background: #281e15;
+      color: #fbf3e4;
+    }
+
     * { box-sizing: border-box; }
 
     html, body {
@@ -64,21 +111,27 @@
 
     .clock-wrap {
       display: flex;
-      align-items: baseline;
-      gap: 14px;
-      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      flex: 1 1 360px;
+      background: var(--bg-panel-2);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 8px 16px;
     }
 
     .clock-now {
-      font-size: 46px;
+      font-size: 48px;
       line-height: 1;
       font-weight: 800;
       letter-spacing: -0.03em;
       font-variant-numeric: tabular-nums;
+      white-space: nowrap;
     }
 
     .clock-sec {
-      font-size: 18px;
+      font-size: 19px;
       font-weight: 600;
       color: var(--muted);
       margin-left: 4px;
@@ -87,14 +140,16 @@
 
     .date-box {
       display: flex;
-      flex-direction: column;
-      gap: 2px;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: nowrap;
+      white-space: nowrap;
     }
 
     .date-dow {
-      font-size: 12px;
+      font-size: 13px;
       font-weight: 800;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.07em;
       text-transform: uppercase;
       color: #a5b4fc;
     }
@@ -940,6 +995,7 @@
       </div>
 
       <div class="top-right">
+        <button class="btn" id="themeBtn" type="button">Tema: Scuro</button>
         <button class="btn" id="syncNowBtn" type="button">Sincronizza</button>
         <a class="btn btn-yt" id="ytOpenBtn" href="https://www.youtube.com" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">YouTube</a>
         <a class="btn btn-live" id="liveOpenBtn" href="https://gemini.google.com" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">Gemini Live</a>
@@ -1017,6 +1073,19 @@
               Carica Foto
               <input type="file" id="photoFileInput" accept="image/*" multiple hidden />
             </label>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <div class="card-title-row">
+              <h2 class="card-title">News ANSA</h2>
+              <span class="badge" id="ansaBadge">RSS</span>
+            </div>
+            <button class="btn btn-xs" id="ansaRefreshBtn" type="button">Aggiorna</button>
+          </div>
+          <div class="list-box" id="ansaList" style="max-height:240px;">
+            <div class="hint">Caricamento notizie ANSA...</div>
           </div>
         </section>
       </aside>
@@ -1166,6 +1235,7 @@
           account: MAIN_ACCOUNT,
           clientId: "",
           lastSync: "",
+          theme: "dark",
           calView: "bubbles",
           tab: "tutti",
           weekOffset: 0,
@@ -1223,6 +1293,7 @@
             account: MAIN_ACCOUNT,
             clientId,
             lastSync: p.lastSync || "",
+            theme: ["dark", "light", "sepia"].includes(p.theme) ? p.theme : "dark",
             calView: p.calView === "hours" ? "hours" : "bubbles",
             tab: ["tutti", "spesa", "impegni", "pasti", "premi"].includes(p.tab || p.activeTab)
               ? (p.tab || p.activeTab)
@@ -2258,8 +2329,91 @@
 
 
 
+
+      // THEME (DARK / LIGHT / SEPIA)
+      const THEME_ORDER = ["dark", "light", "sepia"];
+      const THEME_LABELS = { dark: "Scuro", light: "Chiaro", sepia: "Seppia" };
+
+      function applyTheme() {
+        const t = THEME_LABELS[state.theme] ? state.theme : "dark";
+        document.documentElement.setAttribute("data-theme", t);
+        const btn = document.getElementById("themeBtn");
+        if (btn) btn.textContent = `Tema: ${THEME_LABELS[t]}`;
+      }
+
+      function cycleTheme() {
+        const idx = THEME_ORDER.indexOf(state.theme);
+        state.theme = THEME_ORDER[(idx + 1) % THEME_ORDER.length];
+        save();
+        applyTheme();
+      }
+
+      // ANSA RSS NEWS
+      const ANSA_FEEDS = [
+        "https://www.ansa.it/sito/ansait_rss.xml",
+        "https://www.ansa.it/sito/notizie/cronaca/cronaca_rss.xml"
+      ];
+
+      function renderAnsaItems(items) {
+        const box = document.getElementById("ansaList");
+        const badge = document.getElementById("ansaBadge");
+        if (!box) return;
+        if (!items || !items.length) {
+          box.innerHTML = `<div class="hint">Nessuna notizia ANSA disponibile al momento. <a href="https://www.ansa.it" target="_blank" rel="noopener noreferrer" style="color:#a5b4fc;">Apri ANSA.it</a></div>`;
+          if (badge) badge.textContent = "0 news";
+          return;
+        }
+        if (badge) badge.textContent = `${items.length} news`;
+        box.innerHTML = "";
+        items.slice(0, 12).forEach(it => {
+          const row = document.createElement("a");
+          row.className = "item-row";
+          row.href = it.link || "https://www.ansa.it";
+          row.target = "_blank";
+          row.rel = "noopener noreferrer";
+          row.style.textDecoration = "none";
+          row.innerHTML = `
+            <div class="item-left" style="flex-direction:column; align-items:flex-start; gap:2px;">
+              <span class="item-txt">${esc(it.title)}</span>
+              ${it.pubDate ? `<span class="hint" style="font-size:10.5px;">${esc(it.pubDate)}</span>` : ""}
+            </div>
+          `;
+          box.appendChild(row);
+        });
+      }
+
+      function parseRssXml(xmlText) {
+        const doc = new DOMParser().parseFromString(xmlText, "text/xml");
+        const nodes = Array.from(doc.querySelectorAll("item"));
+        return nodes.map(n => ({
+          title: (n.querySelector("title")?.textContent || "").trim(),
+          link: (n.querySelector("link")?.textContent || "").trim(),
+          pubDate: (n.querySelector("pubDate")?.textContent || "").trim()
+        })).filter(x => x.title);
+      }
+
+      async function loadAnsaNews() {
+        const box = document.getElementById("ansaList");
+        if (!box) return;
+        for (const feedUrl of ANSA_FEEDS) {
+          try {
+            const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(feedUrl)}`;
+            const res = await fetch(proxyUrl);
+            if (!res.ok) continue;
+            const txt = await res.text();
+            const parsed = parseRssXml(txt);
+            if (parsed.length > 0) {
+              renderAnsaItems(parsed);
+              return;
+            }
+          } catch (_) {}
+        }
+        renderAnsaItems([]);
+      }
+
       // RENDER ALL
       function renderAll() {
+        applyTheme();
         updateAuthUi();
         if (state.lastSync) {
           document.getElementById("syncStamp").textContent = `Ultima sync: ${state.lastSync}`;
@@ -2406,9 +2560,16 @@
 
 
 
+      document.getElementById("themeBtn").addEventListener("click", cycleTheme);
+      document.getElementById("ansaRefreshBtn").addEventListener("click", () => {
+        toast("Aggiornamento ANSA...");
+        loadAnsaNews();
+      });
+
       tickClock();
       setInterval(tickClock, 1000);
       renderAll();
+      loadAnsaNews();
 
       // Silent auto-sync attempt on page load if Client ID is already present
       window.addEventListener("load", () => {
