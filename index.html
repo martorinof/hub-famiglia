@@ -1449,12 +1449,103 @@
     }
 
     .mega-time {
-      font-size: 68px;
+      font-size: 74px;
       line-height: 1;
       font-weight: 900;
       letter-spacing: -0.03em;
       font-variant-numeric: tabular-nums;
     }
+
+    .mega-day-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      background: var(--bg-panel-2);
+      border: 2px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 14px 20px;
+    }
+
+    .mega-day-current {
+      font-size: 30px;
+      font-weight: 900;
+      text-align: center;
+      flex: 1 1 260px;
+    }
+
+    .mega-cal-chips {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .mega-cal-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      min-height: 46px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 2px solid var(--border);
+      background: var(--bg-panel-2);
+      color: var(--text-soft);
+      font-size: 18px;
+      font-weight: 800;
+      opacity: 0.55;
+      touch-action: manipulation;
+    }
+
+    .mega-cal-chip.active {
+      opacity: 1;
+      color: var(--text);
+      border-color: var(--accent);
+      background: rgba(99, 102, 241, 0.22);
+    }
+
+    .mega-stars-line {
+      font-size: 30px;
+      line-height: 1.25;
+      letter-spacing: 3px;
+      color: #fde047;
+      word-break: break-word;
+    }
+
+    :root[data-theme="light"] .mega-stars-line {
+      color: #d97706;
+    }
+
+    .mega-star-btns {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+
+    .mega-star-btn {
+      min-height: 48px;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 19px;
+      font-weight: 900;
+      touch-action: manipulation;
+    }
+
+    /* Enlarge fonts across secondary sheets & right panel for 11-inch Surface */
+    .page-sheet-top .card-title { font-size: 28px; }
+    .page-sheet-top .hint { font-size: 18px; }
+    .sheet-day-card { padding: 18px; gap: 12px; }
+    .day-meal-hdr { font-size: 18px; }
+    .meal-slot-lbl { font-size: 15px; }
+    textarea.meal-ta { font-size: 20px; min-height: 92px; }
+    .quick-chip { min-height: 46px; font-size: 17px; padding: 10px 16px; }
+    .clean-task-item { font-size: 19px; padding: 12px 14px; }
+    .item-row { font-size: 18px; padding: 12px 14px; }
+    .kid-name { font-size: 21px; }
+    .kid-score { font-size: 26px; }
+    .stars-row { font-size: 24px; }
 
     .mega-sec {
       font-size: 28px;
@@ -2107,9 +2198,21 @@
 
         <div class="mega-controls">
           <button class="btn mega-btn" id="megaThemeBtn" type="button">Tema: Scuro</button>
-          <button class="btn btn-primary mega-btn" id="megaExitBtn" type="button">← Torna alla Dashboard</button>
+          <button class="btn mega-btn" id="megaNewEvBtn" type="button">+ Impegno</button>
+          <button class="btn btn-primary mega-btn" id="megaExitBtn" type="button">← Vista Globale</button>
         </div>
       </header>
+
+      <div class="mega-day-nav">
+        <button class="btn mega-btn" id="megaPrevDayBtn" type="button">◀ Giorno Prec</button>
+        <div class="mega-day-current" id="megaActiveDayLabel">Oggi</div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn mega-btn" id="megaTodayBtn" type="button">Oggi</button>
+          <button class="btn mega-btn" id="megaNextDayBtn" type="button">Giorno Succ ▶</button>
+        </div>
+      </div>
+
+      <div class="mega-cal-chips" id="megaCalChips"></div>
 
       <div class="mega-grid" id="megaGridContent"></div>
     </div>
@@ -2129,6 +2232,7 @@
         { id: "Lavoro_Scuola", label: "Lavoro_Scuola", who: "Francesco", color: "#f59e0b", writable: true },
         { id: "Lavoro_turniOspedale", label: "Lavoro_turniOspedale", who: "Alessandra", color: "#ef4444", writable: true },
         { id: "Nicolò Santi", label: "Nicolò Santi", who: "Nicolò", color: "#10b981", writable: true },
+        { id: "martorinogiorgia@gmail.com", label: "martorinogiorgia@gmail.com", who: "Giorgia", color: "#a855f7", writable: true },
         { id: "alessandra.prestipino@gmail.com", label: "alessandra.prestipino@gmail.com", who: "Alessandra", color: "#ec4899", writable: true },
         { id: "Pasti_Casa", label: "Pasti_Casa", who: "Pasti", color: "#22c55e", writable: true },
         { id: "Pulizie_Casa", label: "Pulizie_Casa", who: "Pulizie", color: "#14b8a6", writable: true },
@@ -2521,6 +2625,9 @@
         }
         if (gid === MAIN_ACCOUNT.toLowerCase() || summary === MAIN_ACCOUNT.toLowerCase()) {
           return getCal("Famiglia");
+        }
+        if (gid === "martorinogiorgia@gmail.com" || summary === "martorinogiorgia@gmail.com" || summary.includes("giorgia")) {
+          return getCal("martorinogiorgia@gmail.com");
         }
         if (gid === "alessandra.prestipino@gmail.com" || summary === "alessandra.prestipino@gmail.com") {
           return getCal("alessandra.prestipino@gmail.com");
@@ -4097,9 +4204,26 @@
         if (strEl) strEl.textContent = `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
       }
 
-      function getMegaTodayKey() {
+      let megaDayOffset = 0;
+
+      function getMegaTargetDate() {
+        const now = new Date();
+        return new Date(now.getFullYear(), now.getMonth(), now.getDate() + megaDayOffset);
+      }
+
+      function getMegaDayKeyFromDate(dt) {
         const mapIdx = ["dom", "lun", "mar", "mer", "gio", "ven", "sab"];
-        return mapIdx[new Date().getDay()];
+        return mapIdx[dt.getDay()];
+      }
+
+      function formatMegaDayHeading(dt) {
+        const days = ["Domenica", "Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato"];
+        const months = [
+          "Gennaio", "Febbraio", "Marzo", "Aprile", "Maggio", "Giugno",
+          "Luglio", "Agosto", "Settembre", "Ottobre", "Novembre", "Dicembre"
+        ];
+        const prefix = megaDayOffset === 0 ? "OGGI • " : megaDayOffset === 1 ? "DOMANI • " : megaDayOffset === -1 ? "IERI • " : "";
+        return `${prefix}${days[dt.getDay()]} ${dt.getDate()} ${months[dt.getMonth()]} ${dt.getFullYear()}`;
       }
 
       function getMegaCleaningTotals() {
@@ -4114,52 +4238,90 @@
         return totals;
       }
 
+      function renderStarsRow(count, maxShown = 12) {
+        const n = Math.max(0, parseInt(count, 10) || 0);
+        if (n === 0) return `☆ (0 ★)`;
+        const shown = Math.min(maxShown, n);
+        const extra = n > maxShown ? ` +${n - maxShown}` : "";
+        return `${"★".repeat(shown)}${extra} (${n} ★)`;
+      }
+
+      function renderMegaCalChips() {
+        const box = document.getElementById("megaCalChips");
+        if (!box) return;
+        box.innerHTML = "";
+        state.calendars.forEach(cal => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `mega-cal-chip ${cal.visible ? "active" : ""}`;
+          btn.innerHTML = `<span class="chip-dot" style="width:13px;height:13px;background:${cal.color};"></span><span>${esc(cal.label)}</span>`;
+          btn.addEventListener("click", () => {
+            cal.visible = !cal.visible;
+            if (!state.calendars.some(c => c.visible)) cal.visible = true;
+            save();
+            renderMegaCalChips();
+            renderMegaView();
+          });
+          box.appendChild(btn);
+        });
+      }
+
       function renderMegaView() {
         const ov = document.getElementById("megaViewOverlay");
         const grid = document.getElementById("megaGridContent");
         if (!ov || !grid) return;
 
         syncMegaClock();
-        const todayIso = isoDate(new Date());
-        const tKey = getMegaTodayKey();
+        renderMegaCalChips();
 
-        // 1. All today's events across all calendars
-        const todayEvents = state.events
-          .filter(ev => ev.date === todayIso)
+        const targetDt = getMegaTargetDate();
+        const targetIso = isoDate(targetDt);
+        const dayKey = getMegaDayKeyFromDate(targetDt);
+        const dayLblEl = document.getElementById("megaActiveDayLabel");
+        if (dayLblEl) dayLblEl.textContent = formatMegaDayHeading(targetDt);
+
+        const visibleSet = new Set(state.calendars.filter(c => c.visible).map(c => c.id));
+
+        // 1. All events on selected single day matching active calendar filters
+        const dayEvents = state.events
+          .filter(ev => ev.date === targetIso && visibleSet.has(ev.calendarId))
           .sort((a, b) => (a.start || "").localeCompare(b.start || ""));
 
-        // 2. Today's meals
-        const meals = state.weeklyMeals[tKey] || { colazione: "", pranzo: "", cena: "" };
+        // 2. Meals for selected day
+        const meals = state.weeklyMeals[dayKey] || { colazione: "", pranzo: "", cena: "" };
 
-        // 3. Kids & cleaning points today + overall
+        // 3. Kids & cleaning points + stars for kids and adults
         const cleanTotals = getMegaCleaningTotals();
-        const todayCleanItems = state.weeklyCleaning[tKey] || [];
+        const dayCleanItems = state.weeklyCleaning[dayKey] || [];
         const g = state.kids?.giorgia || { name: "Giorgia", points: 0, goal: 20, stars: 0 };
         const n = state.kids?.nicolo || { name: "Nicolò", points: 0, goal: 20, stars: 0 };
         const gTotPts = (g.points || 0) + cleanTotals.Giorgia;
         const nTotPts = (n.points || 0) + cleanTotals.Nicolò;
         const fTotPts = (state.adultsPoints?.francesco || 0) + cleanTotals.Francesco;
         const aTotPts = (state.adultsPoints?.alessandra || 0) + cleanTotals.Alessandra;
+        const fStars = state.adultsPoints?.francescoStars || 0;
+        const aStars = state.adultsPoints?.alessandraStars || 0;
 
-        // 4. Today's deadlines / expenses (dueDate === todayIso or active tasks due today)
-        const todayTasks = state.tasks.filter(t => t.dueDate === todayIso);
-        const totalTodayAmt = todayTasks.reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
+        // 4. Deadlines / expenses for selected day
+        const dayTasks = state.tasks.filter(t => t.dueDate === targetIso);
+        const totalDayAmt = dayTasks.reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
 
         grid.innerHTML = `
-          <!-- CARD 1: IMPEGNI DI TUTTI OGGI -->
+          <!-- CARD 1: IMPEGNI DEL GIORNO -->
           <section class="mega-card">
             <div class="mega-card-head">
-              <h2 class="mega-card-title">📅 Impegni di Tutti Oggi</h2>
-              <span class="mega-badge">${todayEvents.length} ${todayEvents.length === 1 ? "impegno" : "impegni"}</span>
+              <h2 class="mega-card-title">📅 Impegni del Giorno</h2>
+              <span class="mega-badge">${dayEvents.length} ${dayEvents.length === 1 ? "impegno" : "impegni"}</span>
             </div>
             <div class="mega-list">
               ${
-                todayEvents.length === 0
-                  ? `<div class="mega-empty">Nessun impegno in calendario per oggi.</div>`
-                  : todayEvents.map(ev => {
+                dayEvents.length === 0
+                  ? `<div class="mega-empty">Nessun impegno in calendario per questa giornata.</div>`
+                  : dayEvents.map(ev => {
                       const cal = getCal(ev.calendarId);
+                      const ro = !cal.writable || ev.calendarId === "Festività in Italia";
                       return `
-                        <div class="mega-ev-item" style="border-left-color:${cal.color};">
+                        <div class="mega-ev-item" data-evid="${esc(ev.id)}" data-ro="${ro ? "1" : "0"}" style="border-left-color:${cal.color}; cursor:${ro ? "default" : "pointer"};">
                           <div class="mega-ev-time" style="color:${cal.color};">${esc(formatSpan(ev))} • ${esc(cal.label)} (${esc(cal.who)})</div>
                           <div class="mega-ev-title">${esc(ev.title)}</div>
                           ${ev.notes ? `<div class="mega-ev-meta">${esc(ev.notes)}</div>` : ""}
@@ -4170,11 +4332,11 @@
             </div>
           </section>
 
-          <!-- CARD 2: PASTI DELLA GIORNATA -->
+          <!-- CARD 2: PASTI DEL GIORNO -->
           <section class="mega-card">
             <div class="mega-card-head">
-              <h2 class="mega-card-title">🍽️ Pasti di Oggi</h2>
-              <span class="mega-badge">${esc((WEEK_MEAL_DAYS.find(x => x.key === tKey)?.label || "Oggi"))}</span>
+              <h2 class="mega-card-title">🍽️ Pasti del Giorno</h2>
+              <span class="mega-badge">${esc((WEEK_MEAL_DAYS.find(x => x.key === dayKey)?.label || dayKey))}</span>
             </div>
             <div class="mega-meals-3">
               <div class="mega-meal-box">
@@ -4192,11 +4354,11 @@
             </div>
           </section>
 
-          <!-- CARD 3: PUNTI BAMBINI & PULIZIE -->
+          <!-- CARD 3: STELLE BAMBINI, PUNTI ADULTI & PULIZIE -->
           <section class="mega-card">
             <div class="mega-card-head">
-              <h2 class="mega-card-title">🏆 Punti Bambini &amp; Pulizie</h2>
-              <span class="mega-badge">Pulizie oggi: ${todayCleanItems.filter(i => i.done).length}/${todayCleanItems.length}</span>
+              <h2 class="mega-card-title">⭐ Stelle Bambini, Punti &amp; Pulizie</h2>
+              <span class="mega-badge">Pulizie giorno: ${dayCleanItems.filter(i => i.done).length}/${dayCleanItems.length}</span>
             </div>
             <div class="mega-pts-grid">
               <div class="mega-person-box">
@@ -4204,37 +4366,60 @@
                   <span>👧🏻 Giorgia</span>
                   <span class="mega-person-score">${gTotPts} pt</span>
                 </div>
-                <div class="mega-person-sub">Premi: ${g.points || 0}/${g.goal || 20} pt • Pulizie: ${cleanTotals.Giorgia} pt • ${g.stars || 0} ★</div>
+                <div class="mega-stars-line">${renderStarsRow(g.stars || 0)}</div>
+                <div class="mega-person-sub">Premi: ${g.points || 0}/${g.goal || 20} pt • Pulizie: ${cleanTotals.Giorgia} pt</div>
+                <div class="mega-star-btns">
+                  <button class="btn btn-primary mega-star-btn" data-mact="kid_star_add" data-kid="giorgia" type="button">+1 ★</button>
+                  <button class="btn mega-star-btn" data-mact="kid_pt_add" data-kid="giorgia" type="button">+1 Pt</button>
+                </div>
               </div>
+
               <div class="mega-person-box">
                 <div class="mega-person-top">
                   <span>👦🏻 Nicolò</span>
                   <span class="mega-person-score">${nTotPts} pt</span>
                 </div>
-                <div class="mega-person-sub">Premi: ${n.points || 0}/${n.goal || 20} pt • Pulizie: ${cleanTotals.Nicolò} pt • ${n.stars || 0} ★</div>
+                <div class="mega-stars-line">${renderStarsRow(n.stars || 0)}</div>
+                <div class="mega-person-sub">Premi: ${n.points || 0}/${n.goal || 20} pt • Pulizie: ${cleanTotals.Nicolò} pt</div>
+                <div class="mega-star-btns">
+                  <button class="btn btn-primary mega-star-btn" data-mact="kid_star_add" data-kid="nicolo" type="button">+1 ★</button>
+                  <button class="btn mega-star-btn" data-mact="kid_pt_add" data-kid="nicolo" type="button">+1 Pt</button>
+                </div>
               </div>
+
               <div class="mega-person-box">
                 <div class="mega-person-top">
                   <span>👨🏻 Francesco</span>
                   <span class="mega-person-score">${fTotPts} pt</span>
                 </div>
+                <div class="mega-stars-line">${renderStarsRow(fStars)}</div>
                 <div class="mega-person-sub">Pulizie completate: ${cleanTotals.Francesco} pt</div>
+                <div class="mega-star-btns">
+                  <button class="btn btn-primary mega-star-btn" data-mact="ad_star_add" data-who="francesco" type="button">+1 ★</button>
+                  <button class="btn mega-star-btn" data-mact="ad_pt_add" data-who="francesco" type="button">+1 Pt</button>
+                </div>
               </div>
+
               <div class="mega-person-box">
                 <div class="mega-person-top">
                   <span>👩🏻 Alessandra</span>
                   <span class="mega-person-score">${aTotPts} pt</span>
                 </div>
+                <div class="mega-stars-line">${renderStarsRow(aStars)}</div>
                 <div class="mega-person-sub">Pulizie completate: ${cleanTotals.Alessandra} pt</div>
+                <div class="mega-star-btns">
+                  <button class="btn btn-primary mega-star-btn" data-mact="ad_star_add" data-who="alessandra" type="button">+1 ★</button>
+                  <button class="btn mega-star-btn" data-mact="ad_pt_add" data-who="alessandra" type="button">+1 Pt</button>
+                </div>
               </div>
             </div>
             <div class="mega-list">
               ${
-                todayCleanItems.length === 0
-                  ? `<div class="mega-empty">Nessuna attività di pulizia segnata per oggi.</div>`
-                  : todayCleanItems.map(item => `
+                dayCleanItems.length === 0
+                  ? `<div class="mega-empty">Nessuna attività di pulizia segnata per questo giorno.</div>`
+                  : dayCleanItems.map(item => `
                       <div class="mega-task-row">
-                        <label style="display:flex; align-items:center; gap:12px; cursor:pointer; flex:1;">
+                        <label style="display:flex; align-items:center; gap:14px; cursor:pointer; flex:1;">
                           <input type="checkbox" class="mega-clean-chk" data-id="${item.id}" ${item.done ? "checked" : ""} />
                           <span class="${item.done ? "done" : ""}">${esc(item.member)}: ${esc(item.text)}</span>
                         </label>
@@ -4245,19 +4430,19 @@
             </div>
           </section>
 
-          <!-- CARD 4: SCADENZE E SPESE DI OGGI -->
+          <!-- CARD 4: SCADENZE E SPESE DEL GIORNO -->
           <section class="mega-card">
             <div class="mega-card-head">
-              <h2 class="mega-card-title">💶 Scadenze &amp; Spese di Oggi</h2>
-              <span class="mega-badge">Totale oggi: € ${totalTodayAmt.toFixed(2)}</span>
+              <h2 class="mega-card-title">💶 Scadenze &amp; Spese del Giorno</h2>
+              <span class="mega-badge">Totale giorno: € ${totalDayAmt.toFixed(2)}</span>
             </div>
             <div class="mega-list">
               ${
-                todayTasks.length === 0
-                  ? `<div class="mega-empty">Nessuna scadenza o spesa prevista per oggi.</div>`
-                  : todayTasks.map(t => `
+                dayTasks.length === 0
+                  ? `<div class="mega-empty">Nessuna scadenza o spesa prevista per questa giornata.</div>`
+                  : dayTasks.map(t => `
                       <div class="mega-task-row">
-                        <label style="display:flex; align-items:center; gap:12px; cursor:pointer; flex:1;">
+                        <label style="display:flex; align-items:center; gap:14px; cursor:pointer; flex:1;">
                           <input type="checkbox" class="mega-task-chk" data-id="${t.id}" ${t.done ? "checked" : ""} />
                           <span class="${t.done ? "done" : ""}">[${esc(t.type)}] ${esc(t.text)}</span>
                         </label>
@@ -4268,6 +4453,72 @@
             </div>
           </section>
         `;
+
+        grid.querySelectorAll(".mega-ev-item").forEach(el => {
+          el.addEventListener("click", () => {
+            if (el.dataset.ro === "1") return;
+            const found = state.events.find(x => x.id === el.dataset.evid);
+            if (found) openEvModal(found);
+          });
+        });
+
+        grid.querySelectorAll(".mega-star-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const act = btn.dataset.mact;
+            if (act === "kid_star_add") {
+              const k = state.kids[btn.dataset.kid];
+              if (k) k.stars = (k.stars || 0) + 1;
+            } else if (act === "kid_pt_add") {
+              const k = state.kids[btn.dataset.kid];
+              if (k) k.points = (k.points || 0) + 1;
+            } else if (act === "ad_star_add") {
+              const who = btn.dataset.who;
+              const starKey = who === "alessandra" ? "alessandraStars" : "francescoStars";
+              state.adultsPoints[starKey] = (state.adultsPoints[starKey] || 0) + 1;
+            } else if (act === "ad_pt_add") {
+              const who = btn.dataset.who;
+              state.adultsPoints[who] = (state.adultsPoints[who] || 0) + 1;
+            }
+            save();
+            renderMegaView();
+            renderRightPanel();
+          });
+        });
+
+        grid.querySelectorAll(".mega-clean-chk").forEach(chk => {
+          chk.addEventListener("change", () => {
+            const arr = state.weeklyCleaning[dayKey] || [];
+            const found = arr.find(x => x.id === chk.dataset.id);
+            if (found) {
+              found.done = chk.checked;
+              save();
+              renderMegaView();
+              renderRightPanel();
+            }
+          });
+        });
+
+        grid.querySelectorAll(".mega-task-chk").forEach(chk => {
+          chk.addEventListener("change", () => {
+            const found = state.tasks.find(x => x.id === chk.dataset.id);
+            if (found) {
+              found.done = chk.checked;
+              save();
+              renderMegaView();
+              renderRightPanel();
+            }
+          });
+        });
+      }
+
+      function openMegaView() {
+        const ov = document.getElementById("megaViewOverlay");
+        if (!ov) return;
+        megaDayOffset = 0;
+        ov.classList.add("open");
+        applyTheme();
+        renderMegaView();
+      }
 
         grid.querySelectorAll(".mega-clean-chk").forEach(chk => {
           chk.addEventListener("change", () => {
@@ -4690,6 +4941,23 @@
       });
       document.getElementById("megaViewOpenBtn").addEventListener("click", openMegaView);
       document.getElementById("megaExitBtn").addEventListener("click", closeMegaView);
+      document.getElementById("megaPrevDayBtn").addEventListener("click", () => {
+        megaDayOffset--;
+        renderMegaView();
+      });
+      document.getElementById("megaNextDayBtn").addEventListener("click", () => {
+        megaDayOffset++;
+        renderMegaView();
+      });
+      document.getElementById("megaTodayBtn").addEventListener("click", () => {
+        megaDayOffset = 0;
+        renderMegaView();
+      });
+      document.getElementById("megaNewEvBtn").addEventListener("click", () => {
+        openEvModal(null);
+        const dtInp = document.getElementById("evDateInput");
+        if (dtInp) dtInp.value = isoDate(getMegaTargetDate());
+      });
       document.getElementById("ansaRefreshBtn").addEventListener("click", () => {
         toast("Aggiornamento ANSA...");
         loadAnsaNews();
