@@ -2615,20 +2615,12 @@
         }
 
         function getAllFamilyTotals() {
-          const totals = {
-            Francesco: state.adultsPoints?.francesco || 0,
-            Alessandra: state.adultsPoints?.alessandra || 0,
-            Giorgia: state.kids?.giorgia?.points || 0,
-            Nicolò: state.kids?.nicolo?.points || 0
+          return {
+            Francesco: Math.max(0, Number(state.adultsPoints?.francesco) || 0),
+            Alessandra: Math.max(0, Number(state.adultsPoints?.alessandra) || 0),
+            Giorgia: Math.max(0, Number(state.kids?.giorgia?.points) || 0),
+            Nicolò: Math.max(0, Number(state.kids?.nicolo?.points) || 0)
           };
-          WEEK_MEAL_DAYS.forEach(d => {
-            (state.weeklyCleaning[d.key] || []).forEach(item => {
-              if (item.done && Object.prototype.hasOwnProperty.call(totals, item.member)) {
-                totals[item.member] += (Number(item.points) || 1);
-              }
-            });
-          });
-          return totals;
         }
 
         function applyCleaningPoints(item, deltaSign) {
@@ -2779,8 +2771,10 @@
                         <button class="btn btn-xs btn-primary sheet-kid-btn" data-kid="${key}" data-act="pt1" type="button">+1 Pt</button>
                         <button class="btn btn-xs sheet-kid-btn" data-kid="${key}" data-act="pt5" type="button">+5 Pt</button>
                         <button class="btn btn-xs sheet-kid-btn" data-kid="${key}" data-act="pt-1" type="button">-1 Pt</button>
-                        <button class="btn btn-xs sheet-kid-btn" data-kid="${key}" data-act="star1" type="button">+1 ★</button>
-                        <button class="btn btn-xs sheet-kid-btn" data-kid="${key}" data-act="cup1" type="button">+1 🏆</button>
+                        <button class="btn btn-xs btn-primary sheet-kid-btn" data-kid="${key}" data-act="star1" type="button">+1 ★</button>
+                        <button class="btn btn-xs btn-primary sheet-kid-btn" data-kid="${key}" data-act="star-1" type="button">-1 ★</button>
+                        <button class="btn btn-xs btn-primary sheet-kid-btn" data-kid="${key}" data-act="cup1" type="button">+1 🏆</button>
+                        <button class="btn btn-xs btn-primary sheet-kid-btn" data-kid="${key}" data-act="cup-1" type="button">-1 🏆</button>
                         <button class="btn btn-xs btn-danger sheet-kid-btn" data-kid="${key}" data-act="resetKid" type="button">↺ Reset</button>
                       </div>
                     </div>
@@ -2847,12 +2841,13 @@
               btn.addEventListener("click", () => {
                 const k = state.kids[btn.dataset.kid];
                 const act = btn.dataset.act;
-                if (act === "pt1") k.points += 1;
-                else if (act === "pt5") k.points += 5;
-                else if (act === "pt-1") k.points = Math.max(0, k.points - 1);
+                if (act === "pt1") k.points = (k.points || 0) + 1;
+                else if (act === "pt5") k.points = (k.points || 0) + 5;
+                else if (act === "pt-1") k.points = Math.max(0, (k.points || 0) - 1);
                 else if (act === "star1") k.stars = (k.stars || 0) + 1;
+                else if (act === "star-1") k.stars = Math.max(0, (k.stars || 0) - 1);
                 else if (act === "cup1") k.cupsWon = (k.cupsWon || 0) + 1;
-                else if (act === "resetKid") {
+                else if (act === "cup-1") k.cupsWon = Math.max(0, (k.cupsWon || 0) - 1);
                   k.points = 0;
                   k.stars = 0;
                   k.redeemedCount = 0;
@@ -2957,7 +2952,11 @@
 
             bodyEl.querySelectorAll(".sheet-del-hist").forEach(btn => {
               btn.addEventListener("click", () => {
-                state.rewardsHistory = state.rewardsHistory.filter(x => x.id !== btn.dataset.hid);
+                const target = (state.rewardsHistory || []).find(x => x.id === btn.dataset.hid);
+                if (target && target.kidKey && state.kids[target.kidKey]) {
+                  state.kids[target.kidKey].redeemedCount = Math.max(0, (state.kids[target.kidKey].redeemedCount || 0) - 1);
+                }
+                state.rewardsHistory = (state.rewardsHistory || []).filter(x => x.id !== btn.dataset.hid);
                 save();
                 openPageSheet("premi");
                 renderRightPanel();
@@ -2966,6 +2965,8 @@
 
             document.getElementById("sheetClearHistBtn").addEventListener("click", () => {
               state.rewardsHistory = [];
+              if (state.kids?.giorgia) state.kids.giorgia.redeemedCount = 0;
+              if (state.kids?.nicolo) state.kids.nicolo.redeemedCount = 0;
               save();
               openPageSheet("premi");
               renderRightPanel();
