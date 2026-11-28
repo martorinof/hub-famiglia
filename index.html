@@ -192,16 +192,16 @@
 
     <div class="flex items-center gap-1.5">
       <button onclick="syncAllGoogleCalendars(true)" id="header-sync-btn" title="Sincronizza tutti i calendari Google" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-2xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white transition-all min-h-[40px] shadow-2xs">
-        <i data-lucide="refresh-cw" id="header-sync-icon" class="w-3.5 h-3.5"></i>
+        <span id="header-sync-icon-wrap" class="inline-flex items-center justify-center"><i data-lucide="refresh-cw" id="header-sync-icon" class="w-3.5 h-3.5"></i></span>
         <span class="hidden sm:inline">Sincronizza</span>
       </button>
 
-      <button onclick="openExternalApp('YouTube', 'https://www.youtube.com')" title="Apri YouTube in nuova scheda" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-2xl text-xs font-bold bg-rose-600 hover:bg-rose-700 active:scale-95 text-white transition-all min-h-[40px] shadow-2xs">
+      <button onclick="openEmbeddedApp('YouTube', 'https://www.youtube.com/embed')" title="Apri YouTube in Hub Famiglia" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-2xl text-xs font-bold bg-rose-600 hover:bg-rose-700 active:scale-95 text-white transition-all min-h-[40px] shadow-2xs">
         <i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i>
         <span class="hidden sm:inline">YouTube</span>
       </button>
 
-      <button onclick="openExternalApp('Gemini Live', 'https://gemini.google.com/app')" title="Apri Gemini Live" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-2xl text-xs font-bold bg-gradient-to-r from-blue-600 to-indigo-600 hover:opacity-95 active:scale-95 text-white transition-all min-h-[40px] shadow-2xs">
+      <button onclick="openEmbeddedApp('Gemini Live', 'https://gemini.google.com/app')" title="Apri Gemini Live in Hub Famiglia" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-2xl text-xs font-bold bg-gradient-to-r from-blue-600 to-indigo-600 hover:opacity-95 active:scale-95 text-white transition-all min-h-[40px] shadow-2xs">
         <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
         <span class="hidden sm:inline">Gemini Live</span>
       </button>
@@ -489,7 +489,25 @@
         </form>
       </div>
 
-      <div id="desktop-tasks-list" class="flex-1 overflow-y-auto p-3.5 space-y-2"></div>
+      <div id="desktop-tasks-list" class="flex-1 overflow-y-auto p-3.5 space-y-2 min-h-0"></div>
+
+      <div class="themed-card border-t themed-border p-3 shrink-0 flex items-center justify-between gap-3">
+        <div class="min-w-0 flex-1">
+          <div class="text-[10px] font-extrabold uppercase tracking-wider themed-text-muted">Foto del Mese</div>
+          <div id="photo-frame-caption" class="text-xs font-bold truncate mt-0.5">Nessuna foto impostata</div>
+          <button type="button" onclick="openPhotoFrameModal()" class="mt-1.5 px-2.5 py-1 rounded-xl border themed-border themed-subtle text-[11px] font-bold inline-flex items-center gap-1 hover:opacity-85">
+            <i data-lucide="image" class="w-3 h-3"></i>
+            <span>Cambia / URL</span>
+          </button>
+        </div>
+        <div onclick="openPhotoFrameModal()" title="Clicca per cambiare foto o inserire un URL" class="w-24 h-24 sm:w-28 sm:h-28 aspect-square rounded-2xl border themed-border themed-subtle overflow-hidden shrink-0 cursor-pointer flex items-center justify-center relative group">
+          <img id="desktop-photo-frame-img" src="" alt="Foto cornice" class="hidden w-full h-full object-cover" onerror="onPhotoFrameError()" />
+          <div id="desktop-photo-frame-placeholder" class="flex flex-col items-center justify-center text-center p-2 themed-text-muted">
+            <i data-lucide="image-plus" class="w-6 h-6 mb-1 opacity-70"></i>
+            <span class="text-[10px] font-bold leading-tight">Carica o URL</span>
+          </div>
+        </div>
+      </div>
     </aside>
   </main>
 
@@ -525,6 +543,89 @@
       <span>ANSA</span>
     </button>
   </nav>
+
+  <!-- EMBEDDED APP VIEWER MODAL -->
+  <div id="embedded-app-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 modal-backdrop flex items-center justify-center p-2 sm:p-4">
+    <div class="themed-card border themed-border rounded-3xl w-full max-w-6xl h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-4 py-3 border-b themed-border flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+          <h3 id="embedded-app-title" class="font-display text-base sm:text-lg font-extrabold">Applicazione</h3>
+          <span id="embedded-app-hint" class="hidden sm:inline text-xs themed-text-muted">(se il sito esterno blocca l'anteprima interna, usa il tasto a destra)</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <a id="embedded-app-external-link" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl border themed-border themed-subtle text-xs font-bold flex items-center gap-1.5 hover:opacity-85">
+            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+            <span>Apri in nuova scheda</span>
+          </a>
+          <button onclick="closeEmbeddedApp()" class="w-9 h-9 rounded-full themed-subtle flex items-center justify-center hover:opacity-80">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+      <div class="relative flex-1 bg-slate-950/40 overflow-hidden">
+        <iframe id="embedded-app-iframe" src="" class="w-full h-full border-0 bg-white" allow="camera; microphone; autoplay; clipboard-write; encrypted-media; fullscreen"></iframe>
+        <div id="embedded-app-fallback" class="hidden absolute inset-0 flex flex-col items-center justify-center p-6 text-center themed-card">
+          <div class="w-12 h-12 rounded-2xl themed-accent-soft flex items-center justify-center mb-3">
+            <i data-lucide="shield-alert" class="w-6 h-6"></i>
+          </div>
+          <h4 class="font-display text-base font-extrabold mb-1">Apertura interna bloccata dal sito esterno</h4>
+          <p class="text-xs themed-text-muted max-w-md mb-4">
+            Per motivi di sicurezza (X-Frame-Options / CSP), alcuni servizi come Gemini o YouTube in alcune modalità impediscono di essere caricati dentro un riquadro interno.
+          </p>
+          <a id="embedded-app-fallback-link" href="#" target="_blank" rel="noopener noreferrer" class="px-4 py-2.5 rounded-2xl themed-accent-btn text-xs font-bold inline-flex items-center gap-1.5">
+            <i data-lucide="external-link" class="w-4 h-4"></i>
+            <span>Apri in una nuova scheda</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PHOTO FRAME CONFIG MODAL -->
+  <div id="photo-frame-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 modal-backdrop flex items-center justify-center p-4">
+    <div class="themed-card border themed-border rounded-3xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-display text-lg font-extrabold">Foto del Mese (Cornice)</h3>
+        <button onclick="closeModal('photo-frame-modal')" class="w-9 h-9 rounded-full themed-subtle flex items-center justify-center">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider themed-text-muted mb-1.5">Carica foto dal Surface / Dispositivo</label>
+          <label class="w-full h-12 px-4 rounded-2xl border border-dashed themed-border themed-subtle flex items-center justify-center gap-2 text-xs font-bold cursor-pointer hover:opacity-85">
+            <i data-lucide="image-plus" class="w-4 h-4 text-indigo-500"></i>
+            <span>Scegli file immagine (JPG, PNG, WEBP)</span>
+            <input type="file" id="photo-file-input" accept="image/*" onchange="handlePhotoFileUpload(event)" class="hidden" />
+          </label>
+        </div>
+
+        <div class="relative flex items-center py-1">
+          <div class="flex-1 border-t themed-border"></div>
+          <span class="px-2 text-[10px] font-bold uppercase themed-text-muted">oppure</span>
+          <div class="flex-1 border-t themed-border"></div>
+        </div>
+
+        <form onsubmit="savePhotoUrlFromModal(event)" class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider themed-text-muted mb-1">URL Immagine (anche link diretto / iCloud)</label>
+            <input type="url" id="photo-url-input" placeholder="https://..." class="w-full h-11 px-3.5 rounded-xl border themed-input text-xs" />
+            <p class="text-[11px] themed-text-muted mt-1 leading-relaxed">
+              Suggerimento: se incolli un link di un album condiviso iCloud (<code>icloud.com/sharedalbum/...</code>) che non mostra subito l'immagine, usa un link diretto all'immagine oppure carica il file dal Surface.
+            </p>
+          </div>
+          <div class="flex items-center justify-between pt-1 gap-2">
+            <button type="button" onclick="clearPhotoFrame()" class="px-3.5 h-11 rounded-2xl bg-rose-500/15 text-rose-600 font-bold text-xs">Rimuovi Foto</button>
+            <div class="flex items-center gap-2 ml-auto">
+              <button type="button" onclick="closeModal('photo-frame-modal')" class="px-4 h-11 rounded-2xl border themed-border text-xs font-semibold">Chiudi</button>
+              <button type="submit" class="px-5 h-11 rounded-2xl themed-accent-btn text-xs font-bold">Imposta URL</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
 
   <!-- MODALS -->
   <div id="event-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 modal-backdrop flex items-center justify-center p-4">
@@ -825,7 +926,8 @@
       GCAL_ID: 'hub_famiglia_gcal_id_v3',
       GCAL_TOKEN: 'hub_famiglia_gcal_token_v3',
       GCAL_EXPIRY: 'hub_famiglia_gcal_expiry_v3',
-      GCAL_LIST: 'hub_famiglia_gcal_list_v3'
+      GCAL_LIST: 'hub_famiglia_gcal_list_v3',
+      PHOTO_FRAME: 'hub_famiglia_photo_frame_v3'
     };
 
     const COLOR_PALETTE = {
@@ -952,6 +1054,8 @@
       expenseCategoryFilter: 'all',
       monthlyBudget: 0,
       selectedMemberFilter: 'all',
+      selectedCalendarFilter: 'all',
+      photoFrame: { type: 'none', src: '', label: '' },
       calendarView: 'week',
       taskTab: 'all',
       currentDate: new Date(),
@@ -976,6 +1080,7 @@
       renderCalendarSourcesBar();
       setCalendarView(window.innerWidth < 768 ? 'agenda' : 'week');
       setTaskTab('all');
+      renderPhotoFrame();
       renderTasks();
       renderMeals();
       renderRewards();
@@ -1007,6 +1112,11 @@
         appState.monthlyBudget = savedBudget !== null ? Number(savedBudget) : 0;
         appState.googleClientId = localStorage.getItem(STORAGE_KEYS.GCAL_ID) || '';
         appState.syncedCalendars = JSON.parse(localStorage.getItem(STORAGE_KEYS.GCAL_LIST)) || [];
+        try {
+          appState.photoFrame = JSON.parse(localStorage.getItem(STORAGE_KEYS.PHOTO_FRAME)) || { type: 'none', src: '', label: '' };
+        } catch (_) {
+          appState.photoFrame = { type: 'none', src: '', label: '' };
+        }
 
         const savedToken = localStorage.getItem(STORAGE_KEYS.GCAL_TOKEN);
         const savedExpiry = Number(localStorage.getItem(STORAGE_KEYS.GCAL_EXPIRY) || 0);
@@ -1044,6 +1154,11 @@
         localStorage.setItem(STORAGE_KEYS.BUDGET, String(appState.monthlyBudget));
         localStorage.setItem(STORAGE_KEYS.GCAL_ID, appState.googleClientId);
         localStorage.setItem(STORAGE_KEYS.GCAL_LIST, JSON.stringify(appState.syncedCalendars));
+        try {
+          localStorage.setItem(STORAGE_KEYS.PHOTO_FRAME, JSON.stringify(appState.photoFrame));
+        } catch (photoErr) {
+          console.warn('Immagine troppo grande per localStorage:', photoErr);
+        }
         if (appState.googleAccessToken && appState.isGoogleConnected) {
           localStorage.setItem(STORAGE_KEYS.GCAL_TOKEN, appState.googleAccessToken);
           localStorage.setItem(STORAGE_KEYS.GCAL_EXPIRY, String(appState.googleTokenExpiry));
@@ -1157,6 +1272,102 @@
       lucide.createIcons();
     }
 
+    function openEmbeddedApp(name, url) {
+      const modal = document.getElementById('embedded-app-modal');
+      const iframe = document.getElementById('embedded-app-iframe');
+      const fallback = document.getElementById('embedded-app-fallback');
+      const extLink = document.getElementById('embedded-app-external-link');
+      const fallbackLink = document.getElementById('embedded-app-fallback-link');
+
+      document.getElementById('embedded-app-title').textContent = name;
+      extLink.href = url;
+      fallbackLink.href = url;
+      fallback.classList.add('hidden');
+      iframe.src = url;
+      modal.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeEmbeddedApp() {
+      const modal = document.getElementById('embedded-app-modal');
+      const iframe = document.getElementById('embedded-app-iframe');
+      modal.classList.add('hidden');
+      iframe.src = '';
+    }
+
+    function openPhotoFrameModal() {
+      const urlInp = document.getElementById('photo-url-input');
+      urlInp.value = appState.photoFrame?.type === 'url' ? (appState.photoFrame.src || '') : '';
+      document.getElementById('photo-frame-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function handlePhotoFileUpload(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (file.size > 3.5 * 1024 * 1024) {
+        showToast('Immagine grande: riduco o valuta un file sotto i 3.5 MB.', 'info');
+      }
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const dataUrl = ev.target?.result;
+        if (!dataUrl) return;
+        appState.photoFrame = { type: 'file', src: dataUrl, label: file.name };
+        saveState();
+        renderPhotoFrame();
+        closeModal('photo-frame-modal');
+        showToast('Foto impostata!', 'success');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function savePhotoUrlFromModal(e) {
+      e.preventDefault();
+      let url = document.getElementById('photo-url-input').value.trim();
+      if (!url) return showToast('Inserisci un URL valido.', 'error');
+      appState.photoFrame = { type: 'url', src: url, label: url };
+      saveState();
+      renderPhotoFrame();
+      closeModal('photo-frame-modal');
+      showToast('URL foto salvato!', 'success');
+    }
+
+    function clearPhotoFrame() {
+      appState.photoFrame = { type: 'none', src: '', label: '' };
+      saveState();
+      renderPhotoFrame();
+      closeModal('photo-frame-modal');
+      showToast('Foto rimossa.', 'info');
+    }
+
+    function onPhotoFrameError() {
+      const img = document.getElementById('desktop-photo-frame-img');
+      const ph = document.getElementById('desktop-photo-frame-placeholder');
+      if (img) img.classList.add('hidden');
+      if (ph) ph.classList.remove('hidden');
+      showToast('Impossibile caricare l’immagine da questo URL (verifica link diretto o permessi).', 'error');
+    }
+
+    function renderPhotoFrame() {
+      const img = document.getElementById('desktop-photo-frame-img');
+      const ph = document.getElementById('desktop-photo-frame-placeholder');
+      const cap = document.getElementById('photo-frame-caption');
+      if (!img || !ph) return;
+
+      if (appState.photoFrame && appState.photoFrame.src) {
+        img.src = appState.photoFrame.src;
+        img.classList.remove('hidden');
+        ph.classList.add('hidden');
+        if (cap) cap.textContent = appState.photoFrame.type === 'file' ? (appState.photoFrame.label || 'File locale') : 'Immagine da URL';
+      } else {
+        img.src = '';
+        img.classList.add('hidden');
+        ph.classList.remove('hidden');
+        if (cap) cap.textContent = 'Nessuna foto impostata';
+      }
+      lucide.createIcons();
+    }
+
     function dismissExternalBanner() {
       document.getElementById('external-return-banner').classList.add('hidden');
     }
@@ -1182,6 +1393,12 @@
       container.innerHTML = html;
     }
 
+    function setCalendarFilter(calId) {
+      appState.selectedCalendarFilter = (appState.selectedCalendarFilter === calId && calId !== 'all') ? 'all' : calId;
+      renderCalendarSourcesBar();
+      renderCalendar();
+    }
+
     function renderCalendarSourcesBar() {
       const el = document.getElementById('calendar-sources-list');
       const countBadge = document.getElementById('synced-calendars-count');
@@ -1198,9 +1415,23 @@
         countBadge.classList.remove('hidden');
       }
 
-      el.innerHTML = appState.syncedCalendars.map(cal => `
-        <span class="px-2 py-0.5 rounded-full themed-card border themed-border font-semibold whitespace-nowrap">${cal.summary}</span>
-      `).join('');
+      const isAll = appState.selectedCalendarFilter === 'all';
+      let chipsHtml = `
+        <button type="button" onclick="setCalendarFilter('all')" class="px-2.5 py-0.5 rounded-full font-bold whitespace-nowrap transition-all ${isAll ? 'themed-accent-btn shadow-2xs' : 'themed-card border themed-border hover:opacity-85'}">
+          Tutti
+        </button>
+      `;
+      chipsHtml += appState.syncedCalendars.map(cal => {
+        const active = appState.selectedCalendarFilter === cal.id;
+        const safeId = encodeURIComponent(cal.id);
+        return `
+          <button type="button" onclick="setCalendarFilter(decodeURIComponent('${safeId}'))" class="px-2.5 py-0.5 rounded-full font-bold whitespace-nowrap transition-all ${active ? 'themed-accent-btn shadow-2xs ring-2 ring-indigo-500/30' : 'themed-card border themed-border hover:opacity-85'}">
+            ${cal.summary}
+          </button>
+        `;
+      }).join('');
+
+      el.innerHTML = chipsHtml;
     }
 
     function setMemberFilter(id) {
@@ -1241,8 +1472,18 @@
 
     function getFilteredEvents() {
       return appState.events
-        .filter(ev => appState.selectedMemberFilter === 'all' || ev.memberId === appState.selectedMemberFilter)
-        .sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+        .filter(ev => {
+          const memberMatch = appState.selectedMemberFilter === 'all' || ev.memberId === appState.selectedMemberFilter;
+          const calMatch = appState.selectedCalendarFilter === 'all'
+            || ev.calendarId === appState.selectedCalendarFilter
+            || ev.calendarName === appState.selectedCalendarFilter;
+          return memberMatch && calMatch;
+        })
+        .sort((a, b) => {
+          const aRank = a.allDay ? '00:00' : (a.start || '23:59');
+          const bRank = b.allDay ? '00:00' : (b.start || '23:59');
+          return (a.date + aRank).localeCompare(b.date + bRank);
+        });
     }
 
     function renderCalendar() {
@@ -1283,20 +1524,40 @@
               <div class="font-display text-base sm:text-lg font-extrabold leading-tight">${d.getDate()}</div>
             </div>
             <div class="p-1.5 space-y-1.5 flex-1 overflow-y-auto">
-              ${dayEvents.length === 0 ? `
-                <button onclick="openEventModal(null, '${iso}')" class="w-full h-11 rounded-xl border border-dashed themed-border themed-text-muted hover:opacity-80 flex items-center justify-center text-xs">+</button>
-              ` : dayEvents.map(ev => {
-                const mem = getMemberInfo(ev.memberId);
-                return `
-                  <div onclick="openEventModal('${ev.id}')" class="p-2 rounded-xl border ${mem.palette.bg} ${mem.palette.border} ${mem.palette.text} cursor-pointer hover:brightness-95 transition-all">
-                    <div class="flex items-center justify-between text-[10px] font-extrabold opacity-80">
-                      <span>${ev.start}</span>
-                      <span class="truncate ml-1">${ev.calendarName || mem.name}</span>
-                    </div>
-                    <div class="text-xs font-bold leading-snug mt-0.5 line-clamp-2">${ev.title}</div>
-                  </div>
-                `;
-              }).join('')}
+              ${(() => {
+                const allDayEvs = dayEvents.filter(e => e.allDay);
+                const timedEvs = dayEvents.filter(e => !e.allDay);
+                let inner = '';
+                if (allDayEvs.length > 0) {
+                  inner += `<div class="rounded-xl border themed-border themed-subtle p-1.5 space-y-1">
+                    <div class="text-[9px] font-extrabold uppercase tracking-wider themed-text-muted px-0.5">Tutto il giorno</div>
+                    ${allDayEvs.map(ev => {
+                      const mem = getMemberInfo(ev.memberId);
+                      return `<div onclick="openEventModal('${ev.id}')" class="px-2 py-1 rounded-lg border ${mem.palette.bg} ${mem.palette.border} ${mem.palette.text} cursor-pointer hover:brightness-95 transition-all">
+                        <div class="text-[11px] font-extrabold leading-tight truncate">${ev.title}</div>
+                        <div class="text-[9px] opacity-75 truncate">${ev.calendarName || mem.name}</div>
+                      </div>`;
+                    }).join('')}
+                  </div>`;
+                }
+                if (timedEvs.length === 0 && allDayEvs.length === 0) {
+                  inner += `<button onclick="openEventModal(null, '${iso}')" class="w-full h-11 rounded-xl border border-dashed themed-border themed-text-muted hover:opacity-80 flex items-center justify-center text-xs">+</button>`;
+                } else {
+                  inner += timedEvs.map(ev => {
+                    const mem = getMemberInfo(ev.memberId);
+                    return `
+                      <div onclick="openEventModal('${ev.id}')" class="p-2 rounded-xl border ${mem.palette.bg} ${mem.palette.border} ${mem.palette.text} cursor-pointer hover:brightness-95 transition-all">
+                        <div class="flex items-center justify-between text-[10px] font-extrabold opacity-80">
+                          <span>${ev.start}</span>
+                          <span class="truncate ml-1">${ev.calendarName || mem.name}</span>
+                        </div>
+                        <div class="text-xs font-bold leading-snug mt-0.5 line-clamp-2">${ev.title}</div>
+                      </div>
+                    `;
+                  }).join('');
+                }
+                return inner;
+              })()}
             </div>
           </div>
         `;
@@ -1371,7 +1632,7 @@
                       <div class="w-1.5 h-10 rounded-full ${mem.palette.dot} shrink-0"></div>
                       <div class="min-w-0">
                         <div class="flex items-center gap-2 flex-wrap">
-                          <span class="text-xs font-extrabold themed-text-muted">${ev.start} - ${ev.end}</span>
+                          <span class="text-xs font-extrabold themed-text-muted">${ev.allDay ? 'Tutto il giorno' : `${ev.start} - ${ev.end}`}</span>
                           <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${mem.palette.bg} ${mem.palette.text}">${mem.name}</span>
                           ${ev.calendarName ? `<span class="text-[10px] font-semibold themed-subtle px-2 py-0.5 rounded-full themed-text-muted">${ev.calendarName}</span>` : ''}
                         </div>
@@ -2221,10 +2482,24 @@
       }
     }
 
+    function setSyncSpinner(spinning) {
+      const iconEl = document.getElementById('header-sync-icon');
+      const wrapEl = document.getElementById('header-sync-icon-wrap');
+      if (iconEl) iconEl.classList.toggle('animate-spin', spinning);
+      if (wrapEl) {
+        const svg = wrapEl.querySelector('svg');
+        if (svg) svg.classList.toggle('animate-spin', spinning);
+      }
+    }
+
+    function parseIsoDateLocal(isoStr) {
+      const [y, m, d] = isoStr.slice(0, 10).split('-').map(Number);
+      return new Date(y, (m || 1) - 1, d || 1);
+    }
+
     async function fetchEventsFromGoogleCalendar(showFeedback = true) {
       if (!appState.googleAccessToken) return;
-      const syncIcon = document.getElementById('header-sync-icon');
-      if (syncIcon) syncIcon.classList.add('animate-spin');
+      setSyncSpinner(true);
 
       try {
         const calListRes = await fetch('https://www.googleapis.com/calendar/v3/users/me/calendarList', {
@@ -2269,21 +2544,50 @@
               const s = item.start?.dateTime || item.start?.date || '';
               const e = item.end?.dateTime || item.end?.date || '';
               if (!s) return;
-              const datePart = s.slice(0, 10);
+              const isAllDay = !s.includes('T');
               const title = item.summary || '(Senza titolo)';
-              processGoogleEventTags(title, datePart);
 
-              allFetchedEvents.push({
-                id: `gcal-${cal.id}-${item.id}`,
-                title,
-                date: datePart,
-                start: s.includes('T') ? s.slice(11, 16) : '09:00',
-                end: e.includes('T') ? e.slice(11, 16) : '10:00',
-                memberId: defaultMemberId,
-                location: item.location || '',
-                calendarName: cal.summary || 'Google',
-                source: 'google'
-              });
+              if (isAllDay) {
+                const startD = parseIsoDateLocal(s);
+                const endD = e ? parseIsoDateLocal(e) : new Date(startD.getFullYear(), startD.getMonth(), startD.getDate() + 1);
+                const cursor = new Date(startD);
+                let guard = 0;
+                while (cursor < endD && guard < 31) {
+                  const dayIso = formatDateISO(cursor);
+                  processGoogleEventTags(title, dayIso);
+                  allFetchedEvents.push({
+                    id: `gcal-${cal.id}-${item.id}-${dayIso}`,
+                    title,
+                    date: dayIso,
+                    start: '00:00',
+                    end: '23:59',
+                    allDay: true,
+                    memberId: defaultMemberId,
+                    location: item.location || '',
+                    calendarId: cal.id,
+                    calendarName: cal.summary || 'Google',
+                    source: 'google'
+                  });
+                  cursor.setDate(cursor.getDate() + 1);
+                  guard++;
+                }
+              } else {
+                const datePart = s.slice(0, 10);
+                processGoogleEventTags(title, datePart);
+                allFetchedEvents.push({
+                  id: `gcal-${cal.id}-${item.id}`,
+                  title,
+                  date: datePart,
+                  start: s.slice(11, 16),
+                  end: e.includes('T') ? e.slice(11, 16) : s.slice(11, 16),
+                  allDay: false,
+                  memberId: defaultMemberId,
+                  location: item.location || '',
+                  calendarId: cal.id,
+                  calendarName: cal.summary || 'Google',
+                  source: 'google'
+                });
+              }
             });
           } catch (innerErr) {
             console.warn('Errore lettura calendario:', cal.summary, innerErr);
@@ -2307,7 +2611,7 @@
         console.error(err);
         if (showFeedback) showToast('Errore durante la sincronizzazione con Google Calendar.', 'error');
       } finally {
-        if (syncIcon) syncIcon.classList.remove('animate-spin');
+        setSyncSpinner(false);
       }
     }
 
