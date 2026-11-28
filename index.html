@@ -196,12 +196,12 @@
         <span class="hidden sm:inline">Sincronizza</span>
       </button>
 
-      <button onclick="openEmbeddedApp('YouTube', 'https://www.youtube.com/embed')" title="Apri YouTube in Hub Famiglia" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-2xl text-xs font-bold bg-rose-600 hover:bg-rose-700 active:scale-95 text-white transition-all min-h-[40px] shadow-2xs">
+      <button onclick="openExternalApp('YouTube', 'https://www.youtube.com')" title="Apri YouTube in una nuova scheda" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-2xl text-xs font-bold bg-rose-600 hover:bg-rose-700 active:scale-95 text-white transition-all min-h-[40px] shadow-2xs">
         <i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i>
         <span class="hidden sm:inline">YouTube</span>
       </button>
 
-      <button onclick="openEmbeddedApp('Gemini Live', 'https://gemini.google.com/app')" title="Apri Gemini Live in Hub Famiglia" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-2xl text-xs font-bold bg-gradient-to-r from-blue-600 to-indigo-600 hover:opacity-95 active:scale-95 text-white transition-all min-h-[40px] shadow-2xs">
+      <button onclick="openExternalApp('Gemini Live', 'https://gemini.google.com/app')" title="Apri Gemini Live in una nuova scheda" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-2xl text-xs font-bold bg-gradient-to-r from-blue-600 to-indigo-600 hover:opacity-95 active:scale-95 text-white transition-all min-h-[40px] shadow-2xs">
         <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
         <span class="hidden sm:inline">Gemini Live</span>
       </button>
@@ -662,9 +662,17 @@
             <input type="time" id="event-end" value="18:00" required class="w-full h-12 px-3 rounded-2xl border themed-input text-sm font-medium focus:outline-none" />
           </div>
         </div>
-        <div>
-          <label class="block text-xs font-bold uppercase tracking-wider themed-text-muted mb-1">Luogo / Note</label>
-          <input type="text" id="event-location" placeholder="Es. Palestra, Via Roma..." class="w-full h-11 px-4 rounded-2xl border themed-input text-sm focus:outline-none" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider themed-text-muted mb-1">Luogo / Note</label>
+            <input type="text" id="event-location" placeholder="Es. Palestra, Via Roma..." class="w-full h-11 px-4 rounded-2xl border themed-input text-sm focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider themed-text-muted mb-1">Calendario Google</label>
+            <select id="event-calendar" class="w-full h-11 px-3 rounded-2xl border themed-input text-xs font-bold focus:outline-none">
+              <option value="primary">Calendario Principale</option>
+            </select>
+          </div>
         </div>
         <div class="flex items-center justify-between pt-2 gap-2">
           <button type="button" id="delete-event-btn" onclick="deleteCurrentEvent()" class="hidden px-4 h-12 rounded-2xl bg-rose-500/15 text-rose-600 font-bold text-sm">Elimina</button>
@@ -1068,7 +1076,6 @@
     };
 
     window.addEventListener('DOMContentLoaded', () => {
-      // Pulizia chiavi v2 / v1 con dati demo precedenti
       ['hub_famiglia_events_v2', 'hub_famiglia_tasks_v2', 'hub_famiglia_meals_v2', 'hub_famiglia_kids_v2', 'hub_famiglia_deadlines_v2', 'hub_famiglia_expenses_v2', 'hub_famiglia_budget_v2'].forEach(k => localStorage.removeItem(k));
 
       loadState();
@@ -1093,6 +1100,14 @@
       if (appState.isGoogleConnected && appState.googleAccessToken) {
         fetchEventsFromGoogleCalendar(false);
       }
+
+      // Aggiornamento automatico ogni 45 secondi (< 1 minuto) quando connesso a Google
+      setInterval(() => {
+        const anyModalOpen = Array.from(document.querySelectorAll('[id$="-modal"]')).some(m => !m.classList.contains('hidden'));
+        if (!document.hidden && !anyModalOpen && appState.isGoogleConnected && appState.googleAccessToken && Date.now() < appState.googleTokenExpiry) {
+          fetchEventsFromGoogleCalendar(false);
+        }
+      }, 45000);
 
       lucide.createIcons();
     });
@@ -1651,6 +1666,22 @@
       container.innerHTML = html;
     }
 
+    function populateEventCalendarSelect(selectedCalId = null) {
+      const calSel = document.getElementById('event-calendar');
+      if (!calSel) return;
+      const cals = (appState.syncedCalendars && appState.syncedCalendars.length > 0)
+        ? appState.syncedCalendars
+        : [{ id: 'primary', summary: 'Calendario Principale' }];
+      calSel.innerHTML = cals.map(c => `<option value="${c.id}">${c.summary}</option>`).join('');
+      if (selectedCalId && cals.some(c => c.id === selectedCalId)) {
+        calSel.value = selectedCalId;
+      } else if (appState.selectedCalendarFilter && appState.selectedCalendarFilter !== 'all' && cals.some(c => c.id === appState.selectedCalendarFilter)) {
+        calSel.value = appState.selectedCalendarFilter;
+      } else {
+        calSel.value = cals[0].id;
+      }
+    }
+
     function openEventModal(eventId = null, prefillDate = null) {
       const sel = document.getElementById('event-member');
       sel.innerHTML = appState.members.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
@@ -1667,6 +1698,7 @@
         document.getElementById('event-end').value = ev.end;
         document.getElementById('event-location').value = ev.location || '';
         sel.value = ev.memberId;
+        populateEventCalendarSelect(ev.calendarId || 'primary');
         delBtn.classList.remove('hidden');
       } else {
         document.getElementById('event-modal-title').textContent = 'Nuovo Impegno';
@@ -1677,6 +1709,7 @@
         document.getElementById('event-end').value = '18:00';
         document.getElementById('event-location').value = '';
         sel.value = appState.selectedMemberFilter === 'all' ? 'famiglia' : appState.selectedMemberFilter;
+        populateEventCalendarSelect('primary');
         delBtn.classList.add('hidden');
       }
       document.getElementById('event-modal').classList.remove('hidden');
@@ -1685,20 +1718,36 @@
     async function saveEventFromModal(e) {
       e.preventDefault();
       const id = document.getElementById('event-id').value;
+      const existing = id ? appState.events.find(x => x.id === id) : null;
+      const chosenCalId = document.getElementById('event-calendar')?.value || existing?.calendarId || 'primary';
+      const chosenCalObj = (appState.syncedCalendars || []).find(c => c.id === chosenCalId);
+      const chosenCalName = chosenCalObj?.summary || existing?.calendarName || 'Google';
+
       const evData = {
         id: id || 'ev-' + Date.now(),
+        googleEventId: existing?.googleEventId || null,
         title: document.getElementById('event-title').value.trim(),
         date: document.getElementById('event-date').value,
         start: document.getElementById('event-start').value,
         end: document.getElementById('event-end').value,
+        allDay: existing?.allDay || false,
         memberId: document.getElementById('event-member').value,
         location: document.getElementById('event-location').value.trim(),
-        calendarName: 'Google',
-        source: 'local'
+        calendarId: chosenCalId,
+        calendarName: chosenCalName,
+        source: existing?.source || 'local'
       };
+
       if (id) {
         const idx = appState.events.findIndex(x => x.id === id);
         if (idx !== -1) appState.events[idx] = evData;
+        if (appState.isGoogleConnected && appState.googleAccessToken) {
+          if (evData.googleEventId) {
+            await updateEventOnGoogleCalendar(evData);
+          } else {
+            await pushEventToGoogleCalendar(evData);
+          }
+        }
       } else {
         appState.events.push(evData);
         if (appState.isGoogleConnected && appState.googleAccessToken) {
@@ -1708,16 +1757,20 @@
       saveState();
       renderCalendar();
       closeModal('event-modal');
-      showToast('Impegno salvato!', 'success');
+      showToast('Impegno salvato e sincronizzato!', 'success');
     }
 
-    function deleteCurrentEvent() {
+    async function deleteCurrentEvent() {
       const id = document.getElementById('event-id').value;
+      const ev = appState.events.find(e => e.id === id);
       appState.events = appState.events.filter(e => e.id !== id);
+      if (ev && ev.googleEventId && appState.isGoogleConnected && appState.googleAccessToken) {
+        await deleteEventFromGoogleCalendar(ev);
+      }
       saveState();
       renderCalendar();
       closeModal('event-modal');
-      showToast('Impegno eliminato', 'info');
+      showToast('Impegno eliminato e sincronizzato', 'info');
     }
 
     function setTaskTab(tab) {
@@ -2557,6 +2610,7 @@
                   processGoogleEventTags(title, dayIso);
                   allFetchedEvents.push({
                     id: `gcal-${cal.id}-${item.id}-${dayIso}`,
+                    googleEventId: item.id,
                     title,
                     date: dayIso,
                     start: '00:00',
@@ -2576,6 +2630,7 @@
                 processGoogleEventTags(title, datePart);
                 allFetchedEvents.push({
                   id: `gcal-${cal.id}-${item.id}`,
+                  googleEventId: item.id,
                   title,
                   date: datePart,
                   start: s.slice(11, 16),
@@ -2615,23 +2670,83 @@
       }
     }
 
+    function buildGoogleEventBody(ev) {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Rome';
+      if (ev.allDay) {
+        const endDateObj = parseIsoDateLocal(ev.date);
+        endDateObj.setDate(endDateObj.getDate() + 1);
+        return {
+          summary: ev.title,
+          location: ev.location || undefined,
+          start: { date: ev.date },
+          end: { date: formatDateISO(endDateObj) }
+        };
+      }
+      return {
+        summary: ev.title,
+        location: ev.location || undefined,
+        start: { dateTime: `${ev.date}T${ev.start}:00`, timeZone: tz },
+        end: { dateTime: `${ev.date}T${ev.end}:00`, timeZone: tz }
+      };
+    }
+
     async function pushEventToGoogleCalendar(ev) {
       if (!appState.googleAccessToken) return;
-      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Rome';
+      const targetCalId = ev.calendarId || 'primary';
       try {
-        await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events', {
+        const res = await fetch(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(targetCalId)}/events`, {
           method: 'POST',
           headers: { Authorization: `Bearer ${appState.googleAccessToken}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            summary: ev.title,
-            location: ev.location || undefined,
-            start: { dateTime: `${ev.date}T${ev.start}:00`, timeZone: tz },
-            end: { dateTime: `${ev.date}T${ev.end}:00`, timeZone: tz }
-          })
+          body: JSON.stringify(buildGoogleEventBody(ev))
         });
+        if (!res.ok) {
+          showToast('Google Calendar ha rifiutato la creazione (controlla permessi di scrittura sul calendario scelto).', 'error');
+          return;
+        }
+        const created = await res.json().catch(() => null);
+        if (created && created.id) {
+          ev.googleEventId = created.id;
+          ev.id = `gcal-${targetCalId}-${created.id}`;
+          ev.source = 'google';
+        }
         await fetchEventsFromGoogleCalendar(false);
       } catch (err) {
         console.error('Errore invio evento a Google:', err);
+      }
+    }
+
+    async function updateEventOnGoogleCalendar(ev) {
+      if (!appState.googleAccessToken || !ev.googleEventId) return;
+      const targetCalId = ev.calendarId || 'primary';
+      try {
+        const res = await fetch(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(targetCalId)}/events/${encodeURIComponent(ev.googleEventId)}`, {
+          method: 'PATCH',
+          headers: { Authorization: `Bearer ${appState.googleAccessToken}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify(buildGoogleEventBody(ev))
+        });
+        if (!res.ok) {
+          showToast('Impossibile aggiornare l’evento su Google Calendar (verifica permessi sul calendario).', 'error');
+          return;
+        }
+        await fetchEventsFromGoogleCalendar(false);
+      } catch (err) {
+        console.error('Errore aggiornamento evento su Google:', err);
+      }
+    }
+
+    async function deleteEventFromGoogleCalendar(ev) {
+      if (!appState.googleAccessToken || !ev.googleEventId) return;
+      const targetCalId = ev.calendarId || 'primary';
+      try {
+        const res = await fetch(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(targetCalId)}/events/${encodeURIComponent(ev.googleEventId)}`, {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${appState.googleAccessToken}` }
+        });
+        if (!res.ok && res.status !== 404 && res.status !== 410) {
+          showToast('Impossibile eliminare l’evento su Google Calendar (verifica permessi sul calendario).', 'error');
+        }
+      } catch (err) {
+        console.error('Errore eliminazione evento su Google:', err);
       }
     }
 
