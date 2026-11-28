@@ -941,8 +941,8 @@
 
       <div class="top-right">
         <button class="btn" id="syncNowBtn" type="button">Sincronizza</button>
-        <button class="btn btn-yt" id="ytOpenBtn" type="button">YouTube</button>
-        <button class="btn btn-live" id="liveOpenBtn" type="button">Gemini Live</button>
+        <a class="btn btn-yt" id="ytOpenBtn" href="https://www.youtube.com" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">YouTube</a>
+        <a class="btn btn-live" id="liveOpenBtn" href="https://gemini.google.com" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">Gemini Live</a>
         <button class="btn btn-frame" id="frameOpenBtn" type="button">Cornice Foto</button>
         <button class="btn" id="settingsOpenBtn" type="button">Impostazioni</button>
         <button class="btn btn-primary" id="newEvBtn" type="button">+ Nuovo Impegno</button>
@@ -1103,47 +1103,6 @@
           <button class="btn btn-sm btn-primary" id="saveSettingsBtn" type="button">Salva</button>
         </div>
       </div>
-    </div>
-  </div>
-
-  <!-- YOUTUBE MODAL -->
-  <div class="modal" id="ytModal" role="dialog" aria-modal="true">
-    <div class="modal-card">
-      <div class="modal-top">
-        <h3 class="modal-title">YouTube</h3>
-        <button class="x-btn" id="closeYtBtn" type="button">&times;</button>
-      </div>
-      <div class="add-row">
-        <input class="input" id="ytInput" type="text" placeholder="Incolla link/ID YouTube o cerca..." />
-        <button class="btn btn-sm btn-yt" id="ytPlayBtn" type="button">Riproduci</button>
-        <button class="btn btn-sm" id="ytExtBtn" type="button">Apri YouTube</button>
-      </div>
-      <div id="ytStage" style="border-radius:10px; overflow:hidden; background:#070b13; min-height:220px; display:flex; align-items:center; justify-content:center; border:1px solid var(--border);">
-        <span class="hint">Inserisci un link o ID video YouTube per riprodurlo qui.</span>
-      </div>
-    </div>
-  </div>
-
-  <!-- GEMINI LIVE MODAL -->
-  <div class="modal" id="liveModal" role="dialog" aria-modal="true">
-    <div class="modal-card">
-      <div class="modal-top">
-        <h3 class="modal-title">Gemini Live</h3>
-        <button class="x-btn" id="closeLiveBtn" type="button">&times;</button>
-      </div>
-      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
-        <button class="btn btn-sm btn-live" id="micBtn" type="button">Ascolta Voce</button>
-        <label class="btn btn-xs" style="margin:0;">
-          <input type="checkbox" id="ttsCheck" checked style="margin-right:5px;" /> Risposta Vocale
-        </label>
-      </div>
-      <div id="liveLog" style="background:var(--bg-panel-2); border:1px solid var(--border); border-radius:10px; padding:10px; min-height:140px; max-height:220px; overflow-y:auto; display:flex; flex-direction:column; gap:7px; margin-bottom:10px; font-size:12.5px;">
-        <div class="hint">Chiedi info su impegni, pasti, spesa o punti dei bambini.</div>
-      </div>
-      <form id="liveForm" style="display:flex; gap:7px;">
-        <input class="input" id="liveInput" type="text" placeholder="Scrivi a Gemini Live..." />
-        <button class="btn btn-sm btn-primary" type="submit">Invia</button>
-      </form>
     </div>
   </div>
 
@@ -1764,7 +1723,11 @@
             </div>
           `;
 
-          const dayEvs = evs.filter(e => e.date === d.iso);
+          const rawDayEvs = evs.filter(e => e.date === d.iso);
+          const allDayEvs = rawDayEvs.filter(e => !(e.start || "").includes(":"));
+          const timedEvs = rawDayEvs.filter(e => (e.start || "").includes(":"));
+          const dayEvs = [...allDayEvs, ...timedEvs];
+
           if (dayEvs.length === 0) {
             const emp = document.createElement("div");
             emp.className = "empty-txt";
@@ -2293,51 +2256,7 @@
         document.getElementById("settingsModal").classList.remove("open");
       }
 
-      // YOUTUBE & GEMINI LIVE
-      function parseYtId(val) {
-        const s = (val || "").trim();
-        if (/^[a-zA-Z0-9_-]{11}$/.test(s)) return s;
-        const m = s.match(/(?:v=|youtu\.be\/|embed\/)([a-zA-Z0-9_-]{11})/);
-        return m ? m[1] : "";
-      }
 
-      function addLiveLine(who, msg) {
-        const log = document.getElementById("liveLog");
-        const line = document.createElement("div");
-        line.innerHTML = `<strong>${esc(who)}:</strong> ${esc(msg)}`;
-        log.appendChild(line);
-        log.scrollTop = log.scrollHeight;
-      }
-
-      function speakIt(msg) {
-        if (!document.getElementById("ttsCheck").checked || !("speechSynthesis" in window)) return;
-        const u = new SpeechSynthesisUtterance(msg);
-        u.lang = "it-IT";
-        window.speechSynthesis.cancel();
-        window.speechSynthesis.speak(u);
-      }
-
-      function fallbackLive(q) {
-        const l = q.toLowerCase();
-        if (l.includes("pranzo")) {
-          return state.meals.pranzo.length ? `Pranzo: ${state.meals.pranzo.map(x => x.text).join(", ")}.` : "Nessun piatto segnato per pranzo.";
-        }
-        if (l.includes("cena")) {
-          return state.meals.cena.length ? `Cena: ${state.meals.cena.map(x => x.text).join(", ")}.` : "Nessun piatto segnato per cena.";
-        }
-        if (l.includes("punt") || l.includes("giorgia") || l.includes("nicol")) {
-          return `Giorgia: ${state.kids.giorgia.points}/${state.kids.giorgia.goal} pt. Nicolò: ${state.kids.nicolo.points}/${state.kids.nicolo.goal} pt.`;
-        }
-        const open = state.tasks.filter(t => !t.done).length;
-        return `Account ${state.account}: ${state.events.length} impegni salvati e ${open} attività aperte.`;
-      }
-
-      function sendLive(q) {
-        addLiveLine("Tu", q);
-        const ans = fallbackLive(q);
-        addLiveLine("Hub", ans);
-        speakIt(ans);
-      }
 
       // RENDER ALL
       function renderAll() {
@@ -2485,48 +2404,7 @@
         toast("Foto rimosse.");
       });
 
-      document.getElementById("ytOpenBtn").addEventListener("click", () => document.getElementById("ytModal").classList.add("open"));
-      document.getElementById("closeYtBtn").addEventListener("click", () => document.getElementById("ytModal").classList.remove("open"));
-      document.getElementById("ytPlayBtn").addEventListener("click", () => {
-        const val = document.getElementById("ytInput").value.trim();
-        const vid = parseYtId(val);
-        const stg = document.getElementById("ytStage");
-        if (vid) {
-          stg.innerHTML = `<iframe width="100%" height="300" src="https://www.youtube.com/embed/${vid}" title="YouTube" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
-        } else if (val) {
-          window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(val)}`, "_blank", "noopener,noreferrer");
-        } else {
-          window.open("https://www.youtube.com", "_blank", "noopener,noreferrer");
-        }
-      });
-      document.getElementById("ytExtBtn").addEventListener("click", () => {
-        const val = document.getElementById("ytInput").value.trim();
-        window.open(val ? `https://www.youtube.com/results?search_query=${encodeURIComponent(val)}` : "https://www.youtube.com", "_blank", "noopener,noreferrer");
-      });
 
-      document.getElementById("liveOpenBtn").addEventListener("click", () => document.getElementById("liveModal").classList.add("open"));
-      document.getElementById("closeLiveBtn").addEventListener("click", () => document.getElementById("liveModal").classList.remove("open"));
-      document.getElementById("liveForm").addEventListener("submit", e => {
-        e.preventDefault();
-        const inp = document.getElementById("liveInput");
-        const q = inp.value.trim();
-        if (!q) return;
-        inp.value = "";
-        sendLive(q);
-      });
-      document.getElementById("micBtn").addEventListener("click", () => {
-        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (!SR) { toast("Voce non supportata in questo browser."); return; }
-        const rec = new SR();
-        rec.lang = "it-IT";
-        rec.onresult = ev => {
-          const txt = ev.results[0]?.[0]?.transcript || "";
-          if (txt) sendLive(txt);
-        };
-        rec.onerror = () => toast("Errore microfono.");
-        rec.start();
-        toast("In ascolto...");
-      });
 
       tickClock();
       setInterval(tickClock, 1000);
