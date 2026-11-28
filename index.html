@@ -416,6 +416,94 @@
       font-size: 12px;
     }
 
+
+    .btn {
+      min-height: 40px;
+      touch-action: manipulation;
+    }
+    .btn-xs {
+      min-height: 36px;
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+    .tab {
+      min-height: 38px;
+      padding: 7px 12px;
+      font-size: 12.5px;
+      touch-action: manipulation;
+    }
+    .input, .select, textarea.meal-ta {
+      min-height: 42px;
+      font-size: 13.5px;
+      touch-action: manipulation;
+    }
+    .side-summary-card {
+      background: var(--bg-panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .side-summary-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .side-summary-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .slider-box {
+      background: var(--bg-panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .slider-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+    input[type="range"].touch-slider {
+      width: 100%;
+      height: 28px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .quick-chips-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .quick-chip {
+      padding: 7px 11px;
+      min-height: 36px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-input);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .quick-chip:hover {
+      border-color: var(--accent);
+      background: rgba(99, 102, 241, 0.16);
+    }
+
     * { box-sizing: border-box; }
 
     html, body {
@@ -1666,6 +1754,21 @@
     </div>
   </div>
 
+  
+  <div class="modal" id="touchAddModal" role="dialog" aria-modal="true">
+    <div class="modal-card" style="max-width:560px;">
+      <div class="modal-top">
+        <h3 class="modal-title" id="touchAddTitle">Aggiungi Voce</h3>
+        <button class="x-btn" id="closeTouchAddBtn" type="button">&times;</button>
+      </div>
+      <div id="touchAddBody" class="f-grid"></div>
+      <div class="modal-foot">
+        <button class="btn btn-sm" id="cancelTouchAddBtn" type="button">Annulla</button>
+        <button class="btn btn-sm btn-primary" id="confirmTouchAddBtn" type="button">&#10003; Salva Voce</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
   <script>
@@ -2495,7 +2598,7 @@
         canvas.appendChild(wrap);
       }
 
-      // RIGHT PANEL
+      // RIGHT PANEL - RIEPILOGHI VISIVI, ISTOGRAMMI, PULSANTI RESET E SCHEDE SCHERMO INTERO
       function renderRightPanel() {
         document.querySelectorAll(".tab").forEach(t => {
           t.classList.toggle("active", t.dataset.tab === state.tab);
@@ -2506,393 +2609,10 @@
 
         const panel = document.getElementById("rightPanel");
 
-        let activeMealModalKey = null;
-
         function todayMealDayKey() {
           const mapIdx = ["dom", "lun", "mar", "mer", "gio", "ven", "sab"];
           return mapIdx[new Date().getDay()];
         }
-
-        function openMealDayModal(dayKey) {
-          const info = WEEK_MEAL_DAYS.find(x => x.key === dayKey) || WEEK_MEAL_DAYS[0];
-          const slot = state.weeklyMeals[info.key] || { colazione: "", pranzo: "", cena: "" };
-          activeMealModalKey = info.key;
-          document.getElementById("mealDayModalTitle").textContent = `Pasti — ${info.label}`;
-          document.getElementById("mdColazione").value = slot.colazione || "";
-          document.getElementById("mdPranzo").value = slot.pranzo || "";
-          document.getElementById("mdCena").value = slot.cena || "";
-          document.getElementById("mealDayModal").classList.add("open");
-        }
-
-        function closeMealDayModal() {
-          activeMealModalKey = null;
-          document.getElementById("mealDayModal").classList.remove("open");
-        }
-
-        function openPageSheet(mode) {
-          const ov = document.getElementById("pageSheetOverlay");
-          const titleEl = document.getElementById("pageSheetTitle");
-          const subEl = document.getElementById("pageSheetSubtitle");
-          const bodyEl = document.getElementById("pageSheetBody");
-
-          if (mode === "pasti") {
-            titleEl.textContent = "Pasti Settimanali — Vista Completa";
-            subEl.textContent = "Modifica libera Colazione, Pranzo e Cena (3 righe) per ogni giorno della settimana";
-            bodyEl.innerHTML = `<div class="sheet-7grid">${
-              WEEK_MEAL_DAYS.map(d => {
-                const slot = state.weeklyMeals[d.key] || { colazione: "", pranzo: "", cena: "" };
-                const isToday = d.key === todayMealDayKey();
-                return `
-                  <div class="sheet-day-card ${isToday ? "is-today" : ""}" data-sday="${d.key}">
-                    <div class="day-meal-hdr">
-                      <span>${d.label} ${isToday ? "• OGGI" : ""}</span>
-                      <button class="btn btn-xs sheet-clear-day" type="button">Pulisci</button>
-                    </div>
-                    <div class="meal-slot">
-                      <span class="meal-slot-lbl">Colazione</span>
-                      <textarea class="meal-ta sheet-meal-ta" data-slot="colazione" rows="3" placeholder="Colazione...">${esc(slot.colazione)}</textarea>
-                    </div>
-                    <div class="meal-slot">
-                      <span class="meal-slot-lbl">Pranzo</span>
-                      <textarea class="meal-ta sheet-meal-ta" data-slot="pranzo" rows="3" placeholder="Pranzo...">${esc(slot.pranzo)}</textarea>
-                    </div>
-                    <div class="meal-slot">
-                      <span class="meal-slot-lbl">Cena</span>
-                      <textarea class="meal-ta sheet-meal-ta" data-slot="cena" rows="3" placeholder="Cena...">${esc(slot.cena)}</textarea>
-                    </div>
-                  </div>
-                `;
-              }).join("")
-            }</div>`;
-
-            bodyEl.querySelectorAll(".sheet-meal-ta").forEach(ta => {
-              ta.addEventListener("input", () => {
-                const dk = ta.closest("[data-sday]").dataset.sday;
-                const sk = ta.dataset.slot;
-                state.weeklyMeals[dk][sk] = ta.value;
-                save();
-              });
-            });
-            bodyEl.querySelectorAll(".sheet-clear-day").forEach(btn => {
-              btn.addEventListener("click", () => {
-                const dk = btn.closest("[data-sday]").dataset.sday;
-                state.weeklyMeals[dk] = { colazione: "", pranzo: "", cena: "" };
-                save();
-                openPageSheet("pasti");
-                renderRightPanel();
-              });
-            });
-          } else if (mode === "premi") {
-            const g = state.kids.giorgia;
-            const n = state.kids.nicolo;
-            const gRank = [g, n].sort((a, b) => (b.stars - a.stars) || (b.redeemedCount - a.redeemedCount) || (b.points - a.points));
-            const topKid = gRank[0];
-            titleEl.textContent = "Premi Bambini, Stelle & Coppa Mensile";
-            subEl.textContent = `Classifica locale • In testa: ${topKid.name} (${topKid.stars || 0} stelle • ${topKid.redeemedCount || 0} premi)`;
-
-            bodyEl.innerHTML = `
-              <div class="podium-grid">
-                ${[
-                  { key: "giorgia", obj: g },
-                  { key: "nicolo", obj: n }
-                ].map(({ key, obj }) => {
-                  const pct = Math.min(100, Math.round((obj.points / Math.max(1, obj.goal)) * 100));
-                  const isWinner = topKid.name === obj.name && ((obj.stars || 0) > 0 || (obj.redeemedCount || 0) > 0 || obj.points > 0);
-                  const starIcons = "★".repeat(Math.max(0, Math.min(10, obj.stars || 0))) || "Nessuna stella";
-                  return `
-                    <div class="leader-card ${isWinner ? "winner" : ""}">
-                      <div class="kid-head">
-                        <span class="kid-name">${isWinner ? "🏆 " : ""}${esc(obj.name)}</span>
-                        <span class="kid-score">${obj.points}/${obj.goal} pt</span>
-                      </div>
-                      <div class="stars-row">${starIcons}</div>
-                      <div class="progress-track"><div class="progress-fill" style="width:${pct}%;"></div></div>
-                      <div class="kid-meta-row">
-                        <span>Stelle: ${obj.stars || 0}</span>
-                        <span>Premi riscattati: ${obj.redeemedCount || 0}</span>
-                        <span>Coppe: ${obj.cupsWon || 0}</span>
-                      </div>
-                      <div class="kid-btns">
-                        <button class="btn btn-xs btn-primary sheet-kid-btn" data-kid="${key}" data-act="pt1" type="button">+1 Pt</button>
-                        <button class="btn btn-xs sheet-kid-btn" data-kid="${key}" data-act="pt-1" type="button">-1 Pt</button>
-                        <button class="btn btn-xs sheet-kid-btn" data-kid="${key}" data-act="star1" type="button">+1 Stella ★</button>
-                        <button class="btn btn-xs sheet-kid-btn" data-kid="${key}" data-act="cup1" type="button">+1 Coppa 🏆</button>
-                        <button class="btn btn-xs sheet-kid-btn" data-kid="${key}" data-act="goal" type="button">Obiettivo</button>
-                      </div>
-                    </div>
-                  `;
-                }).join("")}
-              </div>
-
-              <div class="card">
-                <div class="card-title" style="margin-bottom:8px;">Storico Completo Premi Riscattati</div>
-                <div class="list-box" style="max-height:320px;">
-                  ${
-                    !(state.rewardsHistory && state.rewardsHistory.length)
-                      ? `<div class="hint">Nessun premio riscattato finora.</div>`
-                      : state.rewardsHistory.map(h => `
-                          <div class="item-row">
-                            <div class="item-left">
-                              <span class="tag">${esc(h.kidName)}</span>
-                              <span class="item-txt">${esc(h.text)} (${h.cost} pt) • ${esc(h.dateStr)}</span>
-                            </div>
-                          </div>
-                        `).join("")
-                  }
-                </div>
-              </div>
-            `;
-
-            bodyEl.querySelectorAll(".sheet-kid-btn").forEach(btn => {
-              btn.addEventListener("click", () => {
-                const k = state.kids[btn.dataset.kid];
-                const act = btn.dataset.act;
-                if (act === "pt1") k.points += 1;
-                else if (act === "pt-1") k.points = Math.max(0, k.points - 1);
-                else if (act === "star1") k.stars = (k.stars || 0) + 1;
-                else if (act === "cup1") k.cupsWon = (k.cupsWon || 0) + 1;
-                else if (act === "goal") {
-                  const ng = parseInt(prompt(`Nuovo obiettivo punti per ${k.name}:`, String(k.goal)), 10);
-                  if (Number.isFinite(ng) && ng > 0) k.goal = ng;
-                }
-                save();
-                openPageSheet("premi");
-                renderRightPanel();
-              });
-            });
-          } else if (mode === "pulizie") {
-            titleEl.textContent = "Pulizie Settimanali & Classifica Famiglia — Vista Completa";
-            subEl.textContent = "Assegna attività a Francesco, Alessandra, Giorgia e Nicolò • I punti dei bimbi confluiscono nei Premi";
-            const totals = getAllFamilyTotals();
-            const maxPts = Math.max(1, ...Object.values(totals));
-
-            bodyEl.innerHTML = `
-              <div class="card">
-                <div class="card-title" style="margin-bottom:6px;">Istogramma Punti Famiglia</div>
-                <div class="hist-bars">
-                  ${Object.entries(totals).map(([name, val]) => {
-                    const pct = Math.min(100, Math.round((val / maxPts) * 100));
-                    return `
-                      <div class="hist-row">
-                        <strong>${esc(name)}</strong>
-                        <div class="hist-track"><div class="hist-fill" style="width:${pct}%;"></div></div>
-                        <strong style="text-align:right;">${val} pt</strong>
-                      </div>
-                    `;
-                  }).join("")}
-                </div>
-              </div>
-
-              <div class="sheet-7grid">
-                ${WEEK_MEAL_DAYS.map(d => {
-                  const arr = state.weeklyCleaning[d.key] || [];
-                  const isToday = d.key === todayMealDayKey();
-                  return `
-                    <div class="sheet-day-card ${isToday ? "is-today" : ""}" data-cday="${d.key}">
-                      <div class="day-meal-hdr">
-                        <span>${d.label} ${isToday ? "• OGGI" : ""}</span>
-                      </div>
-                      <div class="add-row">
-                        <select class="select s-cmember" style="min-width:96px; max-width:110px;">
-                          <option value="Francesco">Francesco</option>
-                          <option value="Alessandra">Alessandra</option>
-                          <option value="Giorgia">Giorgia</option>
-                          <option value="Nicolò">Nicolò</option>
-                        </select>
-                        <input class="input s-ctask" type="text" placeholder="Attività..." />
-                        <input class="input s-cpts" type="number" min="1" value="1" style="max-width:58px; flex:0 0 58px;" />
-                        <button class="btn btn-xs btn-primary s-cadd" type="button">+</button>
-                      </div>
-                      <div class="list-box" style="max-height:200px;">
-                        ${
-                          arr.length === 0
-                            ? `<div class="hint">Nessuna attività</div>`
-                            : arr.map(item => `
-                                <div class="clean-task-item">
-                                  <div class="item-left">
-                                    <input type="checkbox" class="s-ctog" data-id="${item.id}" ${item.done ? "checked" : ""} />
-                                    <span class="tag">${esc(item.member)}</span>
-                                    <span class="item-txt ${item.done ? "done" : ""}">${esc(item.text)} (+${item.points}pt)</span>
-                                  </div>
-                                  <button class="x-btn s-cdel" data-id="${item.id}" type="button">&times;</button>
-                                </div>
-                              `).join("")
-                        }
-                      </div>
-                    </div>
-                  `;
-                }).join("")}
-              </div>
-            `;
-
-            bodyEl.querySelectorAll("[data-cday]").forEach(card => {
-              const dk = card.dataset.cday;
-              card.querySelector(".s-cadd").addEventListener("click", () => {
-                const member = card.querySelector(".s-cmember").value;
-                const text = card.querySelector(".s-ctask").value.trim();
-                const points = Math.max(1, parseInt(card.querySelector(".s-cpts").value, 10) || 1);
-                if (!text) return;
-                if (!Array.isArray(state.weeklyCleaning[dk])) state.weeklyCleaning[dk] = [];
-                state.weeklyCleaning[dk].unshift({ id: uid(), member, text, points, done: false });
-                save();
-                openPageSheet("pulizie");
-                renderRightPanel();
-              });
-              card.querySelectorAll(".s-ctog").forEach(chk => {
-                chk.addEventListener("change", () => {
-                  const found = (state.weeklyCleaning[dk] || []).find(x => x.id === chk.dataset.id);
-                  if (found && chk.checked !== found.done) {
-                    found.done = chk.checked;
-                    applyCleaningPoints(found, found.done ? 1 : -1);
-                    save();
-                    openPageSheet("pulizie");
-                    renderRightPanel();
-                  }
-                });
-              });
-              card.querySelectorAll(".s-cdel").forEach(btn => {
-                btn.addEventListener("click", () => {
-                  const found = (state.weeklyCleaning[dk] || []).find(x => x.id === btn.dataset.id);
-                  if (found && found.done) applyCleaningPoints(found, -1);
-                  state.weeklyCleaning[dk] = (state.weeklyCleaning[dk] || []).filter(x => x.id !== btn.dataset.id);
-                  save();
-                  openPageSheet("pulizie");
-                  renderRightPanel();
-                });
-              });
-            });
-          } else if (mode === "contabilita") {
-            titleEl.textContent = "Impegni, Scadenze & Mini-Contabilità Mensile";
-            subEl.textContent = "Riepilogo importi, date e stato pagato / da spendere";
-            const totalAll = state.tasks.reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
-            const totalPaid = state.tasks.filter(t => t.done).reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
-            const totalDue = Math.max(0, totalAll - totalPaid);
-
-            bodyEl.innerHTML = `
-              <div class="totals-strip">
-                <div class="tot-box"><span class="tot-lbl">Totale Globale</span><span class="tot-val">€ ${totalAll.toFixed(2)}</span></div>
-                <div class="tot-box"><span class="tot-lbl">Già Pagato / Smarcato</span><span class="tot-val" style="color:#86efac;">€ ${totalPaid.toFixed(2)}</span></div>
-                <div class="tot-box"><span class="tot-lbl">Ancora da Spendere</span><span class="tot-val" style="color:#fde047;">€ ${totalDue.toFixed(2)}</span></div>
-              </div>
-              <div class="list-box" style="max-height:460px;">
-                ${
-                  state.tasks.length === 0
-                    ? `<div class="hint">Nessuna voce inserita.</div>`
-                    : state.tasks.map(t => `
-                        <div class="item-row">
-                          <div class="item-left">
-                            <input type="checkbox" class="sheet-task-chk" data-id="${t.id}" ${t.done ? "checked" : ""} />
-                            <span class="tag">${esc(t.type)}</span>
-                            <span class="item-txt ${t.done ? "done" : ""}">${esc(t.text)}</span>
-                            ${t.dueDate ? `<span class="hint">• Scad: ${esc(t.dueDate)}</span>` : ""}
-                          </div>
-                          <strong style="font-variant-numeric:tabular-nums;">€ ${(Number(t.amount) || 0).toFixed(2)}</strong>
-                        </div>
-                      `).join("")
-                }
-              </div>
-            `;
-
-            bodyEl.querySelectorAll(".sheet-task-chk").forEach(chk => {
-              chk.addEventListener("change", () => {
-                const found = state.tasks.find(x => x.id === chk.dataset.id);
-                if (found) {
-                  found.done = chk.checked;
-                  save();
-                  openPageSheet("contabilita");
-                  renderRightPanel();
-                }
-              });
-            });
-          }
-
-          ov.classList.add("open");
-        }
-
-        function closePageSheet() {
-          document.getElementById("pageSheetOverlay").classList.remove("open");
-        }
-
-        document.getElementById("closePageSheetBtn").onclick = closePageSheet;
-        document.getElementById("closeMealDayModalBtn").onclick = closeMealDayModal;
-        document.getElementById("cancelMealDayModalBtn").onclick = closeMealDayModal;
-        document.getElementById("clearMealDayModalBtn").onclick = () => {
-          if (!activeMealModalKey) return;
-          state.weeklyMeals[activeMealModalKey] = { colazione: "", pranzo: "", cena: "" };
-          save();
-          closeMealDayModal();
-          renderRightPanel();
-        };
-        document.getElementById("saveMealDayModalBtn").onclick = () => {
-          if (!activeMealModalKey) return;
-          state.weeklyMeals[activeMealModalKey] = {
-            colazione: document.getElementById("mdColazione").value,
-            pranzo: document.getElementById("mdPranzo").value,
-            cena: document.getElementById("mdCena").value
-          };
-          save();
-          closeMealDayModal();
-          renderRightPanel();
-        };
-
-        if (state.tab === "pasti") {
-          const tKey = todayMealDayKey();
-          const tInfo = WEEK_MEAL_DAYS.find(x => x.key === tKey) || WEEK_MEAL_DAYS[0];
-          const tSlot = state.weeklyMeals[tKey] || { colazione: "", pranzo: "", cena: "" };
-
-          panel.innerHTML = `
-            <div class="today-meal-hero">
-              <div class="today-meal-top">
-                <span class="today-meal-title">Oggi • ${tInfo.label}</span>
-                <div style="display:flex; gap:5px;">
-                  <button class="btn btn-xs btn-primary" id="editTodayMealBtn" type="button">Modifica Giorno</button>
-                  <button class="btn btn-xs" id="openMealsSheetBtn" type="button">Scheda 7 Giorni</button>
-                </div>
-              </div>
-              <div class="meal-preview-grid">
-                <div class="meal-preview-box">
-                  <span class="meal-preview-lbl">Colazione</span>
-                  <div class="meal-preview-txt">${esc(tSlot.colazione) || "<span class='hint'>—</span>"}</div>
-                </div>
-                <div class="meal-preview-box">
-                  <span class="meal-preview-lbl">Pranzo</span>
-                  <div class="meal-preview-txt">${esc(tSlot.pranzo) || "<span class='hint'>—</span>"}</div>
-                </div>
-                <div class="meal-preview-box">
-                  <span class="meal-preview-lbl">Cena</span>
-                  <div class="meal-preview-txt">${esc(tSlot.cena) || "<span class='hint'>—</span>"}</div>
-                </div>
-              </div>
-            </div>
-
-            <div class="lbl" style="margin-bottom:6px;">Tutti i Giorni (clicca Modifica per aprire la modale)</div>
-            <div class="week-days-accordion">
-              ${WEEK_MEAL_DAYS.map(d => {
-                const s = state.weeklyMeals[d.key] || { colazione: "", pranzo: "", cena: "" };
-                const parts = [s.colazione, s.pranzo, s.cena].map(v => v.trim()).filter(Boolean);
-                const summary = parts.length ? parts.join(" • ") : "Nessun pasto impostato";
-                return `
-                  <div class="day-pill-row">
-                    <div>
-                      <strong>${d.label}</strong>
-                      <div class="day-pill-summary">${esc(summary)}</div>
-                    </div>
-                    <button class="btn btn-xs open-day-modal-btn" data-dkey="${d.key}" type="button">Modifica</button>
-                  </div>
-                `;
-              }).join("")}
-            </div>
-          `;
-
-          document.getElementById("editTodayMealBtn").addEventListener("click", () => openMealDayModal(tKey));
-          document.getElementById("openMealsSheetBtn").addEventListener("click", () => openPageSheet("pasti"));
-          panel.querySelectorAll(".open-day-modal-btn").forEach(b => {
-            b.addEventListener("click", () => openMealDayModal(b.dataset.dkey));
-          });
-          return;
-        }
-
-        let activeCleanDayKey = null;
 
         function getAllFamilyTotals() {
           const totals = {
@@ -2924,437 +2644,872 @@
           }
         }
 
-        function renderCleanDayModalList() {
-          const box = document.getElementById("cdListBox");
-          if (!box || !activeCleanDayKey) return;
-          const arr = state.weeklyCleaning[activeCleanDayKey] || [];
-          if (!arr.length) {
-            box.innerHTML = `<div class="hint">Nessuna attività di pulizia per questo giorno.</div>`;
-            return;
-          }
-          box.innerHTML = "";
-          arr.forEach(item => {
-            const row = document.createElement("div");
-            row.className = "clean-task-item";
-            row.innerHTML = `
-              <div class="item-left">
-                <input type="checkbox" ${item.done ? "checked" : ""} />
-                <span class="tag">${esc(item.member)}</span>
-                <span class="item-txt ${item.done ? "done" : ""}">${esc(item.text)} (+${item.points} pt)</span>
-              </div>
-              <button class="x-btn" type="button">&times;</button>
-            `;
-            row.querySelector("input[type='checkbox']").addEventListener("change", e => {
-              const nextDone = e.target.checked;
-              if (nextDone !== item.done) {
-                item.done = nextDone;
-                applyCleaningPoints(item, nextDone ? 1 : -1);
+        function openTouchAddModal(cfg) {
+          const modal = document.getElementById("touchAddModal");
+          const titleEl = document.getElementById("touchAddTitle");
+          const bodyEl = document.getElementById("touchAddBody");
+          const confirmBtn = document.getElementById("confirmTouchAddBtn");
+          const closeBtn = document.getElementById("closeTouchAddBtn");
+          const cancelBtn = document.getElementById("cancelTouchAddBtn");
+
+          titleEl.textContent = cfg.title;
+          bodyEl.innerHTML = cfg.html;
+          modal.classList.add("open");
+
+          if (typeof cfg.onMount === "function") cfg.onMount(bodyEl);
+
+          const cleanup = () => {
+            modal.classList.remove("open");
+            confirmBtn.onclick = null;
+          };
+          closeBtn.onclick = cleanup;
+          cancelBtn.onclick = cleanup;
+          confirmBtn.onclick = () => {
+            const ok = cfg.onConfirm(bodyEl);
+            if (ok !== false) cleanup();
+          };
+        }
+
+        function openPageSheet(mode) {
+          const ov = document.getElementById("pageSheetOverlay");
+          const titleEl = document.getElementById("pageSheetTitle");
+          const subEl = document.getElementById("pageSheetSubtitle");
+          const bodyEl = document.getElementById("pageSheetBody");
+
+          if (mode === "pasti") {
+            titleEl.textContent = "🍽️ Pranzo, Cena & Colazione — Scheda Schermo Intero";
+            subEl.textContent = "Tocca o usa i preset rapidi • Salvataggio automatico in locale";
+            const mealPresets = ["Pasta al sugo", "Pollo & patate", "Minestrone", "Uova & verdure", "Pizza in casa", "Riso & legumi"];
+            bodyEl.innerHTML = `<div class="sheet-7grid">${
+              WEEK_MEAL_DAYS.map(d => {
+                const slot = state.weeklyMeals[d.key] || { colazione: "", pranzo: "", cena: "" };
+                const isToday = d.key === todayMealDayKey();
+                return `
+                  <div class="sheet-day-card ${isToday ? "is-today" : ""}" data-sday="${d.key}">
+                    <div class="day-meal-hdr">
+                      <span>${isToday ? "⭐ " : ""}${d.label}</span>
+                      <button class="btn btn-xs btn-danger sheet-clear-day" type="button">↺ Azzera</button>
+                    </div>
+                    <div class="meal-slot">
+                      <span class="meal-slot-lbl">☀️ Colazione</span>
+                      <textarea class="meal-ta sheet-meal-ta" data-slot="colazione" rows="2" placeholder="Colazione...">${esc(slot.colazione)}</textarea>
+                    </div>
+                    <div class="meal-slot">
+                      <span class="meal-slot-lbl">🍝 Pranzo</span>
+                      <textarea class="meal-ta sheet-meal-ta" data-slot="pranzo" rows="2" placeholder="Pranzo...">${esc(slot.pranzo)}</textarea>
+                    </div>
+                    <div class="meal-slot">
+                      <span class="meal-slot-lbl">🌙 Cena</span>
+                      <textarea class="meal-ta sheet-meal-ta" data-slot="cena" rows="2" placeholder="Cena...">${esc(slot.cena)}</textarea>
+                    </div>
+                    <div class="quick-chips-row">
+                      ${mealPresets.slice(0, 3).map(mp => `<button class="quick-chip sheet-preset-btn" data-mp="${esc(mp)}" type="button">+ ${esc(mp)}</button>`).join("")}
+                    </div>
+                  </div>
+                `;
+              }).join("")
+            }</div>`;
+
+            bodyEl.querySelectorAll(".sheet-meal-ta").forEach(ta => {
+              ta.addEventListener("input", () => {
+                const dk = ta.closest("[data-sday]").dataset.sday;
+                const sk = ta.dataset.slot;
+                state.weeklyMeals[dk][sk] = ta.value;
                 save();
-                renderCleanDayModalList();
                 renderRightPanel();
-              }
+              });
             });
-            row.querySelector(".x-btn").addEventListener("click", () => {
-              if (item.done) applyCleaningPoints(item, -1);
-              state.weeklyCleaning[activeCleanDayKey] = arr.filter(x => x.id !== item.id);
-              save();
-              renderCleanDayModalList();
-              renderRightPanel();
+            bodyEl.querySelectorAll(".sheet-preset-btn").forEach(btn => {
+              btn.addEventListener("click", () => {
+                const card = btn.closest("[data-sday]");
+                const dk = card.dataset.sday;
+                const cur = state.weeklyMeals[dk].cena || "";
+                state.weeklyMeals[dk].cena = cur ? `${cur}, ${btn.dataset.mp}` : btn.dataset.mp;
+                save();
+                openPageSheet("pasti");
+                renderRightPanel();
+              });
             });
-            box.appendChild(row);
-          });
-        }
+            bodyEl.querySelectorAll(".sheet-clear-day").forEach(btn => {
+              btn.addEventListener("click", () => {
+                const dk = btn.closest("[data-sday]").dataset.sday;
+                state.weeklyMeals[dk] = { colazione: "", pranzo: "", cena: "" };
+                save();
+                openPageSheet("pasti");
+                renderRightPanel();
+              });
+            });
+          } else if (mode === "premi") {
+            const g = state.kids.giorgia;
+            const n = state.kids.nicolo;
+            const gRank = [g, n].sort((a, b) => (b.stars - a.stars) || (b.redeemedCount - a.redeemedCount) || (b.points - a.points));
+            const topKid = gRank[0];
+            titleEl.textContent = "🏆 Premi Bambini, Stelle & Classifica — Schermo Intero";
+            subEl.textContent = `In testa: ${topKid.name} (${topKid.stars || 0} ★ • ${topKid.redeemedCount || 0} premi riscattati)`;
 
-        function openCleanDayModal(dayKey) {
-          const info = WEEK_MEAL_DAYS.find(x => x.key === dayKey) || WEEK_MEAL_DAYS[0];
-          activeCleanDayKey = info.key;
-          document.getElementById("cleanDayModalTitle").textContent = `Pulizie — ${info.label}`;
-          document.getElementById("cdTaskInp").value = "";
-          document.getElementById("cdPtsInp").value = "1";
-          renderCleanDayModalList();
-          document.getElementById("cleanDayModal").classList.add("open");
-        }
+            const rewardPresets = [
+              { title: "Scelta film serale", cost: 5 },
+              { title: "Gelato / Dolcetto", cost: 8 },
+              { title: "Gioco insieme 30 min", cost: 6 },
+              { title: "Mini regalo", cost: 15 }
+            ];
 
-        function closeCleanDayModal() {
-          activeCleanDayKey = null;
-          document.getElementById("cleanDayModal").classList.remove("open");
-        }
+            bodyEl.innerHTML = `
+              <div class="podium-grid">
+                ${[
+                  { key: "giorgia", obj: g },
+                  { key: "nicolo", obj: n }
+                ].map(({ key, obj }) => {
+                  const pct = Math.min(100, Math.round((obj.points / Math.max(1, obj.goal)) * 100));
+                  const isWinner = topKid.name === obj.name && ((obj.stars || 0) > 0 || (obj.redeemedCount || 0) > 0 || obj.points > 0);
+                  const starIcons = "★".repeat(Math.max(0, Math.min(12, obj.stars || 0))) || "☆";
+                  return `
+                    <div class="leader-card ${isWinner ? "winner" : ""}">
+                      <div class="kid-head">
+                        <span class="kid-name">${isWinner ? "🏆 " : "🧒 "}${esc(obj.name)}</span>
+                        <span class="kid-score">${obj.points} / ${obj.goal} pt</span>
+                      </div>
+                      <div class="stars-row">${starIcons} (${obj.stars || 0} ★)</div>
+                      <div class="progress-track"><div class="progress-fill" style="width:${pct}%;"></div></div>
+                      <div class="kid-meta-row">
+                        <span>🎁 Premi: ${obj.redeemedCount || 0}</span>
+                        <span>🏆 Coppe: ${obj.cupsWon || 0}</span>
+                      </div>
+                      <div class="kid-btns">
+                        <button class="btn btn-xs btn-primary sheet-kid-btn" data-kid="${key}" data-act="pt1" type="button">+1 Pt</button>
+                        <button class="btn btn-xs sheet-kid-btn" data-kid="${key}" data-act="pt5" type="button">+5 Pt</button>
+                        <button class="btn btn-xs sheet-kid-btn" data-kid="${key}" data-act="pt-1" type="button">-1 Pt</button>
+                        <button class="btn btn-xs sheet-kid-btn" data-kid="${key}" data-act="star1" type="button">+1 ★</button>
+                        <button class="btn btn-xs sheet-kid-btn" data-kid="${key}" data-act="cup1" type="button">+1 🏆</button>
+                        <button class="btn btn-xs btn-danger sheet-kid-btn" data-kid="${key}" data-act="resetKid" type="button">↺ Reset</button>
+                      </div>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
 
-        document.getElementById("closeCleanDayModalBtn").onclick = closeCleanDayModal;
-        document.getElementById("doneCleanDayModalBtn").onclick = closeCleanDayModal;
-        document.getElementById("cdAddBtn").onclick = () => {
-          if (!activeCleanDayKey) return;
-          const member = document.getElementById("cdMemberSel").value;
-          const text = document.getElementById("cdTaskInp").value.trim();
-          const pts = Math.max(1, parseInt(document.getElementById("cdPtsInp").value, 10) || 1);
-          if (!text) return;
-          if (!Array.isArray(state.weeklyCleaning[activeCleanDayKey])) state.weeklyCleaning[activeCleanDayKey] = [];
-          state.weeklyCleaning[activeCleanDayKey].unshift({ id: uid(), member, text, points: pts, done: false });
-          document.getElementById("cdTaskInp").value = "";
-          save();
-          renderCleanDayModalList();
-          renderRightPanel();
-        };
-
-        if (state.tab === "pulizie") {
-          const tKey = todayMealDayKey();
-          const tInfo = WEEK_MEAL_DAYS.find(x => x.key === tKey) || WEEK_MEAL_DAYS[0];
-          const todayClean = state.weeklyCleaning[tKey] || [];
-          const totals = getAllFamilyTotals();
-          const maxPts = Math.max(1, ...Object.values(totals));
-
-          panel.innerHTML = `
-            <div class="today-meal-hero">
-              <div class="today-meal-top">
-                <span class="today-meal-title">Oggi • ${tInfo.label} (Pulizie)</span>
-                <div style="display:flex; gap:5px;">
-                  <button class="btn btn-xs btn-primary" id="editTodayCleanBtn" type="button">Gestisci Giorno</button>
-                  <button class="btn btn-xs" id="openCleanSheetBtn" type="button">Scheda 7 Giorni</button>
+              <div class="card">
+                <div class="card-head">
+                  <span class="card-title">🎁 Catalogo Premi Riscattabili</span>
+                  <button class="btn btn-sm btn-primary" id="sheetAddRewardBtn" type="button">+ Nuovo Premio (Cursori)</button>
+                </div>
+                <div class="quick-chips-row" style="margin-bottom:10px;">
+                  ${rewardPresets.map(rp => `
+                    <button class="quick-chip sheet-add-preset-rew" data-rtitle="${esc(rp.title)}" data-rcost="${rp.cost}" type="button">
+                      + ${esc(rp.title)} (${rp.cost} pt)
+                    </button>
+                  `).join("")}
+                </div>
+                <div class="list-box" style="max-height:220px;">
+                  ${
+                    [...g.rewards.map(r => ({ ...r, kid: "Giorgia", kidKey: "giorgia" })), ...n.rewards.map(r => ({ ...r, kid: "Nicolò", kidKey: "nicolo" }))].length === 0
+                      ? `<div class="hint">Nessun premio configurato. Tocca un preset qui sopra o + Nuovo Premio.</div>`
+                      : [...g.rewards.map(r => ({ ...r, kid: "Giorgia", kidKey: "giorgia" })), ...n.rewards.map(r => ({ ...r, kid: "Nicolò", kidKey: "nicolo" }))].map(item => `
+                          <div class="item-row">
+                            <div class="item-left">
+                              <span class="tag">${esc(item.kid)}</span>
+                              <span class="item-txt">${esc(item.text)} (${item.cost} pt)</span>
+                            </div>
+                            <div style="display:flex; gap:6px; align-items:center;">
+                              <button class="btn btn-xs btn-primary sheet-redeem-btn" data-kid="${item.kidKey}" data-id="${item.id}" type="button">🎁 Riscatta</button>
+                              <button class="x-btn sheet-del-rew" data-kid="${item.kidKey}" data-id="${item.id}" type="button">&times;</button>
+                            </div>
+                          </div>
+                        `).join("")
+                  }
                 </div>
               </div>
-              <div class="list-box" style="max-height:130px;">
-                ${
-                  todayClean.length === 0
-                    ? `<div class="hint">Nessuna attività impostata per oggi.</div>`
-                    : todayClean.map(c => `
-                        <div class="clean-task-item">
-                          <div class="item-left">
-                            <span class="tag">${esc(c.member)}</span>
-                            <span class="item-txt ${c.done ? "done" : ""}">${esc(c.text)} (+${c.points} pt)</span>
+
+              <div class="card">
+                <div class="card-head">
+                  <span class="card-title">📜 Storico Premi Riscattati</span>
+                  <button class="btn btn-xs btn-danger" id="sheetClearHistBtn" type="button">↺ Svuota Storico</button>
+                </div>
+                <div class="list-box" style="max-height:220px;">
+                  ${
+                    !(state.rewardsHistory && state.rewardsHistory.length)
+                      ? `<div class="hint">Nessun premio riscattato finora.</div>`
+                      : state.rewardsHistory.map(h => `
+                          <div class="item-row">
+                            <div class="item-left">
+                              <span class="tag">${esc(h.kidName)}</span>
+                              <span class="item-txt">${esc(h.text)} (${h.cost} pt) • ${esc(h.dateStr)}</span>
+                            </div>
+                            <button class="x-btn sheet-del-hist" data-hid="${h.id}" type="button" title="Elimina voce">&times;</button>
                           </div>
-                          <span>${c.done ? "✓" : "•"}</span>
-                        </div>
-                      `).join("")
+                        `).join("")
+                  }
+                </div>
+              </div>
+            `;
+
+            bodyEl.querySelectorAll(".sheet-kid-btn").forEach(btn => {
+              btn.addEventListener("click", () => {
+                const k = state.kids[btn.dataset.kid];
+                const act = btn.dataset.act;
+                if (act === "pt1") k.points += 1;
+                else if (act === "pt5") k.points += 5;
+                else if (act === "pt-1") k.points = Math.max(0, k.points - 1);
+                else if (act === "star1") k.stars = (k.stars || 0) + 1;
+                else if (act === "cup1") k.cupsWon = (k.cupsWon || 0) + 1;
+                else if (act === "resetKid") {
+                  k.points = 0;
+                  k.stars = 0;
+                  k.redeemedCount = 0;
+                  k.cupsWon = 0;
                 }
+                save();
+                openPageSheet("premi");
+                renderRightPanel();
+              });
+            });
+
+            bodyEl.querySelectorAll(".sheet-add-preset-rew").forEach(btn => {
+              btn.addEventListener("click", () => {
+                const title = btn.dataset.rtitle;
+                const cost = parseInt(btn.dataset.rcost, 10) || 5;
+                state.kids.giorgia.rewards.unshift({ id: uid(), text: title, cost });
+                state.kids.nicolo.rewards.unshift({ id: uid(), text: title, cost });
+                save();
+                openPageSheet("premi");
+                renderRightPanel();
+                toast(`Aggiunto "${title}" per Giorgia e Nicolò.`);
+              });
+            });
+
+            document.getElementById("sheetAddRewardBtn").addEventListener("click", () => {
+              openTouchAddModal({
+                title: "🎁 Nuovo Premio Bambini",
+                html: `
+                  <div class="field full">
+                    <span class="lbl">Bambino</span>
+                    <select class="select" id="tmRewKid">
+                      <option value="giorgia">Giorgia</option>
+                      <option value="nicolo">Nicolò</option>
+                    </select>
+                  </div>
+                  <div class="field full">
+                    <span class="lbl">Nome Premio</span>
+                    <input class="input" id="tmRewName" type="text" placeholder="Es. Film al cinema, Gelato..." />
+                  </div>
+                  <div class="field full">
+                    <div class="slider-box">
+                      <div class="slider-row"><span>Costo in Punti</span><strong id="tmRewCostVal">5 pt</strong></div>
+                      <input class="touch-slider" id="tmRewCostSlider" type="range" min="1" max="50" value="5" />
+                    </div>
+                  </div>
+                `,
+                onMount: (b) => {
+                  const sl = b.querySelector("#tmRewCostSlider");
+                  const lbl = b.querySelector("#tmRewCostVal");
+                  sl.addEventListener("input", () => { lbl.textContent = `${sl.value} pt`; });
+                },
+                onConfirm: (b) => {
+                  const kidKey = b.querySelector("#tmRewKid").value;
+                  const txt = b.querySelector("#tmRewName").value.trim();
+                  const cost = parseInt(b.querySelector("#tmRewCostSlider").value, 10) || 5;
+                  if (!txt) { toast("Inserisci un nome per il premio."); return false; }
+                  state.kids[kidKey].rewards.unshift({ id: uid(), text: txt, cost });
+                  save();
+                  openPageSheet("premi");
+                  renderRightPanel();
+                }
+              });
+            });
+
+            bodyEl.querySelectorAll(".sheet-redeem-btn").forEach(btn => {
+              btn.addEventListener("click", () => {
+                const kObj = state.kids[btn.dataset.kid];
+                const rew = kObj.rewards.find(x => x.id === btn.dataset.id);
+                if (!rew) return;
+                if (kObj.points < rew.cost) {
+                  toast(`${kObj.name} ha ${kObj.points} pt (servono ${rew.cost} pt).`);
+                  return;
+                }
+                kObj.points -= rew.cost;
+                kObj.redeemedCount = (kObj.redeemedCount || 0) + 1;
+                kObj.stars = (kObj.stars || 0) + 1;
+                state.rewardsHistory.unshift({
+                  id: uid(),
+                  kidKey: btn.dataset.kid,
+                  kidName: kObj.name,
+                  text: rew.text,
+                  cost: rew.cost,
+                  dateStr: new Date().toLocaleDateString("it-IT"),
+                  monthKey: currentMonthKey()
+                });
+                save();
+                openPageSheet("premi");
+                renderRightPanel();
+                toast(`Premio "${rew.text}" riscattato per ${kObj.name}!`);
+              });
+            });
+
+            bodyEl.querySelectorAll(".sheet-del-rew").forEach(btn => {
+              btn.addEventListener("click", () => {
+                const kObj = state.kids[btn.dataset.kid];
+                kObj.rewards = kObj.rewards.filter(x => x.id !== btn.dataset.id);
+                save();
+                openPageSheet("premi");
+                renderRightPanel();
+              });
+            });
+
+            bodyEl.querySelectorAll(".sheet-del-hist").forEach(btn => {
+              btn.addEventListener("click", () => {
+                state.rewardsHistory = state.rewardsHistory.filter(x => x.id !== btn.dataset.hid);
+                save();
+                openPageSheet("premi");
+                renderRightPanel();
+              });
+            });
+
+            document.getElementById("sheetClearHistBtn").addEventListener("click", () => {
+              state.rewardsHistory = [];
+              save();
+              openPageSheet("premi");
+              renderRightPanel();
+              toast("Storico premi azzerato.");
+            });
+          } else if (mode === "pulizie") {
+            titleEl.textContent = "🧹 Pulizie & Punti Famiglia — Scheda Schermo Intero";
+            subEl.textContent = "Francesco, Alessandra, Giorgia & Nicolò • Spunta le attività completate per assegnare i punti";
+            const totals = getAllFamilyTotals();
+            const maxPts = Math.max(1, ...Object.values(totals));
+            const cleanPresets = ["Riordinare camera", "Sparecchiare", "Lavastoviglie", "Passare aspirapolvere", "Buttare umido"];
+
+            bodyEl.innerHTML = `
+              <div class="card">
+                <div class="card-head">
+                  <span class="card-title">📊 Istogramma Punti Famiglia</span>
+                  <button class="btn btn-xs btn-danger" id="sheetResetCleanPtsBtn" type="button">↺ Azzera Punti Extra</button>
+                </div>
+                <div class="hist-bars">
+                  ${Object.entries(totals).map(([name, val]) => {
+                    const pct = Math.min(100, Math.round((val / maxPts) * 100));
+                    return `
+                      <div class="hist-row">
+                        <strong>${esc(name)}</strong>
+                        <div class="hist-track"><div class="hist-fill" style="width:${pct}%;"></div></div>
+                        <strong style="text-align:right;">${val} pt</strong>
+                      </div>
+                    `;
+                  }).join("")}
+                </div>
+              </div>
+
+              <div class="sheet-7grid">
+                ${WEEK_MEAL_DAYS.map(d => {
+                  const arr = state.weeklyCleaning[d.key] || [];
+                  const isToday = d.key === todayMealDayKey();
+                  return `
+                    <div class="sheet-day-card ${isToday ? "is-today" : ""}" data-cday="${d.key}">
+                      <div class="day-meal-hdr">
+                        <span>${isToday ? "⭐ " : ""}${d.label}</span>
+                        <button class="btn btn-xs btn-primary sheet-open-clean-modal" type="button">+ Attività</button>
+                      </div>
+                      <div class="quick-chips-row">
+                        ${cleanPresets.slice(0, 3).map(cp => `<button class="quick-chip sheet-qclean" data-cp="${esc(cp)}" type="button">+ ${esc(cp)}</button>`).join("")}
+                      </div>
+                      <div class="list-box" style="max-height:210px;">
+                        ${
+                          arr.length === 0
+                            ? `<div class="hint">Nessuna attività impostata</div>`
+                            : arr.map(item => `
+                                <div class="clean-task-item">
+                                  <div class="item-left">
+                                    <input type="checkbox" class="s-ctog" data-id="${item.id}" ${item.done ? "checked" : ""} />
+                                    <span class="tag">${esc(item.member)}</span>
+                                    <span class="item-txt ${item.done ? "done" : ""}">${esc(item.text)} (+${item.points}pt)</span>
+                                  </div>
+                                  <button class="x-btn s-cdel" data-id="${item.id}" type="button">&times;</button>
+                                </div>
+                              `).join("")
+                        }
+                      </div>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            `;
+
+            document.getElementById("sheetResetCleanPtsBtn").addEventListener("click", () => {
+              state.adultsPoints = { francesco: 0, alessandra: 0 };
+              WEEK_MEAL_DAYS.forEach(d => {
+                (state.weeklyCleaning[d.key] || []).forEach(it => { it.done = false; });
+              });
+              save();
+              openPageSheet("pulizie");
+              renderRightPanel();
+              toast("Punti pulizie azzerati.");
+            });
+
+            bodyEl.querySelectorAll("[data-cday]").forEach(card => {
+              const dk = card.dataset.cday;
+              const dLabel = WEEK_MEAL_DAYS.find(x => x.key === dk)?.label || dk;
+              card.querySelector(".sheet-open-clean-modal").addEventListener("click", () => {
+                openTouchAddModal({
+                  title: `🧹 Nuova Pulizia — ${dLabel}`,
+                  html: `
+                    <div class="field full">
+                      <span class="lbl">Chi fa l'attività</span>
+                      <select class="select" id="tmCleanMember">
+                        <option value="Francesco">Francesco</option>
+                        <option value="Alessandra">Alessandra</option>
+                        <option value="Giorgia">Giorgia</option>
+                        <option value="Nicolò">Nicolò</option>
+                      </select>
+                    </div>
+                    <div class="field full">
+                      <span class="lbl">Attività</span>
+                      <input class="input" id="tmCleanText" type="text" placeholder="Es. Riordinare camera, Lavastoviglie..." />
+                    </div>
+                    <div class="field full">
+                      <div class="slider-box">
+                        <div class="slider-row"><span>Punti Assegnati</span><strong id="tmCleanPtsVal">2 pt</strong></div>
+                        <input class="touch-slider" id="tmCleanPtsSlider" type="range" min="1" max="15" value="2" />
+                      </div>
+                    </div>
+                  `,
+                  onMount: (b) => {
+                    const sl = b.querySelector("#tmCleanPtsSlider");
+                    const lbl = b.querySelector("#tmCleanPtsVal");
+                    sl.addEventListener("input", () => { lbl.textContent = `${sl.value} pt`; });
+                  },
+                  onConfirm: (b) => {
+                    const member = b.querySelector("#tmCleanMember").value;
+                    const text = b.querySelector("#tmCleanText").value.trim();
+                    const points = parseInt(b.querySelector("#tmCleanPtsSlider").value, 10) || 1;
+                    if (!text) { toast("Inserisci o scegli un'attività."); return false; }
+                    if (!Array.isArray(state.weeklyCleaning[dk])) state.weeklyCleaning[dk] = [];
+                    state.weeklyCleaning[dk].unshift({ id: uid(), member, text, points, done: false });
+                    save();
+                    openPageSheet("pulizie");
+                    renderRightPanel();
+                  }
+                });
+              });
+
+              card.querySelectorAll(".sheet-qclean").forEach(qb => {
+                qb.addEventListener("click", () => {
+                  if (!Array.isArray(state.weeklyCleaning[dk])) state.weeklyCleaning[dk] = [];
+                  state.weeklyCleaning[dk].unshift({ id: uid(), member: "Giorgia", text: qb.dataset.cp, points: 2, done: false });
+                  save();
+                  openPageSheet("pulizie");
+                  renderRightPanel();
+                });
+              });
+
+              card.querySelectorAll(".s-ctog").forEach(chk => {
+                chk.addEventListener("change", () => {
+                  const found = (state.weeklyCleaning[dk] || []).find(x => x.id === chk.dataset.id);
+                  if (found && chk.checked !== found.done) {
+                    found.done = chk.checked;
+                    applyCleaningPoints(found, found.done ? 1 : -1);
+                    save();
+                    openPageSheet("pulizie");
+                    renderRightPanel();
+                  }
+                });
+              });
+
+              card.querySelectorAll(".s-cdel").forEach(btn => {
+                btn.addEventListener("click", () => {
+                  const found = (state.weeklyCleaning[dk] || []).find(x => x.id === btn.dataset.id);
+                  if (found && found.done) applyCleaningPoints(found, -1);
+                  state.weeklyCleaning[dk] = (state.weeklyCleaning[dk] || []).filter(x => x.id !== btn.dataset.id);
+                  save();
+                  openPageSheet("pulizie");
+                  renderRightPanel();
+                });
+              });
+            });
+          } else {
+            const filterType = mode === "spesa" ? "spesa" : mode === "impegni" ? "scadenze" : "all";
+            const items = state.tasks.filter(t => {
+              if (filterType === "spesa") return t.type === "spesa";
+              if (filterType === "scadenze") return t.type !== "spesa";
+              return true;
+            });
+            const totalAll = items.reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
+            const totalPaid = items.filter(t => t.done).reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
+            const totalDue = Math.max(0, totalAll - totalPaid);
+
+            titleEl.textContent = filterType === "spesa"
+              ? "🛒 Lista della Spesa — Schermo Intero"
+              : filterType === "scadenze"
+                ? "💶 Impegni, Tasse & Scadenze — Schermo Intero"
+                : "📋 Riepilogo Casa, Spesa & Scadenze — Schermo Intero";
+            subEl.textContent = "Aggiungi con cursori touch, spunta come fatto/pagato oppure azzera";
+
+            const quickItems = filterType === "spesa"
+              ? ["Latte", "Pane", "Frutta", "Verdura", "Acqua", "Uova"]
+              : ["TARI", "Bolletta Luce", "Bolletta Acqua", "Rata / Tassa"];
+
+            bodyEl.innerHTML = `
+              <div class="totals-strip">
+                <div class="tot-box"><span class="tot-lbl">Totale</span><span class="tot-val">€ ${totalAll.toFixed(2)}</span></div>
+                <div class="tot-box"><span class="tot-lbl">Pagato / Fatto</span><span class="tot-val" style="color:#86efac;">€ ${totalPaid.toFixed(2)}</span></div>
+                <div class="tot-box"><span class="tot-lbl">Ancora da Spendere</span><span class="tot-val" style="color:#fde047;">€ ${totalDue.toFixed(2)}</span></div>
+              </div>
+
+              <div class="card">
+                <div class="card-head">
+                  <span class="card-title">Inserimento Rapido Touch</span>
+                  <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                    <button class="btn btn-sm btn-primary" id="sheetAddTouchTaskBtn" type="button">+ Nuova Voce (Cursore €)</button>
+                    <button class="btn btn-xs btn-danger" id="sheetClearTasksBtn" type="button">↺ Azzera Voci</button>
+                  </div>
+                </div>
+                <div class="quick-chips-row">
+                  ${quickItems.map(q => `<button class="quick-chip sheet-qtask" data-q="${esc(q)}" type="button">+ ${esc(q)}</button>`).join("")}
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="list-box" style="max-height:420px;">
+                  ${
+                    items.length === 0
+                      ? `<div class="hint">Nessuna voce presente. Usa i pulsanti rapidi o + Nuova Voce.</div>`
+                      : items.map(t => `
+                          <div class="item-row">
+                            <div class="item-left">
+                              <input type="checkbox" class="s-task-chk" data-id="${t.id}" ${t.done ? "checked" : ""} />
+                              <span class="tag">${esc(t.type)}</span>
+                              <span class="item-txt ${t.done ? "done" : ""}">${esc(t.text)}</span>
+                              ${t.dueDate ? `<span class="hint">(${esc(t.dueDate)})</span>` : ""}
+                            </div>
+                            <div style="display:flex; gap:8px; align-items:center;">
+                              <strong>€ ${(Number(t.amount) || 0).toFixed(2)}</strong>
+                              <button class="x-btn s-task-del" data-id="${t.id}" type="button">&times;</button>
+                            </div>
+                          </div>
+                        `).join("")
+                  }
+                </div>
+              </div>
+            `;
+
+            bodyEl.querySelectorAll(".sheet-qtask").forEach(qb => {
+              qb.addEventListener("click", () => {
+                state.tasks.unshift({
+                  id: uid(),
+                  type: filterType === "scadenze" ? "scadenza" : "spesa",
+                  text: qb.dataset.q,
+                  amount: filterType === "scadenze" ? 50 : 5,
+                  dueDate: "",
+                  done: false
+                });
+                save();
+                openPageSheet(mode);
+                renderRightPanel();
+              });
+            });
+
+            document.getElementById("sheetAddTouchTaskBtn").addEventListener("click", () => {
+              openTouchAddModal({
+                title: filterType === "scadenze" ? "💶 Nuova Scadenza / Tassa" : "🛒 Nuova Voce Lista Spesa",
+                html: `
+                  <div class="field full">
+                    <span class="lbl">Categoria</span>
+                    <select class="select" id="tmTaskType">
+                      <option value="spesa" ${filterType === "spesa" ? "selected" : ""}>🛒 Spesa</option>
+                      <option value="scadenza" ${filterType === "scadenze" ? "selected" : ""}>📅 Scadenza</option>
+                      <option value="tassa">💶 Tassa</option>
+                      <option value="impegno">📌 Impegno</option>
+                    </select>
+                  </div>
+                  <div class="field full">
+                    <span class="lbl">Descrizione</span>
+                    <input class="input" id="tmTaskText" type="text" placeholder="Es. TARI, Latte, Bolletta luce..." />
+                  </div>
+                  <div class="field full">
+                    <div class="slider-box">
+                      <div class="slider-row"><span>Importo Stimato</span><strong id="tmTaskAmtVal">€ 10</strong></div>
+                      <input class="touch-slider" id="tmTaskAmtSlider" type="range" min="0" max="500" step="5" value="10" />
+                    </div>
+                  </div>
+                  <div class="field full">
+                    <span class="lbl">Scadenza (opzionale)</span>
+                    <input class="input" id="tmTaskDate" type="date" />
+                  </div>
+                `,
+                onMount: (b) => {
+                  const sl = b.querySelector("#tmTaskAmtSlider");
+                  const lbl = b.querySelector("#tmTaskAmtVal");
+                  sl.addEventListener("input", () => { lbl.textContent = `€ ${sl.value}`; });
+                },
+                onConfirm: (b) => {
+                  const type = b.querySelector("#tmTaskType").value;
+                  const text = b.querySelector("#tmTaskText").value.trim();
+                  const amount = parseFloat(b.querySelector("#tmTaskAmtSlider").value) || 0;
+                  const dueDate = b.querySelector("#tmTaskDate").value || "";
+                  if (!text) { toast("Inserisci una descrizione."); return false; }
+                  state.tasks.unshift({ id: uid(), type, text, amount, dueDate, done: false });
+                  save();
+                  openPageSheet(mode);
+                  renderRightPanel();
+                }
+              });
+            });
+
+            bodyEl.querySelectorAll(".s-task-chk").forEach(chk => {
+              chk.addEventListener("change", () => {
+                const found = state.tasks.find(x => x.id === chk.dataset.id);
+                if (found) { found.done = chk.checked; save(); openPageSheet(mode); renderRightPanel(); }
+              });
+            });
+
+            bodyEl.querySelectorAll(".s-task-del").forEach(btn => {
+              btn.addEventListener("click", () => {
+                state.tasks = state.tasks.filter(x => x.id !== btn.dataset.id);
+                save();
+                openPageSheet(mode);
+                renderRightPanel();
+              });
+            });
+
+            document.getElementById("sheetClearTasksBtn").addEventListener("click", () => {
+              if (filterType === "spesa") state.tasks = state.tasks.filter(x => x.type !== "spesa");
+              else if (filterType === "scadenze") state.tasks = state.tasks.filter(x => x.type === "spesa");
+              else state.tasks = [];
+              save();
+              openPageSheet(mode);
+              renderRightPanel();
+              toast("Voci azzerate.");
+            });
+          }
+
+          ov.classList.add("open");
+        }
+
+        function closePageSheet() {
+          document.getElementById("pageSheetOverlay").classList.remove("open");
+        }
+
+        document.getElementById("closePageSheetBtn").onclick = closePageSheet;
+
+        if (state.tab === "pasti") {
+          const tKey = todayMealDayKey();
+          const tInfo = WEEK_MEAL_DAYS.find(x => x.key === tKey) || WEEK_MEAL_DAYS[0];
+          const s = state.weeklyMeals[tKey] || { colazione: "", pranzo: "", cena: "" };
+          const filledDays = WEEK_MEAL_DAYS.filter(d => {
+            const x = state.weeklyMeals[d.key] || {};
+            return (x.colazione || x.pranzo || x.cena || "").trim().length > 0;
+          }).length;
+
+          panel.innerHTML = `
+            <div class="side-summary-card">
+              <div class="side-summary-top">
+                <span class="side-summary-title">🍽️ Riepilogo Pasti (${filledDays}/7 gg)</span>
+                <button class="btn btn-xs btn-primary" id="sideOpenMealsBtn" type="button">⛶ Apri Scheda</button>
+              </div>
+              <div class="meal-preview-grid">
+                <div class="meal-preview-box">
+                  <span class="meal-preview-lbl">☀️ Colazione</span>
+                  <div class="meal-preview-txt">${esc(s.colazione) || "<span class='hint'>—</span>"}</div>
+                </div>
+                <div class="meal-preview-box">
+                  <span class="meal-preview-lbl">🍝 Pranzo</span>
+                  <div class="meal-preview-txt">${esc(s.pranzo) || "<span class='hint'>—</span>"}</div>
+                </div>
+                <div class="meal-preview-box">
+                  <span class="meal-preview-lbl">🌙 Cena</span>
+                  <div class="meal-preview-txt">${esc(s.cena) || "<span class='hint'>—</span>"}</div>
+                </div>
+              </div>
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                <span class="hint">Oggi: ${tInfo.label}</span>
+                <button class="btn btn-xs btn-danger" id="sideResetMealsBtn" type="button">↺ Azzera Pasti</button>
               </div>
             </div>
+          `;
+          document.getElementById("sideOpenMealsBtn").onclick = () => openPageSheet("pasti");
+          document.getElementById("sideResetMealsBtn").onclick = () => {
+            WEEK_MEAL_DAYS.forEach(d => { state.weeklyMeals[d.key] = { colazione: "", pranzo: "", cena: "" }; });
+            save();
+            renderRightPanel();
+            toast("Pasti settimanali azzerati.");
+          };
+          return;
+        }
 
-            <div class="lbl">Istogramma Punti Famiglia (Mamma, Papà &amp; Bimbi)</div>
-            <div class="hist-bars">
-              ${Object.entries(totals).map(([name, val]) => {
-                const pct = Math.min(100, Math.round((val / maxPts) * 100));
-                return `
-                  <div class="hist-row">
-                    <strong>${esc(name)}</strong>
-                    <div class="hist-track"><div class="hist-fill" style="width:${pct}%;"></div></div>
-                    <strong style="text-align:right; font-variant-numeric:tabular-nums;">${val} pt</strong>
-                  </div>
-                `;
-              }).join("")}
-            </div>
+        if (state.tab === "pulizie") {
+          const totals = getAllFamilyTotals();
+          const maxPts = Math.max(1, ...Object.values(totals));
+          let totalTasks = 0;
+          let doneTasks = 0;
+          WEEK_MEAL_DAYS.forEach(d => {
+            (state.weeklyCleaning[d.key] || []).forEach(it => {
+              totalTasks++;
+              if (it.done) doneTasks++;
+            });
+          });
 
-            <div class="week-days-accordion">
-              ${WEEK_MEAL_DAYS.map(d => {
-                const arr = state.weeklyCleaning[d.key] || [];
-                const summary = arr.length ? arr.map(x => `${x.member}: ${x.text} (${x.points}pt)`).join(" • ") : "Nessuna attività";
-                return `
-                  <div class="day-pill-row">
-                    <div>
-                      <strong>${d.label}</strong>
-                      <div class="day-pill-summary">${esc(summary)}</div>
+          panel.innerHTML = `
+            <div class="side-summary-card">
+              <div class="side-summary-top">
+                <span class="side-summary-title">🧹 Istogramma Pulizie (${doneTasks}/${totalTasks})</span>
+                <button class="btn btn-xs btn-primary" id="sideOpenCleanBtn" type="button">⛶ Apri Scheda</button>
+              </div>
+              <div class="hist-bars">
+                ${Object.entries(totals).map(([name, val]) => {
+                  const pct = Math.min(100, Math.round((val / maxPts) * 100));
+                  const icon = name === "Francesco" ? "👨🏻" : name === "Alessandra" ? "👩🏻" : name === "Giorgia" ? "👧🏻" : "👦🏻";
+                  return `
+                    <div class="hist-row">
+                      <strong>${icon} ${esc(name)}</strong>
+                      <div class="hist-track"><div class="hist-fill" style="width:${pct}%;"></div></div>
+                      <strong style="text-align:right; font-variant-numeric:tabular-nums;">${val} pt</strong>
                     </div>
-                    <button class="btn btn-xs open-clean-day-btn" data-dkey="${d.key}" type="button">Modifica</button>
-                  </div>
-                `;
-              }).join("")}
+                  `;
+                }).join("")}
+              </div>
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                <span class="hint">Punti bimbi sincronizzati con i Premi</span>
+                <button class="btn btn-xs btn-danger" id="sideResetCleanBtn" type="button">↺ Azzera Punti</button>
+              </div>
             </div>
           `;
-
-          document.getElementById("editTodayCleanBtn").addEventListener("click", () => openCleanDayModal(tKey));
-          document.getElementById("openCleanSheetBtn").addEventListener("click", () => {
-            openPageSheet("pulizie");
-          });
-          panel.querySelectorAll(".open-clean-day-btn").forEach(b => {
-            b.addEventListener("click", () => openCleanDayModal(b.dataset.dkey));
-          });
+          document.getElementById("sideOpenCleanBtn").onclick = () => openPageSheet("pulizie");
+          document.getElementById("sideResetCleanBtn").onclick = () => {
+            state.adultsPoints = { francesco: 0, alessandra: 0 };
+            WEEK_MEAL_DAYS.forEach(d => { (state.weeklyCleaning[d.key] || []).forEach(it => { it.done = false; }); });
+            save();
+            renderRightPanel();
+            toast("Punti pulizie azzerati.");
+          };
           return;
         }
 
         if (state.tab === "premi") {
           const g = state.kids.giorgia;
           const n = state.kids.nicolo;
-          const gPct = Math.min(100, Math.round((g.points / Math.max(1, g.goal)) * 100));
-          const nPct = Math.min(100, Math.round((n.points / Math.max(1, n.goal)) * 100));
-
-          const mKey = currentMonthKey();
-          const monthHist = (state.rewardsHistory || []).filter(h => h.monthKey === mKey);
-          const gMonthCount = monthHist.filter(h => h.kidKey === "giorgia").length;
-          const nMonthCount = monthHist.filter(h => h.kidKey === "nicolo").length;
-
-          let leaderHtml = `<span>Sfida ${esc(currentMonthLabel())}: pareggio (${gMonthCount}–${nMonthCount})</span>`;
-          if (gMonthCount > nMonthCount) {
-            leaderHtml = `<span class="trophy-pill">🏆 Coppa Mensile: Giorgia (${gMonthCount} premi)</span>`;
-          } else if (nMonthCount > gMonthCount) {
-            leaderHtml = `<span class="trophy-pill">🏆 Coppa Mensile: Nicolò (${nMonthCount} premi)</span>`;
-          }
+          const maxPts = Math.max(1, g.goal || 20, n.goal || 20, g.points || 0, n.points || 0);
+          const maxStars = Math.max(1, g.stars || 0, n.stars || 0);
+          const totalRedeemed = (g.redeemedCount || 0) + (n.redeemedCount || 0);
 
           panel.innerHTML = `
-            <div class="challenge-banner">
-              ${leaderHtml}
-              <button class="btn btn-xs" id="openKidsSheetBtn" type="button">Scheda Completa</button>
-            </div>
+            <div class="side-summary-card">
+              <div class="side-summary-top">
+                <span class="side-summary-title">🏆 Riepilogo Premi &amp; Stelle</span>
+                <button class="btn btn-xs btn-primary" id="sideOpenPremiBtn" type="button">⛶ Apri Scheda</button>
+              </div>
 
-            <div class="kids-2">
-              <div class="kid-box">
-                <div class="kid-head">
-                  <span class="kid-name">Giorgia ★${g.stars || 0}</span>
-                  <span class="kid-score">${g.points}/${g.goal}</span>
+              <div class="lbl">📊 Punti Attuali</div>
+              <div class="hist-bars" style="margin:2px 0 6px;">
+                <div class="hist-row">
+                  <strong>👧🏻 Giorgia</strong>
+                  <div class="hist-track"><div class="hist-fill" style="width:${Math.min(100, Math.round((g.points / maxPts) * 100))}%;"></div></div>
+                  <strong style="text-align:right;">${g.points} pt</strong>
                 </div>
-                <div class="progress-track"><div class="progress-fill" style="width:${gPct}%;"></div></div>
-                <div class="kid-meta-row">
-                  <span>Premi: ${g.redeemedCount || 0}</span>
-                  ${g.points >= g.goal ? '<span class="goal-reached">Obiettivo!</span>' : ""}
-                </div>
-                <div class="kid-btns">
-                  <button class="btn btn-xs btn-primary" data-kid="giorgia" data-d="1" type="button">+1</button>
-                  <button class="btn btn-xs" data-kid="giorgia" data-d="-1" type="button">-1</button>
-                  <button class="btn btn-xs" data-kid="giorgia" data-star="1" type="button">+★</button>
-                  <button class="btn btn-xs" data-kid="giorgia" data-goal="1" type="button">Goal</button>
+                <div class="hist-row">
+                  <strong>👦🏻 Nicolò</strong>
+                  <div class="hist-track"><div class="hist-fill" style="width:${Math.min(100, Math.round((n.points / maxPts) * 100))}%;"></div></div>
+                  <strong style="text-align:right;">${n.points} pt</strong>
                 </div>
               </div>
 
-              <div class="kid-box">
-                <div class="kid-head">
-                  <span class="kid-name">Nicolò ★${n.stars || 0}</span>
-                  <span class="kid-score">${n.points}/${n.goal}</span>
+              <div class="lbl">⭐ Stelle &amp; Ricompense (${totalRedeemed} riscattati)</div>
+              <div class="hist-bars" style="margin:2px 0 6px;">
+                <div class="hist-row">
+                  <strong>★ Giorgia</strong>
+                  <div class="hist-track"><div class="hist-fill" style="width:${Math.min(100, Math.round(((g.stars || 0) / maxStars) * 100))}%;"></div></div>
+                  <strong style="text-align:right;">${g.stars || 0} ★</strong>
                 </div>
-                <div class="progress-track"><div class="progress-fill" style="width:${nPct}%;"></div></div>
-                <div class="kid-meta-row">
-                  <span>Premi: ${n.redeemedCount || 0}</span>
-                  ${n.points >= n.goal ? '<span class="goal-reached">Obiettivo!</span>' : ""}
-                </div>
-                <div class="kid-btns">
-                  <button class="btn btn-xs btn-primary" data-kid="nicolo" data-d="1" type="button">+1</button>
-                  <button class="btn btn-xs" data-kid="nicolo" data-d="-1" type="button">-1</button>
-                  <button class="btn btn-xs" data-kid="nicolo" data-star="1" type="button">+★</button>
-                  <button class="btn btn-xs" data-kid="nicolo" data-goal="1" type="button">Goal</button>
+                <div class="hist-row">
+                  <strong>★ Nicolò</strong>
+                  <div class="hist-track"><div class="hist-fill" style="width:${Math.min(100, Math.round(((n.stars || 0) / maxStars) * 100))}%;"></div></div>
+                  <strong style="text-align:right;">${n.stars || 0} ★</strong>
                 </div>
               </div>
+
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+                <span class="hint">Storico: ${(state.rewardsHistory || []).length} voci</span>
+                <button class="btn btn-xs btn-danger" id="sideResetPremiBtn" type="button">↺ Reset Punti &amp; Storico</button>
+              </div>
             </div>
-
-            <div class="add-row">
-              <select class="select" id="rewKidSel">
-                <option value="giorgia">Giorgia</option>
-                <option value="nicolo">Nicolò</option>
-              </select>
-              <input class="input" id="rewTitleInp" type="text" placeholder="Premio o attività..." />
-              <input class="input" id="rewCostInp" type="number" min="0" placeholder="Pt" style="max-width:64px; flex:0 0 64px;" />
-              <button class="btn btn-xs btn-primary" id="rewAddBtn" type="button">Aggiungi</button>
-            </div>
-
-            <div class="list-box" id="rewList" style="max-height:130px;"></div>
-
-            <div class="lbl" style="margin-top:8px;">Classifica &amp; Storico Locale</div>
-            <div class="history-box" id="rewHistoryBox"></div>
           `;
-
-          document.getElementById("openKidsSheetBtn").addEventListener("click", () => openPageSheet("premi"));
-
-          panel.querySelectorAll("[data-kid]").forEach(btn => {
-            btn.addEventListener("click", () => {
-              const key = btn.dataset.kid;
-              const kidObj = state.kids[key];
-              if (btn.dataset.star === "1") {
-                kidObj.stars = (kidObj.stars || 0) + 1;
-              } else if (btn.dataset.goal === "1") {
-                const nextGoal = prompt(`Nuovo obiettivo punti per ${kidObj.name}:`, String(kidObj.goal));
-                const parsed = parseInt(nextGoal, 10);
-                if (Number.isFinite(parsed) && parsed > 0) kidObj.goal = parsed;
-              } else {
-                const delta = parseInt(btn.dataset.d, 10) || 0;
-                kidObj.points = Math.max(0, kidObj.points + delta);
-              }
-              save();
-              renderRightPanel();
-            });
-          });
-
-          const addRew = () => {
-            const key = document.getElementById("rewKidSel").value;
-            const tInp = document.getElementById("rewTitleInp");
-            const cInp = document.getElementById("rewCostInp");
-            const text = tInp.value.trim();
-            if (!text) return;
-            const cost = Math.max(0, parseInt(cInp.value, 10) || 0);
-            state.kids[key].rewards.unshift({ id: uid(), text, cost });
-            tInp.value = "";
-            cInp.value = "";
+          document.getElementById("sideOpenPremiBtn").onclick = () => openPageSheet("premi");
+          document.getElementById("sideResetPremiBtn").onclick = () => {
+            state.kids.giorgia.points = 0;
+            state.kids.giorgia.stars = 0;
+            state.kids.giorgia.redeemedCount = 0;
+            state.kids.giorgia.cupsWon = 0;
+            state.kids.nicolo.points = 0;
+            state.kids.nicolo.stars = 0;
+            state.kids.nicolo.redeemedCount = 0;
+            state.kids.nicolo.cupsWon = 0;
+            state.rewardsHistory = [];
             save();
             renderRightPanel();
+            toast("Punti, stelle e storico premi azzerati.");
           };
-
-          document.getElementById("rewAddBtn").addEventListener("click", addRew);
-          document.getElementById("rewTitleInp").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); addRew(); } });
-
-          const rewBox = document.getElementById("rewList");
-          const allRew = [
-            ...g.rewards.map(r => ({ ...r, kid: "Giorgia", kidKey: "giorgia" })),
-            ...n.rewards.map(r => ({ ...r, kid: "Nicolò", kidKey: "nicolo" }))
-          ];
-
-          if (allRew.length === 0) {
-            rewBox.innerHTML = `<div class="hint">Nessun premio o attività inserita.</div>`;
-          } else {
-            allRew.forEach(item => {
-              const row = document.createElement("div");
-              row.className = "item-row";
-              const ptsLbl = item.cost > 0 ? ` (${item.cost} pt)` : "";
-              row.innerHTML = `
-                <div class="item-left">
-                  <span class="tag">${esc(item.kid)}</span>
-                  <span class="item-txt">${esc(item.text)}${ptsLbl}</span>
-                </div>
-                <div style="display:flex; gap:4px; align-items:center;">
-                  ${item.cost > 0 ? `<button class="btn btn-xs" type="button">Riscatta</button>` : ""}
-                  <button class="x-btn" type="button" title="Elimina">&times;</button>
-                </div>
-              `;
-              const redeemBtn = row.querySelector(".btn-xs");
-              if (redeemBtn) {
-                redeemBtn.addEventListener("click", () => {
-                  const kObj = state.kids[item.kidKey];
-                  if (kObj.points < item.cost) {
-                    toast(`${kObj.name} ha ${kObj.points} pt (servono ${item.cost} pt).`);
-                    return;
-                  }
-                  kObj.points -= item.cost;
-                  kObj.redeemedCount = (kObj.redeemedCount || 0) + 1;
-                  kObj.stars = (kObj.stars || 0) + 1;
-                  const nowObj = new Date();
-                  state.rewardsHistory.unshift({
-                    id: uid(),
-                    kidKey: item.kidKey,
-                    kidName: kObj.name,
-                    text: item.text,
-                    cost: item.cost,
-                    dateStr: nowObj.toLocaleDateString("it-IT"),
-                    monthKey: currentMonthKey()
-                  });
-                  save();
-                  renderRightPanel();
-                  toast(`Premio "${item.text}" riscattato per ${kObj.name}! (+1 ★)`);
-                });
-              }
-              row.querySelector(".x-btn").addEventListener("click", () => {
-                state.kids[item.kidKey].rewards = state.kids[item.kidKey].rewards.filter(x => x.id !== item.id);
-                save();
-                renderRightPanel();
-              });
-              rewBox.appendChild(row);
-            });
-          }
-
-          const histBox = document.getElementById("rewHistoryBox");
-          const rankSorted = [g, n].sort((a, b) => (b.stars - a.stars) || (b.redeemedCount - a.redeemedCount));
-          const rankLine = `<div class="item-row"><div class="item-left"><span class="tag">Classifica</span><span class="item-txt">1° ${esc(rankSorted[0].name)} (${rankSorted[0].stars || 0}★, ${rankSorted[0].redeemedCount || 0} premi) • 2° ${esc(rankSorted[1].name)} (${rankSorted[1].stars || 0}★, ${rankSorted[1].redeemedCount || 0} premi)</span></div></div>`;
-          if (!state.rewardsHistory || state.rewardsHistory.length === 0) {
-            histBox.innerHTML = rankLine + `<div class="hint">Nessun premio riscattato finora.</div>`;
-          } else {
-            histBox.innerHTML = rankLine + state.rewardsHistory.map(h => `
-              <div class="item-row">
-                <div class="item-left">
-                  <span class="tag">${esc(h.kidName)}</span>
-                  <span class="item-txt">${esc(h.text)} (${h.cost} pt) • ${esc(h.dateStr)}</span>
-                </div>
-              </div>
-            `).join("");
-          }
           return;
         }
 
-        const defType = state.tab === "spesa" ? "spesa" : "scadenza";
-        const totalAll = state.tasks.reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
-        const totalPaid = state.tasks.filter(t => t.done).reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
-        const totalDue = Math.max(0, totalAll - totalPaid);
-
-        panel.innerHTML = `
-          <div class="totals-strip">
-            <div class="tot-box"><span class="tot-lbl">Totale</span><span class="tot-val">€ ${totalAll.toFixed(2)}</span></div>
-            <div class="tot-box"><span class="tot-lbl">Pagato</span><span class="tot-val" style="color:#86efac;">€ ${totalPaid.toFixed(2)}</span></div>
-            <div class="tot-box"><span class="tot-lbl">Da spendere</span><span class="tot-val" style="color:#fde047;">€ ${totalDue.toFixed(2)}</span></div>
-          </div>
-
-          <div class="add-row">
-            <select class="select" id="taskTypeSel">
-              <option value="spesa" ${defType === "spesa" ? "selected" : ""}>Spesa</option>
-              <option value="scadenza" ${defType === "scadenza" ? "selected" : ""}>Scadenza</option>
-              <option value="tassa">Tassa</option>
-              <option value="impegno">Impegno</option>
-            </select>
-            <input class="input" id="taskInp" type="text" placeholder="Voce (es. TARI, Luce, Impegno...)" />
-            <input class="input" id="taskAmtInp" type="number" step="0.01" min="0" placeholder="€" style="max-width:78px; flex:0 0 78px;" />
-            <input class="input" id="taskDateInp" type="date" style="max-width:130px; flex:0 0 130px;" />
-            <button class="btn btn-sm btn-primary" id="taskAddBtn" type="button">+</button>
-            <button class="btn btn-xs" id="openAccSheetBtn" type="button">Scheda</button>
-          </div>
-          <div class="list-box" id="taskBox"></div>
-        `;
-
-        document.getElementById("openAccSheetBtn").addEventListener("click", () => openPageSheet("contabilita"));
-
-        const addTask = () => {
-          const type = document.getElementById("taskTypeSel").value;
-          const inp = document.getElementById("taskInp");
-          const amtInp = document.getElementById("taskAmtInp");
-          const dtInp = document.getElementById("taskDateInp");
-          const text = inp.value.trim();
-          if (!text) return;
-          const amount = parseFloat(amtInp.value);
-          state.tasks.unshift({
-            id: uid(),
-            type,
-            text,
-            amount: Number.isFinite(amount) && amount >= 0 ? amount : 0,
-            dueDate: dtInp.value || "",
-            done: false
-          });
-          inp.value = "";
-          amtInp.value = "";
-          dtInp.value = "";
-          save();
-          renderRightPanel();
-        };
-
-        document.getElementById("taskAddBtn").addEventListener("click", addTask);
-        document.getElementById("taskInp").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); addTask(); } });
-
-        const list = state.tasks.filter(t => {
-          if (state.tab === "spesa") return t.type === "spesa";
-          if (state.tab === "impegni") return t.type === "impegno" || t.type === "scadenza" || t.type === "tassa";
+        const filterMode = state.tab === "spesa" ? "spesa" : state.tab === "impegni" ? "impegni" : "tutti";
+        const filtered = state.tasks.filter(t => {
+          if (filterMode === "spesa") return t.type === "spesa";
+          if (filterMode === "impegni") return t.type !== "spesa";
           return true;
         });
 
-        const box = document.getElementById("taskBox");
-        if (list.length === 0) {
-          box.innerHTML = `<div class="hint">Nessun elemento in questa sezione.</div>`;
-        } else {
-          list.forEach(t => {
-            const row = document.createElement("div");
-            row.className = "item-row";
-            const amtVal = Number(t.amount) || 0;
-            const amtLbl = amtVal > 0 ? ` • <strong>€ ${amtVal.toFixed(2)}</strong>` : "";
-            const dtLbl = t.dueDate ? ` <span class="hint">(${esc(t.dueDate)})</span>` : "";
-            row.innerHTML = `
-              <div class="item-left">
-                <input type="checkbox" ${t.done ? "checked" : ""} title="Segna come pagato/smarcato" />
-                <span class="tag">${esc(t.type)}</span>
-                <span class="item-txt ${t.done ? "done" : ""}">${esc(t.text)}${amtLbl}${dtLbl}</span>
+        const totalAll = filtered.reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
+        const totalPaid = filtered.filter(t => t.done).reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
+        const totalDue = Math.max(0, totalAll - totalPaid);
+        const maxAmt = Math.max(1, totalAll, totalPaid, totalDue);
+        const doneItems = filtered.filter(t => t.done).length;
+
+        const sheetTarget = filterMode === "spesa" ? "spesa" : filterMode === "impegni" ? "impegni" : "contabilita";
+        const headingLabel = filterMode === "spesa"
+          ? "🛒 Riepilogo Lista Spesa"
+          : filterMode === "impegni"
+            ? "💶 Riepilogo Impegni & Scadenze"
+            : "📋 Riepilogo Casa & Contabilità";
+
+        panel.innerHTML = `
+          <div class="side-summary-card">
+            <div class="side-summary-top">
+              <span class="side-summary-title">${headingLabel} (${doneItems}/${filtered.length})</span>
+              <button class="btn btn-xs btn-primary" id="sideOpenTasksSheetBtn" type="button">⛶ Apri Scheda</button>
+            </div>
+
+            <div class="totals-strip" style="margin-bottom:2px;">
+              <div class="tot-box"><span class="tot-lbl">Totale</span><span class="tot-val">€ ${totalAll.toFixed(2)}</span></div>
+              <div class="tot-box"><span class="tot-lbl">Pagato</span><span class="tot-val" style="color:#86efac;">€ ${totalPaid.toFixed(2)}</span></div>
+              <div class="tot-box"><span class="tot-lbl">Da spendere</span><span class="tot-val" style="color:#fde047;">€ ${totalDue.toFixed(2)}</span></div>
+            </div>
+
+            <div class="hist-bars" style="margin:2px 0;">
+              <div class="hist-row">
+                <strong>✅ Fatto/Pagato</strong>
+                <div class="hist-track"><div class="hist-fill" style="width:${Math.min(100, Math.round((totalPaid / maxAmt) * 100))}%;"></div></div>
+                <strong style="text-align:right;">€ ${totalPaid.toFixed(0)}</strong>
               </div>
-              <button class="x-btn" type="button">&times;</button>
-            `;
-            row.querySelector("input[type='checkbox']").addEventListener("change", e => {
-              t.done = e.target.checked;
-              save();
-              renderRightPanel();
-            });
-            row.querySelector(".x-btn").addEventListener("click", () => {
-              state.tasks = state.tasks.filter(x => x.id !== t.id);
-              save();
-              renderRightPanel();
-            });
-            box.appendChild(row);
-          });
-        }
+              <div class="hist-row">
+                <strong>⏳ Da spendere</strong>
+                <div class="hist-track"><div class="hist-fill" style="width:${Math.min(100, Math.round((totalDue / maxAmt) * 100))}%;"></div></div>
+                <strong style="text-align:right;">€ ${totalDue.toFixed(0)}</strong>
+              </div>
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <span class="hint">Gestione completa a schermo intero</span>
+              <button class="btn btn-xs btn-danger" id="sideResetTasksBtn" type="button">↺ Azzera Voci</button>
+            </div>
+          </div>
+        `;
+
+        document.getElementById("sideOpenTasksSheetBtn").onclick = () => openPageSheet(sheetTarget);
+        document.getElementById("sideResetTasksBtn").onclick = () => {
+          if (filterMode === "spesa") state.tasks = state.tasks.filter(x => x.type !== "spesa");
+          else if (filterMode === "impegni") state.tasks = state.tasks.filter(x => x.type === "spesa");
+          else state.tasks = [];
+          save();
+          renderRightPanel();
+          toast("Voci azzerate.");
+        };
       }
 
       function paintMeals(kind, boxId) {
