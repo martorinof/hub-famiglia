@@ -1227,7 +1227,7 @@
       align-items: center;
       justify-content: center;
       padding: 14px;
-      z-index: 1000;
+      z-index: 2500;
     }
 
     .modal.open { display: flex; }
@@ -2702,8 +2702,16 @@
               }).join("")
             }</div>`;
 
+            const activeMealSlotByDay = {};
             bodyEl.querySelectorAll(".sheet-meal-ta").forEach(ta => {
+              const markSlot = () => {
+                const dk = ta.closest("[data-sday]")?.dataset.sday;
+                if (dk && ta.dataset.slot) activeMealSlotByDay[dk] = ta.dataset.slot;
+              };
+              ta.addEventListener("focus", markSlot);
+              ta.addEventListener("click", markSlot);
               ta.addEventListener("input", () => {
+                markSlot();
                 const dk = ta.closest("[data-sday]").dataset.sday;
                 const sk = ta.dataset.slot;
                 state.weeklyMeals[dk][sk] = ta.value;
@@ -2715,11 +2723,14 @@
               btn.addEventListener("click", () => {
                 const card = btn.closest("[data-sday]");
                 const dk = card.dataset.sday;
-                const cur = state.weeklyMeals[dk].cena || "";
-                state.weeklyMeals[dk].cena = cur ? `${cur}, ${btn.dataset.mp}` : btn.dataset.mp;
+                const targetSlot = activeMealSlotByDay[dk] || "colazione";
+                if (!state.weeklyMeals[dk]) state.weeklyMeals[dk] = { colazione: "", pranzo: "", cena: "" };
+                const cur = state.weeklyMeals[dk][targetSlot] || "";
+                state.weeklyMeals[dk][targetSlot] = cur ? `${cur}, ${btn.dataset.mp}` : btn.dataset.mp;
                 save();
                 openPageSheet("pasti");
                 renderRightPanel();
+                toast(`Aggiunto "${btn.dataset.mp}" a ${targetSlot}.`);
               });
             });
             bodyEl.querySelectorAll(".sheet-clear-day").forEach(btn => {
@@ -2983,7 +2994,7 @@
               <div class="card">
                 <div class="card-head">
                   <span class="card-title">📊 Istogramma Punti Famiglia</span>
-                  <button class="btn btn-xs btn-danger" id="sheetResetCleanPtsBtn" type="button">↺ Azzera Punti Extra</button>
+                  <button class="btn btn-xs btn-danger" id="sheetResetCleanPtsBtn" type="button">↺ Azzera Punti Pulizie</button>
                 </div>
                 <div class="hist-bars">
                   ${Object.entries(totals).map(([name, val]) => {
@@ -3034,8 +3045,55 @@
               </div>
             `;
 
+            function openCleaningTaskModal(dk, dLabel, presetText = "") {
+              openTouchAddModal({
+                title: `🧹 Nuova Pulizia — ${dLabel}`,
+                html: `
+                  <div class="field full">
+                    <span class="lbl">Chi fa l'attività</span>
+                    <select class="select" id="tmCleanMember">
+                      <option value="Francesco">Francesco</option>
+                      <option value="Alessandra">Alessandra</option>
+                      <option value="Giorgia">Giorgia</option>
+                      <option value="Nicolò">Nicolò</option>
+                    </select>
+                  </div>
+                  <div class="field full">
+                    <span class="lbl">Attività</span>
+                    <input class="input" id="tmCleanText" type="text" placeholder="Es. Riordinare camera, Lavastoviglie..." value="${esc(presetText)}" />
+                  </div>
+                  <div class="field full">
+                    <div class="slider-box">
+                      <div class="slider-row"><span>Punti Assegnati</span><strong id="tmCleanPtsVal">2 pt</strong></div>
+                      <input class="touch-slider" id="tmCleanPtsSlider" type="range" min="1" max="15" value="2" />
+                    </div>
+                  </div>
+                `,
+                onMount: (b) => {
+                  const sl = b.querySelector("#tmCleanPtsSlider");
+                  const lbl = b.querySelector("#tmCleanPtsVal");
+                  sl.addEventListener("input", () => { lbl.textContent = `${sl.value} pt`; });
+                  const memSel = b.querySelector("#tmCleanMember");
+                  if (memSel) memSel.focus();
+                },
+                onConfirm: (b) => {
+                  const member = b.querySelector("#tmCleanMember").value;
+                  const text = b.querySelector("#tmCleanText").value.trim();
+                  const points = parseInt(b.querySelector("#tmCleanPtsSlider").value, 10) || 1;
+                  if (!text) { toast("Inserisci o scegli un'attività."); return false; }
+                  if (!Array.isArray(state.weeklyCleaning[dk])) state.weeklyCleaning[dk] = [];
+                  state.weeklyCleaning[dk].unshift({ id: uid(), member, text, points, done: false });
+                  save();
+                  openPageSheet("pulizie");
+                  renderRightPanel();
+                }
+              });
+            }
+
             document.getElementById("sheetResetCleanPtsBtn").addEventListener("click", () => {
               state.adultsPoints = { francesco: 0, alessandra: 0 };
+              if (state.kids?.giorgia) state.kids.giorgia.points = 0;
+              if (state.kids?.nicolo) state.kids.nicolo.points = 0;
               WEEK_MEAL_DAYS.forEach(d => {
                 (state.weeklyCleaning[d.key] || []).forEach(it => { it.done = false; });
               });
@@ -3049,55 +3107,12 @@
               const dk = card.dataset.cday;
               const dLabel = WEEK_MEAL_DAYS.find(x => x.key === dk)?.label || dk;
               card.querySelector(".sheet-open-clean-modal").addEventListener("click", () => {
-                openTouchAddModal({
-                  title: `🧹 Nuova Pulizia — ${dLabel}`,
-                  html: `
-                    <div class="field full">
-                      <span class="lbl">Chi fa l'attività</span>
-                      <select class="select" id="tmCleanMember">
-                        <option value="Francesco">Francesco</option>
-                        <option value="Alessandra">Alessandra</option>
-                        <option value="Giorgia">Giorgia</option>
-                        <option value="Nicolò">Nicolò</option>
-                      </select>
-                    </div>
-                    <div class="field full">
-                      <span class="lbl">Attività</span>
-                      <input class="input" id="tmCleanText" type="text" placeholder="Es. Riordinare camera, Lavastoviglie..." />
-                    </div>
-                    <div class="field full">
-                      <div class="slider-box">
-                        <div class="slider-row"><span>Punti Assegnati</span><strong id="tmCleanPtsVal">2 pt</strong></div>
-                        <input class="touch-slider" id="tmCleanPtsSlider" type="range" min="1" max="15" value="2" />
-                      </div>
-                    </div>
-                  `,
-                  onMount: (b) => {
-                    const sl = b.querySelector("#tmCleanPtsSlider");
-                    const lbl = b.querySelector("#tmCleanPtsVal");
-                    sl.addEventListener("input", () => { lbl.textContent = `${sl.value} pt`; });
-                  },
-                  onConfirm: (b) => {
-                    const member = b.querySelector("#tmCleanMember").value;
-                    const text = b.querySelector("#tmCleanText").value.trim();
-                    const points = parseInt(b.querySelector("#tmCleanPtsSlider").value, 10) || 1;
-                    if (!text) { toast("Inserisci o scegli un'attività."); return false; }
-                    if (!Array.isArray(state.weeklyCleaning[dk])) state.weeklyCleaning[dk] = [];
-                    state.weeklyCleaning[dk].unshift({ id: uid(), member, text, points, done: false });
-                    save();
-                    openPageSheet("pulizie");
-                    renderRightPanel();
-                  }
-                });
+                openCleaningTaskModal(dk, dLabel, "");
               });
 
               card.querySelectorAll(".sheet-qclean").forEach(qb => {
                 qb.addEventListener("click", () => {
-                  if (!Array.isArray(state.weeklyCleaning[dk])) state.weeklyCleaning[dk] = [];
-                  state.weeklyCleaning[dk].unshift({ id: uid(), member: "Giorgia", text: qb.dataset.cp, points: 2, done: false });
-                  save();
-                  openPageSheet("pulizie");
-                  renderRightPanel();
+                  openCleaningTaskModal(dk, dLabel, qb.dataset.cp || "");
                 });
               });
 
@@ -3375,6 +3390,8 @@
           document.getElementById("sideOpenCleanBtn").onclick = () => openPageSheet("pulizie");
           document.getElementById("sideResetCleanBtn").onclick = () => {
             state.adultsPoints = { francesco: 0, alessandra: 0 };
+            if (state.kids?.giorgia) state.kids.giorgia.points = 0;
+            if (state.kids?.nicolo) state.kids.nicolo.points = 0;
             WEEK_MEAL_DAYS.forEach(d => { (state.weeklyCleaning[d.key] || []).forEach(it => { it.done = false; }); });
             save();
             renderRightPanel();
