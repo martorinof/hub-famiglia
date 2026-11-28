@@ -913,6 +913,7 @@
       transform: translateY(0);
     }
   </style>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
   <div class="container">
@@ -931,6 +932,7 @@
           <span class="dot" id="googleDot"></span>
           <span id="googleStatusText">Google: francescomartorino@gmail.com</span>
         </span>
+        <button class="btn btn-sm btn-primary" id="googleAuthBtn" type="button">Accedi con Google</button>
         <button class="btn btn-sm" id="prevWkBtn" type="button">&larr; Prec</button>
         <button class="btn btn-sm" id="todayWkBtn" type="button">Oggi</button>
         <button class="btn btn-sm" id="nextWkBtn" type="button">Succ &rarr;</button>
@@ -1083,17 +1085,9 @@
       </div>
 
       <div class="f-grid" style="margin-bottom:14px;">
-        <div class="field">
+        <div class="field full">
           <label class="lbl" for="setClientId">Google Client ID</label>
           <input class="input" id="setClientId" type="text" placeholder="Inserisci Google Client ID..." />
-        </div>
-        <div class="field">
-          <label class="lbl" for="setApiKey">Google API Key</label>
-          <input class="input" id="setApiKey" type="text" placeholder="Inserisci Google API Key..." />
-        </div>
-        <div class="field full">
-          <label class="lbl" for="setGeminiKey">Gemini API Key</label>
-          <input class="input" id="setGeminiKey" type="password" placeholder="Inserisci Gemini API Key..." />
         </div>
       </div>
 
@@ -1191,12 +1185,11 @@
 
   <script>
     (function () {
-      const STORAGE_KEY = "hub_famiglia_v2";
-      const LEGACY_KEYS = ["hub_famiglia_state_v1"];
+      const STORAGE_KEY = "hub_famiglia_v3";
+      const LEGACY_KEYS = ["hub_famiglia_v2", "hub_famiglia_state_v1"];
 
-      // Solo il tuo account principale (francescomartorino@gmail.com) fa login Google.
-      // Il calendario condiviso di Alessandra è gestito in scrittura dal tuo account.
       const MAIN_ACCOUNT = "francescomartorino@gmail.com";
+      const CALENDAR_SCOPE = "https://www.googleapis.com/auth/calendar";
 
       const DEFAULT_CALS = [
         { id: "Lavoro_Scuola", label: "Lavoro_Scuola", who: "Francesco", color: "#f59e0b", writable: true },
@@ -1213,14 +1206,11 @@
         return {
           account: MAIN_ACCOUNT,
           clientId: "",
-          apiKey: "",
-          geminiKey: "",
-          googleLinked: false,
           lastSync: "",
           calView: "bubbles",
           tab: "tutti",
           weekOffset: 0,
-          calendars: DEFAULT_CALS.map(c => ({ ...c, visible: true })),
+          calendars: DEFAULT_CALS.map(c => ({ ...c, visible: true, googleId: null })),
           events: [],
           tasks: [],
           meals: { pranzo: [], cena: [] },
@@ -1267,17 +1257,12 @@
           const mapSavedCal = new Map(
             Array.isArray(p.calendars) ? p.calendars.map(x => [x.id, x]) : []
           );
-
-          const clientId = p.clientId || p.googleClientId || "";
-          const apiKey = p.apiKey || p.googleApiKey || "";
+          const clientId = (p.clientId || p.googleClientId || "").trim();
 
           return {
             ...def,
             account: MAIN_ACCOUNT,
             clientId,
-            apiKey,
-            geminiKey: p.geminiKey || p.geminiApiKey || "",
-            googleLinked: Boolean(p.googleLinked || p.googleConnected || clientId || apiKey),
             lastSync: p.lastSync || "",
             calView: p.calView === "hours" ? "hours" : "bubbles",
             tab: ["tutti", "spesa", "impegni", "pasti", "premi"].includes(p.tab || p.activeTab)
@@ -1289,7 +1274,8 @@
               return {
                 ...c,
                 color: saved && typeof saved.color === "string" ? saved.color : c.color,
-                visible: saved && typeof saved.visible === "boolean" ? saved.visible : true
+                visible: saved && typeof saved.visible === "boolean" ? saved.visible : true,
+                googleId: saved && typeof saved.googleId === "string" ? saved.googleId : null
               };
             }),
             events: Array.isArray(p.events) ? p.events : [],
@@ -1313,6 +1299,10 @@
       }
 
       let state = loadState();
+      let accessToken = null;
+      let tokenExpiresAt = 0;
+      let tokenClient = null;
+      let pendingTokenCallback = null;
       let autoTimer = null;
 
       function save() {
@@ -1328,7 +1318,7 @@
         el.textContent = msg;
         el.classList.add("show");
         clearTimeout(toast._t);
-        toast._t = setTimeout(() => el.classList.remove("show"), 2500);
+        toast._t = setTimeout(() => el.classList.remove("show"), 3200);
       }
 
       function uid() {
@@ -1349,6 +1339,306 @@
 
       function writableCals() {
         return state.calendars.filter(c => c.writable && c.id !== "Festività in Italia");
+      }
+
+      // GOOGLE OAUTH & CALENDAR API v3
+      function hasValidToken() {
+        return Boolean(accessToken && Date.now() < tokenExpiresAt - 15000);
+      }
+
+      function ensureTokenClient() {
+        const cid = (state.clientId || "").trim();
+        if (!cid) {
+          toast("Inserisci prima il Google Client ID in Impostazioni.");
+          openSettings();
+          return null;
+        }
+        if (!window.google || !window.google.accounts || !window.google.accounts.oauth2) {
+          toast("Servizio Google in caricamento... riprova tra 1 secondo.");
+          return null;
+        }
+        if (!tokenClient || tokenClient._cid !== cid) {
+          tokenClient = window.google.accounts.oauth2.initTokenClient({
+            client_id: cid,
+            scope: CALENDAR_SCOPE,
+            prompt: "",
+            callback: (resp) => {
+              if (resp && resp.error) {
+                const cb = pendingTokenCallback;
+                pendingTokenCallback = null;
+                toast(`Accesso Google annullato/errore: ${resp.error}`);
+                if (cb) cb(null);
+                return;
+              }
+              accessToken = resp.access_token;
+              tokenExpiresAt = Date.now() + ((Number(resp.expires_in) || 3600) * 1000);
+              updateAuthUi();
+              const cb = pendingTokenCallback;
+              pendingTokenCallback = null;
+              if (cb) cb(accessToken);
+            }
+          });
+          tokenClient._cid = cid;
+        }
+        return tokenClient;
+      }
+
+      function requestGoogleToken(interactive = true) {
+        return new Promise((resolve) => {
+          if (hasValidToken()) {
+            resolve(accessToken);
+            return;
+          }
+          const client = ensureTokenClient();
+          if (!client) {
+            resolve(null);
+            return;
+          }
+          pendingTokenCallback = resolve;
+          try {
+            client.requestAccessToken({
+              prompt: interactive ? "consent" : "none",
+              hint: MAIN_ACCOUNT
+            });
+          } catch (_) {
+            pendingTokenCallback = null;
+            resolve(null);
+          }
+        });
+      }
+
+      function signOutGoogle() {
+        if (accessToken && window.google && window.google.accounts && window.google.accounts.oauth2) {
+          try { window.google.accounts.oauth2.revoke(accessToken); } catch (_) {}
+        }
+        accessToken = null;
+        tokenExpiresAt = 0;
+        updateAuthUi();
+        toast("Disconnesso da Google.");
+      }
+
+      function updateAuthUi() {
+        const dot = document.getElementById("googleDot");
+        const st = document.getElementById("googleStatusText");
+        const btn = document.getElementById("googleAuthBtn");
+        const connected = hasValidToken();
+
+        if (connected) {
+          dot.classList.add("connected");
+          st.textContent = `Connesso • ${MAIN_ACCOUNT}`;
+          btn.textContent = "Esci";
+          btn.classList.remove("btn-primary");
+        } else {
+          dot.classList.remove("connected");
+          st.textContent = `Google: ${MAIN_ACCOUNT}`;
+          btn.textContent = "Accedi con Google";
+          btn.classList.add("btn-primary");
+        }
+      }
+
+      async function gcalFetch(path, options = {}) {
+        const tok = accessToken;
+        const res = await fetch(`https://www.googleapis.com/calendar/v3${path}`, {
+          ...options,
+          headers: {
+            Authorization: `Bearer ${tok}`,
+            "Content-Type": "application/json",
+            ...(options.headers || {})
+          }
+        });
+        if (!res.ok) {
+          const txt = await res.text();
+          throw new Error(`Google Calendar ${res.status}: ${txt}`);
+        }
+        if (res.status === 204) return null;
+        return res.json();
+      }
+
+      function matchLocalCalendar(googleCal) {
+        const summary = (googleCal.summary || "").trim().toLowerCase();
+        const gid = (googleCal.id || "").trim().toLowerCase();
+
+        for (const c of state.calendars) {
+          if (c.googleId && c.googleId.toLowerCase() === gid) return c;
+        }
+        if (gid === MAIN_ACCOUNT.toLowerCase() || summary === MAIN_ACCOUNT.toLowerCase()) {
+          return getCal("Famiglia");
+        }
+        if (gid === "alessandra.prestipino@gmail.com" || summary === "alessandra.prestipino@gmail.com") {
+          return getCal("alessandra.prestipino@gmail.com");
+        }
+        if (summary.includes("lavoro_scuola") || summary.includes("lavoro scuola") || summary.includes("scuola")) {
+          return getCal("Lavoro_Scuola");
+        }
+        if (summary.includes("lavoro_turniospedale") || summary.includes("turni") || summary.includes("ospedale")) {
+          return getCal("Lavoro_turniOspedale");
+        }
+        if (summary.includes("nicol")) {
+          return getCal("Nicolò Santi");
+        }
+        if (summary.includes("festiv")) {
+          return getCal("Festività in Italia");
+        }
+        if (summary.includes("famiglia")) {
+          return getCal("Famiglia");
+        }
+        return null;
+      }
+
+      function mapGoogleEvent(item, localCal) {
+        const startRaw = item.start?.dateTime || item.start?.date || "";
+        const endRaw = item.end?.dateTime || item.end?.date || "";
+
+        let dateStr = "";
+        let startHm = "00:00";
+        let endHm = "23:59";
+
+        if (startRaw.includes("T")) {
+          const sd = new Date(startRaw);
+          dateStr = isoDate(sd);
+          startHm = `${String(sd.getHours()).padStart(2, "0")}:${String(sd.getMinutes()).padStart(2, "0")}`;
+        } else if (startRaw) {
+          dateStr = startRaw.slice(0, 10);
+          startHm = "Tutto il giorno";
+        }
+
+        if (endRaw.includes("T")) {
+          const ed = new Date(endRaw);
+          endHm = `${String(ed.getHours()).padStart(2, "0")}:${String(ed.getMinutes()).padStart(2, "0")}`;
+        } else if (endRaw) {
+          endHm = "";
+        }
+
+        return {
+          id: `gcal_${localCal.id}_${item.id}`,
+          googleEventId: item.id,
+          googleCalendarId: localCal.googleId || localCal.id,
+          title: item.summary || "(Senza titolo)",
+          date: dateStr,
+          start: startHm,
+          end: endHm,
+          calendarId: localCal.id,
+          who: localCal.who,
+          notes: item.description || item.location || ""
+        };
+      }
+
+      async function syncCalendarsFromGoogle(interactive = false) {
+        if (!state.clientId) {
+          if (interactive) {
+            toast("Inserisci prima il Google Client ID in Impostazioni.");
+            openSettings();
+          }
+          return;
+        }
+        const tok = await requestGoogleToken(interactive);
+        if (!tok) return;
+
+        try {
+          const listRes = await gcalFetch("/users/me/calendarList");
+          const items = Array.isArray(listRes?.items) ? listRes.items : [];
+
+          state.calendars.forEach(c => { c.googleId = null; });
+          for (const gCal of items) {
+            const matched = matchLocalCalendar(gCal);
+            if (matched && !matched.googleId) {
+              matched.googleId = gCal.id;
+            }
+          }
+          if (!getCal("Famiglia").googleId) {
+            getCal("Famiglia").googleId = "primary";
+          }
+
+          // Fetch window covering current and adjacent weeks generously
+          const now = new Date();
+          const timeMin = new Date(now.getFullYear(), now.getMonth() - 1, 1).toISOString();
+          const timeMax = new Date(now.getFullYear(), now.getMonth() + 2, 1).toISOString();
+
+          const syncedEvents = [];
+          const seenKeys = new Set();
+
+          for (const localCal of state.calendars) {
+            if (!localCal.googleId) continue;
+            try {
+              const evRes = await gcalFetch(
+                `/calendars/${encodeURIComponent(localCal.googleId)}/events?singleEvents=true&orderBy=startTime&timeMin=${encodeURIComponent(timeMin)}&timeMax=${encodeURIComponent(timeMax)}&maxResults=250`
+              );
+              const evItems = Array.isArray(evRes?.items) ? evRes.items : [];
+              for (const ev of evItems) {
+                if (ev.status === "cancelled") continue;
+                const mapped = mapGoogleEvent(ev, localCal);
+                if (!mapped.date) continue;
+                const dedupKey = `${localCal.id}|${ev.id}|${mapped.date}|${mapped.start}`;
+                if (seenKeys.has(dedupKey)) continue;
+                seenKeys.add(dedupKey);
+                syncedEvents.push(mapped);
+              }
+            } catch (_) {}
+          }
+
+          state.events = syncedEvents;
+          const tNow = new Date();
+          state.lastSync = tNow.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+          save();
+          renderAll();
+          toast(`Sincronizzati ${syncedEvents.length} impegni da Google Calendar.`);
+        } catch (err) {
+          toast(`Errore sincronizzazione: ${err.message}`);
+        }
+      }
+
+      async function pushEventToGoogle(item, isEdit) {
+        if (!hasValidToken()) return;
+        const localCal = getCal(item.calendarId);
+        const targetCalId = localCal.googleId || (localCal.id === "alessandra.prestipino@gmail.com" ? "alessandra.prestipino@gmail.com" : "primary");
+
+        const [y, m, d] = item.date.split("-").map(Number);
+        const [sh, sm] = (item.start || "09:00").split(":").map(Number);
+        const [eh, em] = (item.end || "10:00").split(":").map(Number);
+
+        const startDt = new Date(y, (m || 1) - 1, d || 1, sh || 9, sm || 0, 0);
+        const endDt = new Date(y, (m || 1) - 1, d || 1, eh || 10, em || 0, 0);
+        if (endDt <= startDt) {
+          endDt.setHours(startDt.getHours() + 1);
+        }
+
+        const payload = {
+          summary: item.title,
+          description: item.notes || "",
+          start: { dateTime: startDt.toISOString() },
+          end: { dateTime: endDt.toISOString() }
+        };
+
+        try {
+          if (isEdit && item.googleEventId) {
+            const updated = await gcalFetch(
+              `/calendars/${encodeURIComponent(item.googleCalendarId || targetCalId)}/events/${encodeURIComponent(item.googleEventId)}`,
+              { method: "PATCH", body: JSON.stringify(payload) }
+            );
+            item.googleEventId = updated.id;
+            item.googleCalendarId = item.googleCalendarId || targetCalId;
+          } else {
+            const created = await gcalFetch(
+              `/calendars/${encodeURIComponent(targetCalId)}/events`,
+              { method: "POST", body: JSON.stringify(payload) }
+            );
+            item.googleEventId = created.id;
+            item.googleCalendarId = targetCalId;
+          }
+          save();
+        } catch (err) {
+          toast(`Salvato in locale; errore Google: ${err.message}`);
+        }
+      }
+
+      async function deleteEventFromGoogle(ev) {
+        if (!hasValidToken() || !ev || !ev.googleEventId) return;
+        const calId = ev.googleCalendarId || getCal(ev.calendarId)?.googleId || "primary";
+        try {
+          await gcalFetch(`/calendars/${encodeURIComponent(calId)}/events/${encodeURIComponent(ev.googleEventId)}`, {
+            method: "DELETE"
+          });
+        } catch (_) {}
       }
 
       // CLOCK
@@ -1455,6 +1745,11 @@
         }
       }
 
+      function formatSpan(ev) {
+        if (!ev.end) return ev.start;
+        return `${ev.start} – ${ev.end}`;
+      }
+
       function renderBubbleView(canvas, days, evs, today) {
         const wrap = document.createElement("div");
         wrap.className = "week-bubbles";
@@ -1483,7 +1778,7 @@
               b.className = `ev-bubble ${ro ? "readonly" : ""}`;
               b.style.borderLeftColor = cal.color;
               b.innerHTML = `
-                <div class="ev-time" style="color:${cal.color};">${esc(ev.start)} – ${esc(ev.end)}</div>
+                <div class="ev-time" style="color:${cal.color};">${esc(formatSpan(ev))}</div>
                 <div class="ev-title">${esc(ev.title)}</div>
                 <div class="ev-sub">${esc(cal.label)}</div>
               `;
@@ -1518,7 +1813,11 @@
         for (let hr = 7; hr <= 22; hr++) {
           htm += `<tr><td class="hr-lbl">${String(hr).padStart(2, "0")}:00</td>`;
           days.forEach(d => {
-            const cellEvs = evs.filter(e => e.date === d.iso && parseInt((e.start || "00").split(":")[0], 10) === hr);
+            const cellEvs = evs.filter(e => {
+              const st = e.start || "";
+              if (!st.includes(":")) return hr === 8;
+              return parseInt(st.split(":")[0], 10) === hr;
+            });
             htm += `<td class="hr-cell">`;
             cellEvs.forEach(e => {
               const cal = getCal(e.calendarId);
@@ -1917,8 +2216,8 @@
           document.getElementById("evIdInput").value = ev.id;
           document.getElementById("evTitleInput").value = ev.title;
           document.getElementById("evDateInput").value = ev.date;
-          document.getElementById("evStartInput").value = ev.start;
-          document.getElementById("evEndInput").value = ev.end;
+          document.getElementById("evStartInput").value = ev.start && ev.start.includes(":") ? ev.start : "09:00";
+          document.getElementById("evEndInput").value = ev.end && ev.end.includes(":") ? ev.end : "10:00";
           document.getElementById("evNotesInput").value = ev.notes || "";
           fillEvCalSelect(ev.calendarId);
           delBtn.style.display = "inline-flex";
@@ -1945,8 +2244,6 @@
 
       function openSettings() {
         document.getElementById("setClientId").value = state.clientId;
-        document.getElementById("setApiKey").value = state.apiKey;
-        document.getElementById("setGeminiKey").value = state.geminiKey;
         draftColors = {};
         state.calendars.forEach(c => { draftColors[c.id] = c.color; });
         paintCalColorList();
@@ -2019,45 +2316,19 @@
         return `Account ${state.account}: ${state.events.length} impegni salvati e ${open} attività aperte.`;
       }
 
-      async function sendLive(q) {
+      function sendLive(q) {
         addLiveLine("Tu", q);
-        if (state.geminiKey) {
-          try {
-            const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(state.geminiKey)}`, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ contents: [{ parts: [{ text: `Rispondi in italiano in modo breve: ${q}` }] }] })
-            });
-            if (r.ok) {
-              const j = await r.json();
-              const out = j?.candidates?.[0]?.content?.parts?.[0]?.text || fallbackLive(q);
-              addLiveLine("Gemini", out);
-              speakIt(out);
-              return;
-            }
-          } catch (_) {}
-        }
         const ans = fallbackLive(q);
-        addLiveLine("Gemini", ans);
+        addLiveLine("Hub", ans);
         speakIt(ans);
       }
 
       // RENDER ALL
       function renderAll() {
-        const dot = document.getElementById("googleDot");
-        const st = document.getElementById("googleStatusText");
-        if (state.googleLinked || state.clientId) {
-          dot.classList.add("connected");
-          st.textContent = `Google collegato • ${state.account}`;
-        } else {
-          dot.classList.remove("connected");
-          st.textContent = `Google: ${state.account}`;
-        }
-
+        updateAuthUi();
         if (state.lastSync) {
           document.getElementById("syncStamp").textContent = `Ultima sync: ${state.lastSync}`;
         }
-
         renderChips();
         renderCalendar();
         renderRightPanel();
@@ -2065,6 +2336,14 @@
       }
 
       // LISTENERS
+      document.getElementById("googleAuthBtn").addEventListener("click", async () => {
+        if (hasValidToken()) {
+          signOutGoogle();
+          return;
+        }
+        await syncCalendarsFromGoogle(true);
+      });
+
       document.getElementById("prevWkBtn").addEventListener("click", () => { state.weekOffset--; renderCalendar(); });
       document.getElementById("todayWkBtn").addEventListener("click", () => { state.weekOffset = 0; renderCalendar(); });
       document.getElementById("nextWkBtn").addEventListener("click", () => { state.weekOffset++; renderCalendar(); });
@@ -2079,7 +2358,7 @@
       document.getElementById("closeEventModalBtn").addEventListener("click", closeEvModal);
       document.getElementById("cancelEvBtn").addEventListener("click", closeEvModal);
 
-      document.getElementById("eventForm").addEventListener("submit", e => {
+      document.getElementById("eventForm").addEventListener("submit", async e => {
         e.preventDefault();
         const calId = document.getElementById("evCalSelect").value;
         const cal = getCal(calId);
@@ -2088,8 +2367,12 @@
           return;
         }
         const editId = document.getElementById("evIdInput").value;
+        const existing = editId ? state.events.find(x => x.id === editId) : null;
+
         const item = {
           id: editId || uid(),
+          googleEventId: existing?.googleEventId || null,
+          googleCalendarId: existing?.googleCalendarId || null,
           title: document.getElementById("evTitleInput").value.trim(),
           date: document.getElementById("evDateInput").value,
           start: document.getElementById("evStartInput").value,
@@ -2099,21 +2382,26 @@
           notes: document.getElementById("evNotesInput").value.trim()
         };
         if (!item.title || !item.date) return;
+
         if (editId) state.events = state.events.map(x => x.id === editId ? item : x);
         else state.events.push(item);
+
         save();
         closeEvModal();
         renderCalendar();
+        await pushEventToGoogle(item, Boolean(editId));
         toast(editId ? "Impegno aggiornato." : "Impegno salvato.");
       });
 
-      document.getElementById("delEvBtn").addEventListener("click", () => {
+      document.getElementById("delEvBtn").addEventListener("click", async () => {
         const id = document.getElementById("evIdInput").value;
         if (!id) return;
+        const target = state.events.find(x => x.id === id);
         state.events = state.events.filter(x => x.id !== id);
         save();
         closeEvModal();
         renderCalendar();
+        await deleteEventFromGoogle(target);
         toast("Impegno eliminato.");
       });
 
@@ -2126,28 +2414,23 @@
         paintCalColorList();
       });
 
-      document.getElementById("saveSettingsBtn").addEventListener("click", () => {
+      document.getElementById("saveSettingsBtn").addEventListener("click", async () => {
         state.account = MAIN_ACCOUNT;
         state.clientId = document.getElementById("setClientId").value.trim();
-        state.apiKey = document.getElementById("setApiKey").value.trim();
-        state.geminiKey = document.getElementById("setGeminiKey").value.trim();
         state.calendars.forEach(c => {
           if (draftColors[c.id]) c.color = draftColors[c.id];
         });
-        if (state.clientId || state.apiKey) state.googleLinked = true;
         save();
         closeSettings();
         renderAll();
         toast("Impostazioni salvate.");
+        if (state.clientId) {
+          await syncCalendarsFromGoogle(true);
+        }
       });
 
-      document.getElementById("syncNowBtn").addEventListener("click", () => {
-        const now = new Date();
-        state.lastSync = now.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-        if (state.clientId || state.apiKey) state.googleLinked = true;
-        save();
-        renderAll();
-        toast("Sincronizzazione completata.");
+      document.getElementById("syncNowBtn").addEventListener("click", async () => {
+        await syncCalendarsFromGoogle(true);
       });
 
       document.querySelectorAll(".tab").forEach(t => {
@@ -2232,6 +2515,13 @@
       tickClock();
       setInterval(tickClock, 1000);
       renderAll();
+
+      // Silent auto-sync attempt on page load if Client ID is already present
+      window.addEventListener("load", () => {
+        if (state.clientId) {
+          setTimeout(() => { syncCalendarsFromGoogle(false); }, 600);
+        }
+      });
     })();
   </script>
 </body>
