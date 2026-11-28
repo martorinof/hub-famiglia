@@ -1568,7 +1568,7 @@
                 if (ev.status === "cancelled") continue;
                 const mapped = mapGoogleEvent(ev, localCal);
                 if (!mapped.date) continue;
-                const dedupKey = `${localCal.id}|${ev.id}|${mapped.date}|${mapped.start}`;
+                const dedupKey = `${localCal.id}|${ev.id}|${mapped.date}|${mapped.start}|${mapped.end}|${mapped.title.trim().toLowerCase()}`;
                 if (seenKeys.has(dedupKey)) continue;
                 seenKeys.add(dedupKey);
                 syncedEvents.push(mapped);
@@ -1810,13 +1810,29 @@
         });
         htm += `</tr></thead><tbody>`;
 
-        for (let hr = 7; hr <= 22; hr++) {
+        // Dedicated row for all-day events on each specific day
+        htm += `<tr><td class="hr-lbl">Giorno</td>`;
+        days.forEach(d => {
+          const allDayEvs = evs.filter(e => e.date === d.iso && !(e.start || "").includes(":"));
+          htm += `<td class="hr-cell">`;
+          allDayEvs.forEach(e => {
+            const cal = getCal(e.calendarId);
+            const ro = !cal.writable || e.calendarId === "Festività in Italia";
+            htm += `<button type="button" class="hr-pill" data-id="${e.id}" data-ro="${ro ? "1" : "0"}" style="border-left-color:${cal.color};">${esc(e.title)}</button>`;
+          });
+          htm += `</td>`;
+        });
+        htm += `</tr>`;
+
+        for (let hr = 6; hr <= 23; hr++) {
           htm += `<tr><td class="hr-lbl">${String(hr).padStart(2, "0")}:00</td>`;
           days.forEach(d => {
             const cellEvs = evs.filter(e => {
+              if (e.date !== d.iso) return false;
               const st = e.start || "";
-              if (!st.includes(":")) return hr === 8;
-              return parseInt(st.split(":")[0], 10) === hr;
+              if (!st.includes(":")) return false;
+              const startHr = parseInt(st.split(":")[0], 10);
+              return startHr === hr;
             });
             htm += `<td class="hr-cell">`;
             cellEvs.forEach(e => {
