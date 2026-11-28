@@ -1,0 +1,2862 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Hub Famiglia — Dashboard Cucina, Calendario, Pasti & Premi</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <!-- Google Identity Services -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+
+  <style>
+    /* =========================================================================
+       THEME DESIGN TOKENS (LIGHT, RELAXING WARM PAPER/SAGE, DARK)
+       ========================================================================= */
+    :root, [data-theme="light"] {
+      --bg-app: #F8FAFC;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #F1F5F9;
+      --bg-input: #FFFFFF;
+      --text-main: #0F172A;
+      --text-muted: #64748B;
+      --border-color: #E2E8F0;
+      --accent-primary: #4F46E5;
+      --accent-soft: #EEF2FF;
+      --accent-text: #4338CA;
+      --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.05);
+    }
+
+    [data-theme="relax"] {
+      --bg-app: #F3EFE6;       /* Carta calda avorio/seppia */
+      --bg-card: #FAF7F0;      /* Crema morbido */
+      --bg-subtle: #E9E3D5;    /* Sabbia chiaro */
+      --bg-input: #FDFBF7;
+      --text-main: #2D2A24;    /* Antracite caldo */
+      --text-muted: #6B6456;   /* Tortora leggibile */
+      --border-color: #DCD4C4;
+      --accent-primary: #4A6B5D; /* Verde salvia riposante */
+      --accent-soft: #E1EAE5;
+      --accent-text: #2F4F42;
+      --shadow-card: 0 1px 3px rgba(45, 42, 36, 0.06);
+    }
+
+    [data-theme="dark"] {
+      --bg-app: #0F172A;       /* Ardesia profonda */
+      --bg-card: #1E293B;      /* Antracite scuro */
+      --bg-subtle: #273549;    /* Grigio ardesia medio */
+      --bg-input: #172033;
+      --text-main: #F1F5F9;    /* Bianco morbido */
+      --text-muted: #94A3B8;   /* Grigio chiaro */
+      --border-color: #334155;
+      --accent-primary: #6366F1;
+      --accent-soft: #262E4D;
+      --accent-text: #A5B4FC;
+      --shadow-card: 0 2px 6px rgba(0, 0, 0, 0.25);
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    h1, h2, h3, h4, .font-display {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    .themed-card {
+      background-color: var(--bg-card);
+      border-color: var(--border-color);
+      box-shadow: var(--shadow-card);
+    }
+
+    .themed-subtle {
+      background-color: var(--bg-subtle);
+      border-color: var(--border-color);
+    }
+
+    .themed-input {
+      background-color: var(--bg-input);
+      border-color: var(--border-color);
+      color: var(--text-main);
+    }
+
+    .themed-text-muted {
+      color: var(--text-muted);
+    }
+
+    .themed-border {
+      border-color: var(--border-color);
+    }
+
+    .themed-accent-btn {
+      background-color: var(--accent-primary);
+      color: #FFFFFF;
+    }
+
+    .themed-accent-soft {
+      background-color: var(--accent-soft);
+      color: var(--accent-text);
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 9999px; }
+
+    /* Voice Recording Animation */
+    @keyframes micPulse {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.6); }
+      70% { box-shadow: 0 0 0 12px rgba(239, 68, 68, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+    .mic-recording {
+      animation: micPulse 1.5s infinite;
+      background-color: #EF4444 !important;
+      color: white !important;
+    }
+
+    .modal-backdrop {
+      backdrop-filter: blur(4px);
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col select-none lg:h-screen lg:overflow-hidden">
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+  <!-- EXTERNAL APP RETURN BANNER (Shown when opening YouTube or Gemini Live) -->
+  <div id="external-return-banner" class="hidden bg-amber-500 text-slate-950 px-4 py-2.5 flex items-center justify-between gap-3 z-40 shadow-md shrink-0">
+    <div class="flex items-center gap-2 text-xs sm:text-sm font-bold">
+      <i data-lucide="external-link" class="w-4 h-4 shrink-0"></i>
+      <span id="external-banner-text">Hai aperto una scheda esterna — chiudila o tocca qui per tornare a Hub Famiglia</span>
+    </div>
+    <button onclick="dismissExternalBanner()" class="px-3 py-1 rounded-xl bg-slate-950 text-white text-xs font-bold shrink-0">
+      Sono tornato
+    </button>
+  </div>
+
+  <!-- TOP HEADER BAR -->
+  <header class="themed-card border-b px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0 z-20">
+    <!-- Left: Live Digital Clock & Date -->
+    <div class="flex items-center gap-3">
+      <div class="themed-accent-btn px-3.5 py-1.5 rounded-2xl shadow-2xs flex items-baseline gap-1">
+        <span id="live-clock" class="font-display text-xl sm:text-2xl font-extrabold tracking-tight">00:00</span>
+        <span id="live-seconds" class="text-xs font-medium opacity-75">00</span>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="font-display text-sm sm:text-base font-extrabold tracking-tight">Hub Famiglia</h1>
+          <span id="google-status-badge" class="hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full themed-subtle themed-text-muted">
+            Locale
+          </span>
+        </div>
+        <p id="live-date" class="text-xs themed-text-muted capitalize font-medium">
+          Sabato 28 Novembre 2026
+        </p>
+      </div>
+    </div>
+
+    <!-- Center: Main Section Navigation (Desktop / Surface) -->
+    <nav class="hidden lg:flex items-center themed-subtle p-1 rounded-2xl border themed-border gap-1">
+      <button onclick="setMainSection('calendar')" data-section="calendar" class="main-nav-btn px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 min-h-[40px]">
+        <i data-lucide="calendar" class="w-4 h-4"></i>
+        <span>Calendario</span>
+      </button>
+      <button onclick="setMainSection('meals')" data-section="meals" class="main-nav-btn px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 min-h-[40px]">
+        <i data-lucide="utensils" class="w-4 h-4"></i>
+        <span>Pasti</span>
+      </button>
+      <button onclick="setMainSection('rewards')" data-section="rewards" class="main-nav-btn px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 min-h-[40px]">
+        <i data-lucide="trophy" class="w-4 h-4"></i>
+        <span>Punti & Premi</span>
+      </button>
+      <button onclick="setMainSection('deadlines')" data-section="deadlines" class="main-nav-btn px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 min-h-[40px]">
+        <i data-lucide="shield-alert" class="w-4 h-4"></i>
+        <span>Scadenze</span>
+      </button>
+      <button onclick="setMainSection('expenses')" data-section="expenses" class="main-nav-btn px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 min-h-[40px]">
+        <i data-lucide="wallet" class="w-4 h-4"></i>
+        <span>Spese Mese</span>
+      </button>
+      <button onclick="setMainSection('news')" data-section="news" class="main-nav-btn px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 min-h-[40px]">
+        <i data-lucide="newspaper" class="w-4 h-4"></i>
+        <span>News ANSA</span>
+      </button>
+    </nav>
+
+    <!-- Right: External Shortcuts (YouTube, Gemini Live), Theme Switcher, Fullscreen, Settings -->
+    <div class="flex items-center gap-1.5">
+      <!-- YouTube Shortcut -->
+      <button onclick="openExternalApp('YouTube', 'https://www.youtube.com')" title="Apri YouTube in nuova scheda" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-2xl text-xs font-bold bg-rose-600 hover:bg-rose-700 active:scale-95 text-white transition-all min-h-[40px] shadow-2xs">
+        <i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i>
+        <span class="hidden sm:inline">YouTube</span>
+      </button>
+
+      <!-- Gemini Live Shortcut -->
+      <button onclick="openExternalApp('Gemini Live', 'https://gemini.google.com/app')" title="Apri Gemini Live" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-2xl text-xs font-bold bg-gradient-to-r from-blue-600 to-indigo-600 hover:opacity-95 active:scale-95 text-white transition-all min-h-[40px] shadow-2xs">
+        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+        <span class="hidden sm:inline">Gemini Live</span>
+      </button>
+
+      <!-- 3-Theme Quick Cycle Button -->
+      <button onclick="cycleTheme()" id="theme-toggle-btn" title="Cambia Tema: Chiaro / Riposante / Scuro" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-2xl text-xs font-bold border themed-border themed-card hover:opacity-90 transition-all min-h-[40px]">
+        <i data-lucide="sun" id="theme-icon" class="w-4 h-4 text-amber-500"></i>
+        <span id="theme-label" class="hidden md:inline">Chiaro</span>
+      </button>
+
+      <!-- Fullscreen Kiosk Button (Surface) -->
+      <button onclick="toggleFullScreen()" title="Schermo Intero Surface" class="hidden sm:flex items-center justify-center w-10 h-10 rounded-2xl border themed-border themed-card hover:opacity-85 transition-all">
+        <i data-lucide="maximize-2" class="w-4 h-4"></i>
+      </button>
+
+      <!-- Settings Button -->
+      <button onclick="openSettingsModal()" title="Impostazioni, Google Calendar & Backup" class="flex items-center justify-center w-10 h-10 rounded-2xl border themed-border themed-card hover:opacity-85 transition-all">
+        <i data-lucide="settings" class="w-4 h-4"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- ANSA LIVE NEWS TICKER STRIP -->
+  <div class="themed-subtle border-b themed-border px-3 sm:px-5 py-1.5 flex items-center justify-between gap-2 shrink-0">
+    <div class="flex items-center gap-2 min-w-0 flex-1">
+      <span class="bg-emerald-700 text-white text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md shrink-0">
+        ANSA
+      </span>
+      <button onclick="setMainSection('news')" id="ansa-ticker-headline" class="text-xs sm:text-sm font-semibold truncate text-left hover:underline flex-1">
+        Caricamento ultime notizie ANSA in corso...
+      </button>
+    </div>
+    <div class="flex items-center gap-1 shrink-0">
+      <button onclick="fetchAnsaNews(true)" title="Aggiorna notizie ANSA" class="p-1.5 rounded-lg hover:bg-black/5 text-xs themed-text-muted flex items-center gap-1">
+        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+      </button>
+      <button onclick="setMainSection('news')" class="text-[11px] font-bold themed-accent-soft px-2 py-1 rounded-lg">
+        Tutte
+      </button>
+    </div>
+  </div>
+
+  <!-- GEMINI AI VOICE & TEXT COMMAND BAR -->
+  <section class="themed-card border-b themed-border px-3 sm:px-5 py-2 shrink-0">
+    <div class="max-w-7xl mx-auto flex flex-col gap-1.5">
+      <div class="flex items-center gap-2">
+        <!-- Voice Mic Button -->
+        <button id="mic-btn" onclick="toggleVoiceRecognition()" title="Parla con l'assistente famiglia" class="w-11 h-11 rounded-2xl themed-accent-btn flex items-center justify-center shrink-0 shadow-2xs transition-all active:scale-95">
+          <i data-lucide="mic" class="w-5 h-5"></i>
+        </button>
+
+        <!-- Text Prompt Input -->
+        <form onsubmit="handleAiCommandSubmit(event)" class="flex-1 flex items-center themed-input rounded-2xl border px-3 min-h-[44px] focus-within:ring-2 focus-within:ring-indigo-500/30">
+          <i data-lucide="sparkles" class="w-4 h-4 text-indigo-500 mr-2 shrink-0"></i>
+          <input 
+            id="ai-input" 
+            type="text" 
+            placeholder="Scrivi o parla: 'Dai 2 punti a Nicolò', 'Pasta al pesto cena mercoledì', 'Dentista Giorgia martedì 17'..." 
+            class="w-full bg-transparent text-xs sm:text-sm focus:outline-none py-2"
+            autocomplete="off"
+          />
+          <button type="submit" id="ai-send-btn" class="ml-2 px-3.5 py-1.5 rounded-xl themed-accent-btn text-xs font-bold transition-all shrink-0 flex items-center gap-1">
+            <span>Invia</span>
+            <i data-lucide="arrow-up" class="w-3.5 h-3.5"></i>
+          </button>
+        </form>
+      </div>
+
+      <!-- Quick Command Chips -->
+      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+        <span class="text-[10px] font-bold uppercase tracking-wider themed-text-muted shrink-0">Comandi rapidi:</span>
+        <button type="button" onclick="runQuickPrompt('Dai 2 punti a Nicolò perché ha riordinato')" class="text-[11px] font-semibold themed-subtle border themed-border px-2.5 py-1 rounded-xl whitespace-nowrap hover:opacity-80">
+          ⭐ +2 punti Nicolò
+        </button>
+        <button type="button" onclick="runQuickPrompt('Metti pasta al pesto a cena mercoledì')" class="text-[11px] font-semibold themed-subtle border themed-border px-2.5 py-1 rounded-xl whitespace-nowrap hover:opacity-80">
+          🍝 Cena mercoledì: Pasta al pesto
+        </button>
+        <button type="button" onclick="runQuickPrompt('Aggiungi dentista per Giorgia martedì alle 17')" class="text-[11px] font-semibold themed-subtle border themed-border px-2.5 py-1 rounded-xl whitespace-nowrap hover:opacity-80">
+          📅 Dentista Giorgia martedì 17
+        </button>
+        <button type="button" onclick="runQuickPrompt('Aggiungi latte, uova e pane alla spesa')" class="text-[11px] font-semibold themed-subtle border themed-border px-2.5 py-1 rounded-xl whitespace-nowrap hover:opacity-80">
+          🛒 Spesa: latte, uova, pane
+        </button>
+      </div>
+
+      <!-- AI Live Feedback Box -->
+      <div id="ai-response-box" class="hidden themed-accent-soft border themed-border rounded-2xl p-2.5 text-xs sm:text-sm flex items-start justify-between gap-3">
+        <div class="flex items-start gap-2">
+          <i data-lucide="bot" class="w-4 h-4 shrink-0 mt-0.5"></i>
+          <div id="ai-response-text" class="font-medium leading-relaxed"></div>
+        </div>
+        <button onclick="document.getElementById('ai-response-box').classList.add('hidden')" class="opacity-60 hover:opacity-100 p-0.5">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN WORKSPACE (LEFT 66% DYNAMIC SECTION + RIGHT 34% ALWAYS-ON TASKS & SHOPPING ON DESKTOP) -->
+  <main class="flex-1 flex flex-col lg:flex-row overflow-hidden pb-16 lg:pb-0">
+    
+    <!-- LEFT / PRIMARY AREA (66% on Desktop/Surface) -->
+    <div id="primary-workspace" class="w-full lg:w-[66%] flex flex-col overflow-hidden flex-1 lg:border-r themed-border">
+      
+      <!-- ===================================================================
+           VIEW 1: CALENDARIO FAMIGLIA
+           =================================================================== -->
+      <section id="section-calendar" class="section-pane flex-1 flex flex-col overflow-hidden">
+        <!-- Family Filter Pills & Date Navigation -->
+        <div class="themed-card border-b themed-border px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <div id="family-filter-bar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full"></div>
+
+          <div class="flex items-center gap-1.5 ml-auto">
+            <!-- View Mode Switcher -->
+            <div class="flex items-center themed-subtle p-0.5 rounded-xl border themed-border mr-1">
+              <button onclick="setCalendarView('week')" data-view="week" class="cal-view-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all">Settimana</button>
+              <button onclick="setCalendarView('month')" data-view="month" class="cal-view-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all">Mese</button>
+              <button onclick="setCalendarView('agenda')" data-view="agenda" class="cal-view-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all">Agenda</button>
+            </div>
+
+            <button onclick="navigateDate(-1)" class="w-9 h-9 flex items-center justify-center rounded-xl border themed-border themed-card hover:opacity-80">
+              <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            </button>
+            <button onclick="navigateToday()" class="px-3 h-9 rounded-xl border themed-border themed-card text-xs font-bold hover:opacity-80">
+              Oggi
+            </button>
+            <span id="current-period-label" class="px-1.5 text-xs sm:text-sm font-extrabold min-w-[115px] text-center capitalize">
+              Novembre 2026
+            </span>
+            <button onclick="navigateDate(1)" class="w-9 h-9 flex items-center justify-center rounded-xl border themed-border themed-card hover:opacity-80">
+              <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+            <button onclick="openEventModal()" class="ml-1 flex items-center gap-1 px-3 h-9 rounded-xl themed-accent-btn text-xs font-bold shadow-2xs">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span class="hidden sm:inline">Evento</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Calendar Grid Container -->
+        <div id="calendar-container" class="flex-1 overflow-y-auto p-2.5 sm:p-4"></div>
+      </section>
+
+      <!-- ===================================================================
+           VIEW 2: PASTI SETTIMANALI (MENU DELLA SETTIMANA)
+           =================================================================== -->
+      <section id="section-meals" class="section-pane hidden flex-1 flex-col overflow-hidden">
+        <div class="themed-card border-b themed-border px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <div>
+            <h2 class="font-display text-base sm:text-lg font-extrabold flex items-center gap-2">
+              <i data-lucide="utensils" class="w-5 h-5 text-amber-500"></i>
+              <span>Menu Settimanale Famiglia</span>
+            </h2>
+            <p class="text-xs themed-text-muted">Tocca un pasto per modificarlo o invia gli ingredienti nella Lista della Spesa</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <label class="flex items-center gap-1.5 text-xs font-bold themed-subtle px-3 py-2 rounded-xl border themed-border cursor-pointer">
+              <input type="checkbox" id="toggle-extra-meals" onchange="toggleExtraMeals(this.checked)" class="rounded accent-indigo-600" />
+              <span>Colazione & Merenda</span>
+            </label>
+            <button onclick="generateWeeklyMenuWithAI()" id="ai-menu-btn" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl themed-accent-btn text-xs font-bold shadow-2xs">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+              <span>Genera menu con AI</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="meals-container" class="flex-1 overflow-y-auto p-3 sm:p-5"></div>
+      </section>
+
+      <!-- ===================================================================
+           VIEW 3: PUNTI & PREMI FIGLI (COMPORTAMENTI & OBIETTIVI)
+           =================================================================== -->
+      <section id="section-rewards" class="section-pane hidden flex-1 flex-col overflow-hidden">
+        <div class="themed-card border-b themed-border px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <div>
+            <h2 class="font-display text-base sm:text-lg font-extrabold flex items-center gap-2">
+              <i data-lucide="trophy" class="w-5 h-5 text-amber-500"></i>
+              <span>Bacheca Punti & Premi</span>
+            </h2>
+            <p class="text-xs themed-text-muted">Premia i buoni comportamenti e raggiungi gli obiettivi insieme!</p>
+          </div>
+          <button onclick="openAddKidModal()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl themed-accent-btn text-xs font-bold shadow-2xs">
+            <i data-lucide="user-plus" class="w-4 h-4"></i>
+            <span>Aggiungi Figlio/a</span>
+          </button>
+        </div>
+
+        <div id="rewards-container" class="flex-1 overflow-y-auto p-3 sm:p-5 space-y-5"></div>
+      </section>
+
+      <!-- ===================================================================
+           VIEW 3B: SCADENZARIO TASSE & MANUTENZIONI PERIODICHE
+           =================================================================== -->
+      <section id="section-deadlines" class="section-pane hidden flex-1 flex-col overflow-hidden">
+        <div class="themed-card border-b themed-border px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <div>
+            <h2 class="font-display text-base sm:text-lg font-extrabold flex items-center gap-2">
+              <i data-lucide="shield-alert" class="w-5 h-5 text-indigo-500"></i>
+              <span>Scadenzario Tasse & Manutenzioni</span>
+            </h2>
+            <p class="text-xs themed-text-muted">Auto, casa, utenze e fisco: alla spunta le scadenze periodiche calcolano la prossima data</p>
+          </div>
+          <button onclick="openDeadlineModal()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl themed-accent-btn text-xs font-bold shadow-2xs min-h-[42px]">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Nuova Scadenza</span>
+          </button>
+        </div>
+
+        <!-- Urgency Summary & Category Filter Bar -->
+        <div class="themed-subtle border-b themed-border px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <div id="deadline-category-bar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
+          <div id="deadline-urgency-pills" class="flex items-center gap-1.5 text-[11px] font-bold"></div>
+        </div>
+
+        <div id="deadlines-container" class="flex-1 overflow-y-auto p-3 sm:p-5 space-y-3"></div>
+      </section>
+
+      <!-- ===================================================================
+           VIEW 3C: SPESE MENSILI & TOTALE AUTOCALCOLATO
+           =================================================================== -->
+      <section id="section-expenses" class="section-pane hidden flex-1 flex-col overflow-hidden">
+        <div class="themed-card border-b themed-border px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <div>
+            <h2 class="font-display text-base sm:text-lg font-extrabold flex items-center gap-2">
+              <i data-lucide="wallet" class="w-5 h-5 text-emerald-600"></i>
+              <span>Spese Mensili Famiglia</span>
+            </h2>
+            <p class="text-xs themed-text-muted">Registra le spese e monitora totale mensile, categorie e budget</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="month" id="expense-month-picker" onchange="onExpenseMonthChange(this.value)" class="h-10 px-3 rounded-xl border themed-input text-xs font-bold focus:outline-none" />
+            <button onclick="openBudgetEdit()" class="px-3 h-10 rounded-xl border themed-border themed-card text-xs font-bold flex items-center gap-1.5">
+              <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+              <span>Budget</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="expenses-container" class="flex-1 overflow-y-auto p-3 sm:p-5 space-y-4"></div>
+      </section>
+
+      <!-- ===================================================================
+           VIEW 4: NEWS ANSA IN TEMPO REALE
+           =================================================================== -->
+      <section id="section-news" class="section-pane hidden flex-1 flex-col overflow-hidden">
+        <div class="themed-card border-b themed-border px-4 sm:px-6 py-3 flex items-center justify-between gap-2 shrink-0">
+          <div class="flex items-center gap-2.5">
+            <span class="bg-emerald-700 text-white text-xs font-extrabold px-2.5 py-1 rounded-lg">ANSA.it</span>
+            <div>
+              <h2 class="font-display text-base sm:text-lg font-extrabold">Ultime Notizie Top News</h2>
+              <p id="ansa-last-updated" class="text-xs themed-text-muted">Aggiornamento in tempo reale</p>
+            </div>
+          </div>
+          <button onclick="fetchAnsaNews(true)" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border themed-border themed-card text-xs font-bold hover:opacity-80">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+            <span>Aggiorna</span>
+          </button>
+        </div>
+
+        <div id="news-container" class="flex-1 overflow-y-auto p-3 sm:p-5 space-y-3"></div>
+      </section>
+
+      <!-- ===================================================================
+           VIEW 5: MOBILE-ONLY TASKS & SHOPPING PANE
+           =================================================================== -->
+      <section id="section-tasks-mobile" class="section-pane hidden flex-1 flex-col overflow-hidden lg:hidden">
+        <!-- Populated by cloning/sharing tasks logic on mobile -->
+      </section>
+
+    </div>
+
+    <!-- RIGHT SIDEBAR (34% on Desktop/Surface): ALWAYS-VISIBLE TASKS & SHOPPING LIST -->
+    <aside id="desktop-tasks-sidebar" class="hidden lg:flex w-[34%] flex-col overflow-hidden">
+      <div class="themed-card border-b themed-border p-4 shrink-0">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-xl bg-amber-500/15 text-amber-600 flex items-center justify-center">
+              <i data-lucide="check-square" class="w-4 h-4"></i>
+            </div>
+            <h2 class="font-display text-base font-extrabold">Impegni & Lista Spesa</h2>
+          </div>
+          <span id="tasks-counter" class="text-xs font-bold px-2.5 py-1 rounded-full themed-subtle themed-text-muted">
+            0 da fare
+          </span>
+        </div>
+
+        <!-- Category Tabs -->
+        <div class="grid grid-cols-4 gap-1 mb-3">
+          <button onclick="setTaskTab('all')" data-tasktab="all" class="task-tab-btn py-1.5 rounded-xl text-[11px] font-bold transition-all">Tutti</button>
+          <button onclick="setTaskTab('shopping')" data-tasktab="shopping" class="task-tab-btn py-1.5 rounded-xl text-[11px] font-bold transition-all">🛒 Spesa</button>
+          <button onclick="setTaskTab('todo')" data-tasktab="todo" class="task-tab-btn py-1.5 rounded-xl text-[11px] font-bold transition-all">🏠 Casa</button>
+          <button onclick="setTaskTab('school')" data-tasktab="school" class="task-tab-btn py-1.5 rounded-xl text-[11px] font-bold transition-all">🎒 Scuola</button>
+        </div>
+
+        <!-- Quick Add Form -->
+        <form onsubmit="handleQuickTaskSubmit(event, 'desktop')" class="flex items-center gap-1.5">
+          <select id="desktop-task-category" class="h-11 px-2 rounded-xl border themed-input text-xs font-bold focus:outline-none">
+            <option value="shopping">🛒 Spesa</option>
+            <option value="todo">🏠 Casa</option>
+            <option value="school">🎒 Scuola</option>
+          </select>
+          <input 
+            id="desktop-task-input" 
+            type="text" 
+            placeholder="Aggiungi prodotto o impegno..." 
+            class="flex-1 h-11 px-3 rounded-xl border themed-input text-sm focus:outline-none"
+            required
+          />
+          <button type="submit" class="w-11 h-11 rounded-xl themed-accent-btn flex items-center justify-center shrink-0 active:scale-95">
+            <i data-lucide="plus" class="w-5 h-5"></i>
+          </button>
+        </form>
+      </div>
+
+      <div id="desktop-tasks-list" class="flex-1 overflow-y-auto p-3.5 space-y-2"></div>
+    </aside>
+
+  </main>
+
+  <!-- MOBILE BOTTOM NAVIGATION BAR (< 1024px) -->
+  <nav class="lg:hidden fixed bottom-0 inset-x-0 themed-card border-t themed-border flex items-center justify-around px-0.5 py-1 z-30 shadow-lg overflow-x-auto no-scrollbar">
+    <button onclick="setMainSection('calendar')" data-mobsection="calendar" class="mob-nav-btn flex flex-col items-center justify-center py-1 px-1.5 rounded-xl text-[10px] font-bold min-h-[46px] flex-1">
+      <i data-lucide="calendar" class="w-4 h-4 mb-0.5"></i>
+      <span>Agenda</span>
+    </button>
+    <button onclick="setMainSection('tasks-mobile')" data-mobsection="tasks-mobile" class="mob-nav-btn flex flex-col items-center justify-center py-1 px-1.5 rounded-xl text-[10px] font-bold min-h-[46px] flex-1 relative">
+      <i data-lucide="check-square" class="w-4 h-4 mb-0.5"></i>
+      <span>Spesa/Task</span>
+      <span id="mob-tasks-badge" class="absolute top-1.5 right-2.5 w-2 h-2 rounded-full bg-amber-500"></span>
+    </button>
+    <button onclick="setMainSection('meals')" data-mobsection="meals" class="mob-nav-btn flex flex-col items-center justify-center py-1 px-1.5 rounded-xl text-[10px] font-bold min-h-[46px] flex-1">
+      <i data-lucide="utensils" class="w-4 h-4 mb-0.5"></i>
+      <span>Pasti</span>
+    </button>
+    <button onclick="setMainSection('rewards')" data-mobsection="rewards" class="mob-nav-btn flex flex-col items-center justify-center py-1 px-1.5 rounded-xl text-[10px] font-bold min-h-[46px] flex-1">
+      <i data-lucide="trophy" class="w-4 h-4 mb-0.5"></i>
+      <span>Premi</span>
+    </button>
+    <button onclick="setMainSection('deadlines')" data-mobsection="deadlines" class="mob-nav-btn flex flex-col items-center justify-center py-1 px-1.5 rounded-xl text-[10px] font-bold min-h-[46px] flex-1">
+      <i data-lucide="shield-alert" class="w-4 h-4 mb-0.5"></i>
+      <span>Scadenze</span>
+    </button>
+    <button onclick="setMainSection('expenses')" data-mobsection="expenses" class="mob-nav-btn flex flex-col items-center justify-center py-1 px-1.5 rounded-xl text-[10px] font-bold min-h-[46px] flex-1">
+      <i data-lucide="wallet" class="w-4 h-4 mb-0.5"></i>
+      <span>Spese</span>
+    </button>
+    <button onclick="setMainSection('news')" data-mobsection="news" class="mob-nav-btn flex flex-col items-center justify-center py-1 px-1.5 rounded-xl text-[10px] font-bold min-h-[46px] flex-1">
+      <i data-lucide="newspaper" class="w-4 h-4 mb-0.5"></i>
+      <span>ANSA</span>
+    </button>
+  </nav>
+
+  <!-- =========================================================================
+       MODALS (EVENT, MEAL EDIT, KID REWARD/GOAL, SETTINGS & BACKUP)
+       ========================================================================= -->
+
+  <!-- MODAL 1: ADD / EDIT CALENDAR EVENT -->
+  <div id="event-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 modal-backdrop flex items-center justify-center p-4">
+    <div class="themed-card border themed-border rounded-3xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="event-modal-title" class="font-display text-xl font-extrabold">Nuovo Impegno</h3>
+        <button onclick="closeModal('event-modal')" class="w-9 h-9 rounded-full themed-subtle flex items-center justify-center">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form onsubmit="saveEventFromModal(event)" class="space-y-4">
+        <input type="hidden" id="event-id" />
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider themed-text-muted mb-1">Titolo</label>
+          <input type="text" id="event-title" required placeholder="Es. Visita pediatra, Allenamento..." class="w-full h-12 px-4 rounded-2xl border themed-input text-sm font-medium focus:outline-none" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider themed-text-muted mb-1">Data</label>
+            <input type="date" id="event-date" required class="w-full h-12 px-3 rounded-2xl border themed-input text-sm font-medium focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider themed-text-muted mb-1">Chi</label>
+            <select id="event-member" class="w-full h-12 px-3 rounded-2xl border themed-input text-sm font-medium focus:outline-none"></select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider themed-text-muted mb-1">Inizio</label>
+            <input type="time" id="event-start" value="17:00" required class="w-full h-12 px-3 rounded-2xl border themed-input text-sm font-medium focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider themed-text-muted mb-1">Fine</label>
+            <input type="time" id="event-end" value="18:00" required class="w-full h-12 px-3 rounded-2xl border themed-input text-sm font-medium focus:outline-none" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider themed-text-muted mb-1">Luogo / Note</label>
+          <input type="text" id="event-location" placeholder="Es. Palestra, Via Roma..." class="w-full h-11 px-4 rounded-2xl border themed-input text-sm focus:outline-none" />
+        </div>
+        <div class="flex items-center justify-between pt-2 gap-2">
+          <button type="button" id="delete-event-btn" onclick="deleteCurrentEvent()" class="hidden px-4 h-12 rounded-2xl bg-rose-500/15 text-rose-600 font-bold text-sm">Elimina</button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" onclick="closeModal('event-modal')" class="px-4 h-12 rounded-2xl border themed-border font-semibold text-sm">Annulla</button>
+            <button type="submit" class="px-6 h-12 rounded-2xl themed-accent-btn font-bold text-sm shadow-sm">Salva</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: EDIT MEAL & SEND INGREDIENTS TO SHOPPING LIST -->
+  <div id="meal-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 modal-backdrop flex items-center justify-center p-4">
+    <div class="themed-card border themed-border rounded-3xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 id="meal-modal-title" class="font-display text-lg font-extrabold">Modifica Pasto</h3>
+          <p id="meal-modal-subtitle" class="text-xs themed-text-muted capitalize">Lunedì — Pranzo</p>
+        </div>
+        <button onclick="closeModal('meal-modal')" class="w-9 h-9 rounded-full themed-subtle flex items-center justify-center">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form onsubmit="saveMealFromModal(event)" class="space-y-4">
+        <input type="hidden" id="meal-day-key" />
+        <input type="hidden" id="meal-slot-key" />
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider themed-text-muted mb-1">Piatto / Menu</label>
+          <input type="text" id="meal-dish-input" required placeholder="Es. Pasta al pomodoro, Pollo al forno con patate..." class="w-full h-12 px-4 rounded-2xl border themed-input text-sm font-semibold focus:outline-none" />
+        </div>
+
+        <!-- Quick Meal Suggestions -->
+        <div>
+          <span class="block text-[11px] font-bold uppercase tracking-wider themed-text-muted mb-1.5">Idee veloci con un tocco:</span>
+          <div id="meal-quick-suggestions" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider themed-text-muted mb-1">Ingredienti da comprare (separati da virgola)</label>
+          <input type="text" id="meal-ingredients-input" placeholder="Es. Petto di pollo, patate, rosmarino" class="w-full h-11 px-4 rounded-2xl border themed-input text-sm focus:outline-none" />
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+          <button type="button" onclick="sendMealIngredientsToShopping()" class="px-3.5 h-11 rounded-2xl bg-amber-500/15 text-amber-700 font-bold text-xs flex items-center gap-1.5">
+            <i data-lucide="shopping-cart" class="w-4 h-4"></i>
+            <span>Invia alla Spesa</span>
+          </button>
+          <button type="submit" class="px-6 h-11 rounded-2xl themed-accent-btn font-bold text-sm ml-auto">
+            Salva Pasto
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 3: EDIT KID GOAL & CUSTOM BEHAVIORS -->
+  <div id="kid-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 modal-backdrop flex items-center justify-center p-4">
+    <div class="themed-card border themed-border rounded-3xl max-w-md w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="kid-modal-title" class="font-display text-lg font-extrabold">Configura Premio & Obiettivo</h3>
+        <button onclick="closeModal('kid-modal')" class="w-9 h-9 rounded-full themed-subtle flex items-center justify-center">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form onsubmit="saveKidFromModal(event)" class="space-y-4">
+        <input type="hidden" id="kid-id" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider themed-text-muted mb-1">Nome Bambino/a</label>
+            <input type="text" id="kid-name" required class="w-full h-11 px-3 rounded-2xl border themed-input text-sm font-bold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider themed-text-muted mb-1">Punti Attuali</label>
+            <input type="number" id="kid-points" required class="w-full h-11 px-3 rounded-2xl border themed-input text-sm font-bold" />
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div class="col-span-2">
+            <label class="block text-xs font-bold uppercase tracking-wider themed-text-muted mb-1">Premio Obiettivo</label>
+            <input type="text" id="kid-goal-title" required placeholder="Es. Gita al parco / Gelato" class="w-full h-11 px-3 rounded-2xl border themed-input text-sm font-semibold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider themed-text-muted mb-1">Target Punti</label>
+            <input type="number" id="kid-goal-target" min="1" required value="20" class="w-full h-11 px-3 rounded-2xl border themed-input text-sm font-bold" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('kid-modal')" class="px-4 h-11 rounded-2xl border themed-border text-sm font-semibold">Annulla</button>
+          <button type="submit" class="px-6 h-11 rounded-2xl themed-accent-btn text-sm font-bold">Salva</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 3B: ADD / EDIT DEADLINE (SCADENZARIO TASSE & MANUTENZIONI) -->
+  <div id="deadline-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 modal-backdrop flex items-center justify-center p-4">
+    <div class="themed-card border themed-border rounded-3xl max-w-md w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="deadline-modal-title" class="font-display text-lg font-extrabold">Nuova Scadenza</h3>
+        <button onclick="closeModal('deadline-modal')" class="w-9 h-9 rounded-full themed-subtle flex items-center justify-center">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form onsubmit="saveDeadlineFromModal(event)" class="space-y-4">
+        <input type="hidden" id="deadline-id" />
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider themed-text-muted mb-1">Titolo Scadenza</label>
+          <input type="text" id="deadline-title" required placeholder="Es. Bollo auto, Revisione, Caldaia, TARI..." class="w-full h-12 px-4 rounded-2xl border themed-input text-sm font-semibold focus:outline-none" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider themed-text-muted mb-1">Categoria</label>
+            <select id="deadline-category" class="w-full h-12 px-3 rounded-2xl border themed-input text-sm font-bold focus:outline-none">
+              <option value="auto">🚗 Auto</option>
+              <option value="home">🏠 Casa / Utenze</option>
+              <option value="tax">📄 Tasse / Fisco</option>
+              <option value="other">📌 Altro</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider themed-text-muted mb-1">Periodicità</label>
+            <select id="deadline-recurrence" class="w-full h-12 px-3 rounded-2xl border themed-input text-sm font-bold focus:outline-none">
+              <option value="annual">Annuale</option>
+              <option value="semiannual">Semestrale</option>
+              <option value="quarterly">Trimestrale</option>
+              <option value="monthly">Mensile</option>
+              <option value="biennial">Biennale</option>
+              <option value="once">Una tantum</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider themed-text-muted mb-1">Data Scadenza</label>
+            <input type="date" id="deadline-date" required class="w-full h-12 px-3 rounded-2xl border themed-input text-sm font-semibold focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider themed-text-muted mb-1">Importo (€ opz.)</label>
+            <input type="number" step="0.01" min="0" id="deadline-amount" placeholder="0.00" class="w-full h-12 px-3 rounded-2xl border themed-input text-sm font-semibold focus:outline-none" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider themed-text-muted mb-1">Note (targa, fornitore, protocollo...)</label>
+          <input type="text" id="deadline-notes" placeholder="Es. Targa AB123CD, Tecnico Rossi..." class="w-full h-11 px-4 rounded-2xl border themed-input text-sm focus:outline-none" />
+        </div>
+        <div class="flex items-center justify-between pt-2 gap-2">
+          <button type="button" id="delete-deadline-btn" onclick="deleteCurrentDeadline()" class="hidden px-4 h-11 rounded-2xl bg-rose-500/15 text-rose-600 font-bold text-sm">Elimina</button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" onclick="closeModal('deadline-modal')" class="px-4 h-11 rounded-2xl border themed-border text-sm font-semibold">Annulla</button>
+            <button type="submit" class="px-6 h-11 rounded-2xl themed-accent-btn text-sm font-bold">Salva</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 3C: MONTHLY BUDGET MODAL -->
+  <div id="budget-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 modal-backdrop flex items-center justify-center p-4">
+    <div class="themed-card border themed-border rounded-3xl max-w-sm w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-display text-lg font-extrabold">Budget Mensile Famiglia</h3>
+        <button onclick="closeModal('budget-modal')" class="w-9 h-9 rounded-full themed-subtle flex items-center justify-center">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form onsubmit="saveMonthlyBudget(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider themed-text-muted mb-1">Soglia Budget Mensile (€)</label>
+          <input type="number" step="10" min="0" id="budget-amount-input" required class="w-full h-12 px-4 rounded-2xl border themed-input text-base font-extrabold focus:outline-none" />
+          <p class="text-[11px] themed-text-muted mt-1">Imposta 0 per nascondere la barra budget e mostrare solo il totale.</p>
+        </div>
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="closeModal('budget-modal')" class="px-4 h-11 rounded-2xl border themed-border text-sm font-semibold">Annulla</button>
+          <button type="submit" class="px-6 h-11 rounded-2xl themed-accent-btn text-sm font-bold">Salva Budget</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 4: SETTINGS, GOOGLE CALENDAR API & JSON BACKUP -->
+  <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 modal-backdrop flex items-center justify-center p-4">
+    <div class="themed-card border themed-border rounded-3xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="p-5 border-b themed-border flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-2xl themed-accent-soft flex items-center justify-center">
+            <i data-lucide="settings" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-display text-lg font-extrabold">Impostazioni Hub Famiglia</h3>
+            <p class="text-xs themed-text-muted">Google Calendar API, Membri Famiglia e Backup JSON</p>
+          </div>
+        </div>
+        <button onclick="closeModal('settings-modal')" class="w-10 h-10 rounded-full themed-subtle flex items-center justify-center">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-6">
+        <!-- Google Calendar OAuth Setup -->
+        <div class="themed-subtle rounded-2xl p-4 border themed-border space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="font-display font-bold flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
+              Collega il tuo Google Calendar (100% Gratuito)
+            </h4>
+            <span id="settings-gcal-status" class="text-xs font-bold px-2.5 py-1 rounded-full themed-card border themed-border">Non connesso</span>
+          </div>
+          <p class="text-xs themed-text-muted leading-relaxed">
+            Incolla il tuo <strong>Google OAuth 2.0 Client ID</strong> per sincronizzare bidirezionalmente gli impegni con il tuo account Google. Senza Client ID l'app salva tutto automaticamente nel browser.
+          </p>
+          <input type="text" id="settings-client-id" placeholder="Es. 1234567890-abcdef.apps.googleusercontent.com" class="w-full h-11 px-3.5 rounded-xl border themed-input text-xs font-mono" />
+          
+          <details class="themed-card rounded-xl border themed-border p-3 text-xs themed-text-muted">
+            <summary class="font-bold cursor-pointer" style="color: var(--accent-text)">📖 Guida rapida (3 minuti) per ottenere il Client ID gratuito</summary>
+            <ol class="list-decimal list-inside space-y-1.5 mt-2 leading-relaxed">
+              <li>Apri <a href="https://console.cloud.google.com/" target="_blank" class="underline font-bold">Google Cloud Console</a> e crea un progetto (es. <em>Hub Cucina</em>).</li>
+              <li>Vai su <strong>API e servizi &gt; Libreria</strong>, cerca <strong>Google Calendar API</strong> e clicca <strong>Abilita</strong>.</li>
+              <li>In <strong>Schermata consenso OAuth</strong> scegli <em>Esterno</em> e aggiungi la tua Gmail tra gli <em>Utenti di test</em>.</li>
+              <li>In <strong>Credenziali &gt; Crea credenziali &gt; ID client OAuth</strong> scegli <em>Applicazione web</em>, aggiungi l'URL da cui apri questa pagina e copia l'ID client qui sopra.</li>
+            </ol>
+          </details>
+
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="saveGoogleSettingsAndConnect()" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">
+              Salva & Accedi a Google
+            </button>
+            <button type="button" onclick="exportToICS()" class="px-4 py-2.5 rounded-xl border themed-border themed-card text-xs font-bold flex items-center gap-1.5">
+              <i data-lucide="calendar-arrow-down" class="w-3.5 h-3.5"></i>
+              Esporta .ICS
+            </button>
+          </div>
+        </div>
+
+        <!-- Family Members -->
+        <div class="space-y-2.5">
+          <h4 class="font-display font-bold">Membri della Famiglia</h4>
+          <div id="settings-members-list" class="space-y-2"></div>
+        </div>
+
+        <!-- JSON Backup & Sync Between Devices -->
+        <div class="themed-subtle rounded-2xl p-4 border themed-border space-y-2.5">
+          <h4 class="font-display font-bold">Backup & Trasferimento Dati (Surface ↔ Smartphone)</h4>
+          <p class="text-xs themed-text-muted">Esporta tutti i dati (calendario, menu settimanale, punti figli, liste) in un file JSON o importali su un altro dispositivo.</p>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="exportFullBackupJSON()" class="px-4 py-2 rounded-xl themed-accent-btn text-xs font-bold flex items-center gap-1.5">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              Esporta Backup JSON
+            </button>
+            <label class="px-4 py-2 rounded-xl border themed-border themed-card text-xs font-bold cursor-pointer flex items-center gap-1.5">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+              <span>Importa Backup JSON</span>
+              <input type="file" accept=".json" onchange="importFullBackupJSON(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-4 themed-subtle border-t themed-border flex justify-between items-center shrink-0">
+        <button type="button" onclick="resetAllDemoData()" class="text-xs font-bold text-rose-600 hover:underline">
+          Ripristina dati demo
+        </button>
+        <button onclick="saveAllSettings()" class="px-6 py-2.5 rounded-2xl themed-accent-btn text-sm font-bold">
+          Salva e Chiudi
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       JAVASCRIPT APPLICATION LOGIC
+       ========================================================================= -->
+  <script>
+    // -------------------------------------------------------------------------
+    // 1. STORAGE KEYS & DEFAULT DATA
+    // -------------------------------------------------------------------------
+    const STORAGE_KEYS = {
+      THEME: 'hub_famiglia_theme_v2',
+      EVENTS: 'hub_famiglia_events_v2',
+      TASKS: 'hub_famiglia_tasks_v2',
+      MEMBERS: 'hub_famiglia_members_v2',
+      MEALS: 'hub_famiglia_meals_v2',
+      EXTRA_MEALS: 'hub_famiglia_extra_meals_v2',
+      KIDS: 'hub_famiglia_kids_v2',
+      DEADLINES: 'hub_famiglia_deadlines_v2',
+      EXPENSES: 'hub_famiglia_expenses_v2',
+      BUDGET: 'hub_famiglia_budget_v2',
+      GCAL_ID: 'hub_famiglia_gcal_id_v2'
+    };
+
+    const COLOR_PALETTE = {
+      blue:    { label: 'Blu',      bg: 'bg-blue-500/15',    text: 'text-blue-700 dark:text-blue-300',    border: 'border-blue-500/30',    dot: 'bg-blue-500',    pill: 'bg-blue-600 text-white' },
+      rose:    { label: 'Corallo',  bg: 'bg-rose-500/15',    text: 'text-rose-700 dark:text-rose-300',    border: 'border-rose-500/30',    dot: 'bg-rose-500',    pill: 'bg-rose-600 text-white' },
+      purple:  { label: 'Viola',    bg: 'bg-purple-500/15',  text: 'text-purple-700 dark:text-purple-300',border: 'border-purple-500/30',  dot: 'bg-purple-500',  pill: 'bg-purple-600 text-white' },
+      emerald: { label: 'Smeraldo', bg: 'bg-emerald-500/15', text: 'text-emerald-700 dark:text-emerald-300',border: 'border-emerald-500/30',dot: 'bg-emerald-500', pill: 'bg-emerald-600 text-white' },
+      amber:   { label: 'Ambra',    bg: 'bg-amber-500/15',   text: 'text-amber-700 dark:text-amber-300',  border: 'border-amber-500/30',   dot: 'bg-amber-500',   pill: 'bg-amber-600 text-white' }
+    };
+
+    const DEFAULT_MEMBERS = [
+      { id: 'francesco', name: 'Francesco', color: 'blue' },
+      { id: 'alessandra', name: 'Alessandra', color: 'rose' },
+      { id: 'giorgia', name: 'Giorgia', color: 'purple' },
+      { id: 'nicolo', name: 'Nicolò', color: 'emerald' },
+      { id: 'famiglia', name: 'Famiglia', color: 'amber' }
+    ];
+
+    const DAYS_OF_WEEK = [
+      { key: 'lun', label: 'Lunedì' },
+      { key: 'mar', label: 'Martedì' },
+      { key: 'mer', label: 'Mercoledì' },
+      { key: 'gio', label: 'Giovedì' },
+      { key: 'ven', label: 'Venerdì' },
+      { key: 'sab', label: 'Sabato' },
+      { key: 'dom', label: 'Domenica' }
+    ];
+
+    const QUICK_MEAL_IDEAS = [
+      'Pasta al pomodoro e basilico',
+      'Risotto allo zafferano',
+      'Petto di pollo alla griglia e insalata',
+      'Pesce al forno con patate',
+      'Frittata con zucchine',
+      'Pizza fatta in casa',
+      'Minestrone di verdure e crostini',
+      'Lasagne al ragù'
+    ];
+
+    function formatDateISO(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function getRelativeDateStr(offsetDays) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      return formatDateISO(d);
+    }
+
+    function generateDefaultEvents() {
+      return [
+        { id: 'ev-1', title: 'Spesa settimanale', date: getRelativeDateStr(0), start: '10:30', end: '11:30', memberId: 'famiglia', location: 'Supermercato', source: 'local' },
+        { id: 'ev-2', title: 'Compleanno Sofia', date: getRelativeDateStr(0), start: '16:30', end: '19:00', memberId: 'giorgia', location: 'Ludoteca', source: 'local' },
+        { id: 'ev-3', title: 'Pranzo dai Nonni', date: getRelativeDateStr(1), start: '12:30', end: '15:00', memberId: 'famiglia', location: 'Casa Nonni', source: 'local' },
+        { id: 'ev-4', title: 'Pilates', date: getRelativeDateStr(2), start: '18:30', end: '19:30', memberId: 'alessandra', location: 'Palestra', source: 'local' },
+        { id: 'ev-5', title: 'Allenamento Calcio', date: getRelativeDateStr(3), start: '17:00', end: '18:30', memberId: 'nicolo', location: 'Campo Sportivo', source: 'local' }
+      ];
+    }
+
+    function generateDefaultTasks() {
+      return [
+        { id: 'tk-1', text: 'Latte fresco intero (2L)', category: 'shopping', memberId: 'famiglia', completed: false },
+        { id: 'tk-2', text: 'Pane integrale e frutta di stagione', category: 'shopping', memberId: 'famiglia', completed: false },
+        { id: 'tk-3', text: 'Firmare diario scolastico Giorgia', category: 'school', memberId: 'alessandra', completed: false },
+        { id: 'tk-4', text: 'Controllare pressione gomme auto', category: 'todo', memberId: 'francesco', completed: false }
+      ];
+    }
+
+    function generateDefaultMeals() {
+      return {
+        lun: { colazione: 'Latte e biscotti', pranzo: 'Pasta al pomodoro e basilico', merenda: 'Frutta fresca', cena: 'Petto di pollo con zucchine', ingredients: 'Passata pomodoro, petto di pollo, zucchine' },
+        mar: { colazione: 'Yogurt e cereali', pranzo: 'Risotto ai piselli', merenda: 'Pane e marmellata', cena: 'Frittata al forno e insalata', ingredients: 'Riso, piselli, uova, insalata' },
+        mer: { colazione: 'Latte e fette biscottate', pranzo: 'Pasta al pesto genovese', merenda: 'Banana', cena: 'Filetto di merluzzo e patate', ingredients: 'Pesto, merluzzo, patate' },
+        gio: { colazione: 'Pancake fatti in casa', pranzo: 'Gnocchi alla sorrentina', merenda: 'Spremuta d’arancia', cena: 'Hamburger fatti in casa e carote', ingredients: 'Gnocchi, mozzarella, carne macinata' },
+        ven: { colazione: 'Latte e cereali', pranzo: 'Spaghetti aglio, olio e tonno', merenda: 'Yogurt', cena: 'Pizza fatta in casa', ingredients: 'Farina, lievito, mozzarella, tonno' },
+        sab: { colazione: 'Cornetti caldi', pranzo: 'Lasagne al forno', merenda: 'Macedonia', cena: 'Tagliere formaggi e piadine', ingredients: 'Lasagne, ragù, piadine, stracchino' },
+        dom: { colazione: 'Torta allo yogurt', pranzo: 'Pranzo della domenica in famiglia', merenda: 'Gelato', cena: 'Minestrone leggero e crostini', ingredients: 'Verdure miste per minestrone' }
+      };
+    }
+
+    function generateDefaultKids() {
+      return [
+        {
+          id: 'kid-giorgia',
+          name: 'Giorgia',
+          color: 'purple',
+          points: 14,
+          goalTitle: 'Gita al parco avventura + Gelato',
+          goalTarget: 20,
+          positiveActions: [
+            { label: 'Compiti fatti', pts: 2 },
+            { label: 'Camera in ordine', pts: 1 },
+            { label: 'Lavato i denti', pts: 1 },
+            { label: 'Aiutato a tavola', pts: 2 },
+            { label: 'Gentilezza', pts: 1 }
+          ],
+          negativeActions: [
+            { label: 'Capricci', pts: -1 },
+            { label: 'Non ha ascoltato', pts: -2 },
+            { label: 'Disordine', pts: -1 }
+          ],
+          history: [
+            { text: '+2 Compiti fatti', pts: 2, time: 'Oggi, 16:30' },
+            { text: '+1 Aiutato a tavola', pts: 1, time: 'Ieri, 20:15' }
+          ]
+        },
+        {
+          id: 'kid-nicolo',
+          name: 'Nicolò',
+          color: 'emerald',
+          points: 11,
+          goalTitle: 'Serata Cinema + Popcorn',
+          goalTarget: 15,
+          positiveActions: [
+            { label: 'Riordinato i giochi', pts: 2 },
+            { label: 'Lavato i denti', pts: 1 },
+            { label: 'Mangiato tutto', pts: 1 },
+            { label: 'Aiutato mamma/papà', pts: 2 },
+            { label: 'Bravo a sport', pts: 1 }
+          ],
+          negativeActions: [
+            { label: 'Capricci', pts: -1 },
+            { label: 'Non ha ascoltato', pts: -2 },
+            { label: 'Giochi sparsi', pts: -1 }
+          ],
+          history: [
+            { text: '+2 Riordinato i giochi', pts: 2, time: 'Oggi, 17:10' },
+            { text: '-1 Giochi sparsi', pts: -1, time: 'Ieri, 19:00' }
+          ]
+        }
+      ];
+    }
+
+    const DEADLINE_CATEGORIES = {
+      auto: { label: 'Auto', icon: '🚗', badge: 'bg-blue-500/15 text-blue-700' },
+      home: { label: 'Casa / Utenze', icon: '🏠', badge: 'bg-amber-500/15 text-amber-700' },
+      tax:  { label: 'Tasse / Fisco', icon: '📄', badge: 'bg-purple-500/15 text-purple-700' },
+      other:{ label: 'Altro', icon: '📌', badge: 'bg-slate-500/15 text-slate-700' }
+    };
+
+    const RECURRENCE_LABELS = {
+      monthly: 'Mensile',
+      quarterly: 'Trimestrale',
+      semiannual: 'Semestrale',
+      annual: 'Annuale',
+      biennial: 'Biennale',
+      once: 'Una tantum'
+    };
+
+    const EXPENSE_CATEGORIES = {
+      food:    { label: 'Alimentari', icon: '🛒', color: 'bg-emerald-500' },
+      auto:    { label: 'Auto & Carburante', icon: '⛽', color: 'bg-blue-500' },
+      home:    { label: 'Casa & Utenze', icon: '💡', color: 'bg-amber-500' },
+      kids:    { label: 'Figli & Scuola', icon: '🎒', color: 'bg-purple-500' },
+      health:  { label: 'Salute', icon: '🩺', color: 'bg-rose-500' },
+      leisure: { label: 'Tempo Libero', icon: '🎉', color: 'bg-indigo-500' },
+      other:   { label: 'Altro', icon: '📦', color: 'bg-slate-500' }
+    };
+
+    function generateDefaultDeadlines() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = now.getMonth();
+      const d = now.getDate();
+      const soonDate = formatDateISO(new Date(y, m, d + 7));
+      const futureDate = formatDateISO(new Date(y, m + 2, 15));
+      const nextYearDate = formatDateISO(new Date(y + 1, m, 20));
+      const overdueDate = formatDateISO(new Date(y, m, d - 3));
+
+      return [
+        { id: 'dl-1', title: 'Bollo Auto Famiglia', category: 'auto', recurrence: 'annual', dueDate: soonDate, amount: 185.00, notes: 'Pagamento entro fine mese', completed: false },
+        { id: 'dl-2', title: 'Revisione Auto & Tagliando', category: 'auto', recurrence: 'biennial', dueDate: futureDate, amount: 240.00, notes: 'Officina di fiducia', completed: false },
+        { id: 'dl-3', title: 'Manutenzione Caldaia & Fumi', category: 'home', recurrence: 'annual', dueDate: nextYearDate, amount: 110.00, notes: 'Controllo annuale impianto', completed: false },
+        { id: 'dl-4', title: 'Rata TARI / Imposte Comunali', category: 'tax', recurrence: 'semiannual', dueDate: overdueDate, amount: 145.50, notes: 'Verifica avviso pagoPA', completed: false }
+      ];
+    }
+
+    function generateDefaultExpenses() {
+      const ym = formatDateISO(new Date()).slice(0, 7);
+      return [
+        { id: 'exp-1', date: `${ym}-03`, month: ym, category: 'food', description: 'Spesa supermercato settimanale', amount: 118.50 },
+        { id: 'exp-2', date: `${ym}-09`, month: ym, category: 'auto', description: 'Rifornimento carburante', amount: 64.00 },
+        { id: 'exp-3', date: `${ym}-14`, month: ym, category: 'home', description: 'Bolletta luce e gas', amount: 132.40 },
+        { id: 'exp-4', date: `${ym}-20`, month: ym, category: 'kids', description: 'Attività sportiva e cancelleria', amount: 85.00 }
+      ];
+    }
+
+    let appState = {
+      theme: 'light', // 'light' | 'relax' | 'dark'
+      activeSection: 'calendar', // 'calendar' | 'meals' | 'rewards' | 'deadlines' | 'expenses' | 'news' | 'tasks-mobile'
+      events: [],
+      tasks: [],
+      members: [],
+      meals: {},
+      showExtraMeals: false,
+      kids: [],
+      deadlines: [],
+      deadlineCategoryFilter: 'all',
+      expenses: [],
+      selectedExpenseMonth: formatDateISO(new Date()).slice(0, 7),
+      expenseCategoryFilter: 'all',
+      monthlyBudget: 1800,
+      selectedMemberFilter: 'all',
+      calendarView: 'week',
+      taskTab: 'all',
+      currentDate: new Date(),
+      googleClientId: '',
+      googleAccessToken: null,
+      isGoogleConnected: false,
+      ansaArticles: []
+    };
+
+    // -------------------------------------------------------------------------
+    // 2. INITIALIZATION & THEME SWITCHER (LIGHT / RELAX / DARK)
+    // -------------------------------------------------------------------------
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      applyTheme(appState.theme, false);
+      updateLiveClock();
+      setInterval(updateLiveClock, 1000);
+
+      renderFamilyFilters();
+      setCalendarView(window.innerWidth < 768 ? 'agenda' : 'week');
+      setTaskTab('all');
+      renderTasks();
+      renderMeals();
+      renderRewards();
+      renderDeadlines();
+      renderExpenses();
+      setMainSection('calendar');
+      updateGoogleStatusUI();
+      fetchAnsaNews(false);
+
+      lucide.createIcons();
+    });
+
+    function loadState() {
+      try {
+        appState.theme = localStorage.getItem(STORAGE_KEYS.THEME) || 'light';
+        appState.members = JSON.parse(localStorage.getItem(STORAGE_KEYS.MEMBERS)) || [...DEFAULT_MEMBERS];
+        appState.events = JSON.parse(localStorage.getItem(STORAGE_KEYS.EVENTS)) || generateDefaultEvents();
+        appState.tasks = JSON.parse(localStorage.getItem(STORAGE_KEYS.TASKS)) || generateDefaultTasks();
+        appState.meals = JSON.parse(localStorage.getItem(STORAGE_KEYS.MEALS)) || generateDefaultMeals();
+        appState.showExtraMeals = localStorage.getItem(STORAGE_KEYS.EXTRA_MEALS) === 'true';
+        appState.kids = JSON.parse(localStorage.getItem(STORAGE_KEYS.KIDS)) || generateDefaultKids();
+        appState.deadlines = JSON.parse(localStorage.getItem(STORAGE_KEYS.DEADLINES)) || generateDefaultDeadlines();
+        appState.expenses = JSON.parse(localStorage.getItem(STORAGE_KEYS.EXPENSES)) || generateDefaultExpenses();
+        const savedBudget = localStorage.getItem(STORAGE_KEYS.BUDGET);
+        appState.monthlyBudget = savedBudget !== null ? Number(savedBudget) : 1800;
+        appState.googleClientId = localStorage.getItem(STORAGE_KEYS.GCAL_ID) || '';
+      } catch (e) {
+        appState.members = [...DEFAULT_MEMBERS];
+        appState.events = generateDefaultEvents();
+        appState.tasks = generateDefaultTasks();
+        appState.meals = generateDefaultMeals();
+        appState.kids = generateDefaultKids();
+        appState.deadlines = generateDefaultDeadlines();
+        appState.expenses = generateDefaultExpenses();
+      }
+      const extraToggle = document.getElementById('toggle-extra-meals');
+      if (extraToggle) extraToggle.checked = appState.showExtraMeals;
+      const monthPicker = document.getElementById('expense-month-picker');
+      if (monthPicker) monthPicker.value = appState.selectedExpenseMonth;
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.THEME, appState.theme);
+        localStorage.setItem(STORAGE_KEYS.MEMBERS, JSON.stringify(appState.members));
+        localStorage.setItem(STORAGE_KEYS.EVENTS, JSON.stringify(appState.events));
+        localStorage.setItem(STORAGE_KEYS.TASKS, JSON.stringify(appState.tasks));
+        localStorage.setItem(STORAGE_KEYS.MEALS, JSON.stringify(appState.meals));
+        localStorage.setItem(STORAGE_KEYS.EXTRA_MEALS, String(appState.showExtraMeals));
+        localStorage.setItem(STORAGE_KEYS.KIDS, JSON.stringify(appState.kids));
+        localStorage.setItem(STORAGE_KEYS.DEADLINES, JSON.stringify(appState.deadlines));
+        localStorage.setItem(STORAGE_KEYS.EXPENSES, JSON.stringify(appState.expenses));
+        localStorage.setItem(STORAGE_KEYS.BUDGET, String(appState.monthlyBudget));
+        localStorage.setItem(STORAGE_KEYS.GCAL_ID, appState.googleClientId);
+      } catch (e) {
+        console.error('Errore salvataggio localStorage:', e);
+      }
+    }
+
+    function cycleTheme() {
+      const order = ['light', 'relax', 'dark'];
+      const next = order[(order.indexOf(appState.theme) + 1) % order.length];
+      applyTheme(next, true);
+    }
+
+    function applyTheme(themeName, notify = false) {
+      appState.theme = themeName;
+      document.documentElement.setAttribute('data-theme', themeName);
+      saveState();
+
+      const labelEl = document.getElementById('theme-label');
+      const iconEl = document.getElementById('theme-icon');
+      const map = {
+        light: { label: 'Chiaro', icon: 'sun', color: 'text-amber-500' },
+        relax: { label: 'Riposante', icon: 'coffee', color: 'text-emerald-700' },
+        dark:  { label: 'Scuro', icon: 'moon', color: 'text-indigo-400' }
+      };
+      const cfg = map[themeName] || map.light;
+      if (labelEl) labelEl.textContent = cfg.label;
+      if (iconEl) {
+        iconEl.setAttribute('data-lucide', cfg.icon);
+        iconEl.className = `w-4 h-4 ${cfg.color}`;
+        lucide.createIcons();
+      }
+      if (notify) showToast(`Tema attivato: ${cfg.label}`, 'info');
+    }
+
+    function updateLiveClock() {
+      const now = new Date();
+      document.getElementById('live-clock').textContent = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      document.getElementById('live-seconds').textContent = String(now.getSeconds()).padStart(2, '0');
+      document.getElementById('live-date').textContent = new Intl.DateTimeFormat('it-IT', {
+        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+      }).format(now);
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const bg = type === 'success' ? 'bg-emerald-600 text-white' : type === 'error' ? 'bg-rose-600 text-white' : 'bg-slate-900 text-white';
+      toast.className = `${bg} px-4 py-3 rounded-2xl shadow-lg text-xs sm:text-sm font-semibold pointer-events-auto transition-all duration-300`;
+      toast.textContent = msg;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function toggleFullScreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => showToast('Schermo intero disponibile aprendo la pagina nel browser.', 'info'));
+      } else {
+        document.exitFullscreen();
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. SECTION NAVIGATION & EXTERNAL LINKS (YOUTUBE & GEMINI LIVE)
+    // -------------------------------------------------------------------------
+    function setMainSection(sectionName) {
+      appState.activeSection = sectionName;
+      document.querySelectorAll('.section-pane').forEach(el => {
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      });
+
+      const target = document.getElementById(`section-${sectionName}`);
+      if (target) {
+        target.classList.remove('hidden');
+        target.classList.add('flex');
+      }
+
+      // Update Desktop Nav buttons
+      document.querySelectorAll('.main-nav-btn').forEach(btn => {
+        const active = btn.dataset.section === sectionName;
+        btn.className = `main-nav-btn px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 min-h-[40px] ${
+          active ? 'themed-card shadow-2xs' : 'themed-text-muted hover:opacity-80'
+        }`;
+      });
+
+      // Update Mobile Nav buttons
+      document.querySelectorAll('.mob-nav-btn').forEach(btn => {
+        const active = btn.dataset.mobsection === sectionName;
+        btn.className = `mob-nav-btn flex flex-col items-center justify-center py-1 px-2 rounded-xl text-[11px] font-bold min-h-[46px] flex-1 relative ${
+          active ? 'themed-accent-soft' : 'themed-text-muted'
+        }`;
+      });
+
+      if (sectionName === 'tasks-mobile') {
+        renderMobileTasksPane();
+      }
+      lucide.createIcons();
+    }
+
+    function openExternalApp(name, url) {
+      window.open(url, '_blank', 'noopener,noreferrer');
+      const banner = document.getElementById('external-return-banner');
+      document.getElementById('external-banner-text').textContent = `Hai aperto ${name} in una nuova scheda — chiudila o tocca qui per tornare a Hub Famiglia`;
+      banner.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function dismissExternalBanner() {
+      document.getElementById('external-return-banner').classList.add('hidden');
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. CALENDAR RENDERING & GOOGLE CALENDAR API
+    // -------------------------------------------------------------------------
+    function renderFamilyFilters() {
+      const container = document.getElementById('family-filter-bar');
+      const isAll = appState.selectedMemberFilter === 'all';
+      let html = `
+        <button onclick="setMemberFilter('all')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 ${isAll ? 'themed-accent-btn shadow-2xs' : 'themed-card border themed-border'}">
+          Tutti
+        </button>
+      `;
+      appState.members.forEach(m => {
+        const p = COLOR_PALETTE[m.color] || COLOR_PALETTE.blue;
+        const active = appState.selectedMemberFilter === m.id;
+        html += `
+          <button onclick="setMemberFilter('${m.id}')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 ${active ? p.pill + ' shadow-2xs' : 'themed-card border themed-border'}">
+            <span class="w-2 h-2 rounded-full ${active ? 'bg-white' : p.dot}"></span>
+            <span>${m.name}</span>
+          </button>
+        `;
+      });
+      container.innerHTML = html;
+    }
+
+    function setMemberFilter(id) {
+      appState.selectedMemberFilter = id;
+      renderFamilyFilters();
+      renderCalendar();
+      renderTasks();
+    }
+
+    function setCalendarView(view) {
+      appState.calendarView = view;
+      document.querySelectorAll('.cal-view-btn').forEach(btn => {
+        const active = btn.dataset.view === view;
+        btn.className = `cal-view-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
+          active ? 'themed-card shadow-2xs' : 'themed-text-muted'
+        }`;
+      });
+      renderCalendar();
+    }
+
+    function navigateDate(dir) {
+      const d = new Date(appState.currentDate);
+      if (appState.calendarView === 'month') d.setMonth(d.getMonth() + dir);
+      else d.setDate(d.getDate() + dir * 7);
+      appState.currentDate = d;
+      renderCalendar();
+    }
+
+    function navigateToday() {
+      appState.currentDate = new Date();
+      renderCalendar();
+    }
+
+    function getMemberInfo(memberId) {
+      const m = appState.members.find(x => x.id === memberId) || appState.members[appState.members.length - 1] || DEFAULT_MEMBERS[4];
+      return { ...m, palette: COLOR_PALETTE[m.color] || COLOR_PALETTE.amber };
+    }
+
+    function getFilteredEvents() {
+      return appState.events
+        .filter(ev => appState.selectedMemberFilter === 'all' || ev.memberId === appState.selectedMemberFilter)
+        .sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+    }
+
+    function renderCalendar() {
+      const container = document.getElementById('calendar-container');
+      document.getElementById('current-period-label').textContent = new Intl.DateTimeFormat('it-IT', {
+        month: 'long', year: 'numeric'
+      }).format(appState.currentDate);
+
+      if (appState.calendarView === 'week') renderWeekView(container);
+      else if (appState.calendarView === 'month') renderMonthView(container);
+      else renderAgendaView(container);
+      lucide.createIcons();
+    }
+
+    function renderWeekView(container) {
+      const curr = new Date(appState.currentDate);
+      const dayOfWeek = curr.getDay();
+      const diff = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+      const monday = new Date(curr);
+      monday.setDate(curr.getDate() + diff);
+
+      const todayISO = formatDateISO(new Date());
+      const events = getFilteredEvents();
+      const dayNames = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
+
+      let html = `<div class="grid grid-cols-1 sm:grid-cols-7 gap-2 h-full min-h-[400px]">`;
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(monday);
+        d.setDate(monday.getDate() + i);
+        const iso = formatDateISO(d);
+        const isToday = iso === todayISO;
+        const dayEvents = events.filter(e => e.date === iso);
+
+        html += `
+          <div class="flex flex-col rounded-2xl border ${isToday ? 'border-indigo-500 ring-2 ring-indigo-500/15' : 'themed-border'} themed-card overflow-hidden">
+            <div onclick="openEventModal(null, '${iso}')" class="p-2 text-center border-b themed-border cursor-pointer ${isToday ? 'themed-accent-btn' : 'themed-subtle'}">
+              <div class="text-[10px] font-extrabold uppercase opacity-75">${dayNames[i]}</div>
+              <div class="font-display text-base sm:text-lg font-extrabold leading-tight">${d.getDate()}</div>
+            </div>
+            <div class="p-1.5 space-y-1.5 flex-1 overflow-y-auto">
+              ${dayEvents.length === 0 ? `
+                <button onclick="openEventModal(null, '${iso}')" class="w-full h-11 rounded-xl border border-dashed themed-border themed-text-muted hover:opacity-80 flex items-center justify-center text-xs">+</button>
+              ` : dayEvents.map(ev => {
+                const mem = getMemberInfo(ev.memberId);
+                return `
+                  <div onclick="openEventModal('${ev.id}')" class="p-2 rounded-xl border ${mem.palette.bg} ${mem.palette.border} ${mem.palette.text} cursor-pointer hover:brightness-95 transition-all">
+                    <div class="flex items-center justify-between text-[10px] font-extrabold opacity-80">
+                      <span>${ev.start}</span>
+                      <span class="truncate ml-1">${mem.name}</span>
+                    </div>
+                    <div class="text-xs font-bold leading-snug mt-0.5 line-clamp-2">${ev.title}</div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }
+      html += `</div>`;
+      container.innerHTML = html;
+    }
+
+    function renderMonthView(container) {
+      const year = appState.currentDate.getFullYear();
+      const month = appState.currentDate.getMonth();
+      const firstDay = new Date(year, month, 1);
+      const lastDay = new Date(year, month + 1, 0);
+      const startOffset = firstDay.getDay() === 0 ? 6 : firstDay.getDay() - 1;
+      const totalDays = lastDay.getDate();
+      const todayISO = formatDateISO(new Date());
+      const events = getFilteredEvents();
+
+      let html = `
+        <div class="flex flex-col h-full min-h-[420px]">
+          <div class="grid grid-cols-7 gap-1 mb-1 text-center">
+            ${['Lun','Mar','Mer','Gio','Ven','Sab','Dom'].map(h => `<div class="text-[11px] font-bold themed-text-muted uppercase py-1">${h}</div>`).join('')}
+          </div>
+          <div class="grid grid-cols-7 gap-1 flex-1 auto-rows-fr">
+      `;
+      for (let i = 0; i < startOffset; i++) html += `<div class="rounded-xl themed-subtle opacity-40"></div>`;
+      for (let day = 1; day <= totalDays; day++) {
+        const iso = formatDateISO(new Date(year, month, day));
+        const isToday = iso === todayISO;
+        const dayEvents = events.filter(e => e.date === iso);
+        html += `
+          <div onclick="openEventModal(null, '${iso}')" class="rounded-xl border p-1.5 flex flex-col cursor-pointer themed-card ${isToday ? 'border-indigo-500 ring-1 ring-indigo-500' : 'themed-border'} min-h-[64px]">
+            <span class="text-xs font-extrabold ${isToday ? 'w-6 h-6 rounded-full themed-accent-btn flex items-center justify-center' : ''}">${day}</span>
+            <div class="space-y-0.5 mt-1 overflow-y-auto flex-1">
+              ${dayEvents.slice(0, 2).map(ev => {
+                const mem = getMemberInfo(ev.memberId);
+                return `<div onclick="event.stopPropagation(); openEventModal('${ev.id}')" class="text-[10px] font-bold px-1 py-0.5 rounded truncate ${mem.palette.bg} ${mem.palette.text}">${ev.start} ${ev.title}</div>`;
+              }).join('')}
+              ${dayEvents.length > 2 ? `<div class="text-[10px] font-bold themed-text-muted">+${dayEvents.length - 2}</div>` : ''}
+            </div>
+          </div>
+        `;
+      }
+      html += `</div></div>`;
+      container.innerHTML = html;
+    }
+
+    function renderAgendaView(container) {
+      const todayISO = formatDateISO(new Date());
+      const upcoming = getFilteredEvents().filter(e => e.date >= todayISO);
+      if (upcoming.length === 0) {
+        container.innerHTML = `<div class="h-full flex flex-col items-center justify-center text-center p-8 themed-text-muted"><p class="font-bold">Nessun impegno in programma</p><p class="text-xs mt-1">Usa la barra vocale Gemini o premi + Evento.</p></div>`;
+        return;
+      }
+      const grouped = {};
+      upcoming.forEach(ev => { (grouped[ev.date] = grouped[ev.date] || []).push(ev); });
+      const fmt = new Intl.DateTimeFormat('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
+
+      let html = `<div class="space-y-4 max-w-3xl mx-auto">`;
+      Object.keys(grouped).sort().forEach(dateStr => {
+        const [y, m, d] = dateStr.split('-').map(Number);
+        const label = dateStr === todayISO ? `Oggi • ${fmt.format(new Date(y, m - 1, d))}` : fmt.format(new Date(y, m - 1, d));
+        html += `
+          <div>
+            <h3 class="text-xs font-extrabold uppercase tracking-wider ${dateStr === todayISO ? 'text-indigo-500' : 'themed-text-muted'} mb-2 capitalize">${label}</h3>
+            <div class="space-y-2">
+              ${grouped[dateStr].map(ev => {
+                const mem = getMemberInfo(ev.memberId);
+                return `
+                  <div onclick="openEventModal('${ev.id}')" class="themed-card border themed-border rounded-2xl p-3.5 flex items-center justify-between gap-3 cursor-pointer">
+                    <div class="flex items-center gap-3 min-w-0">
+                      <div class="w-1.5 h-10 rounded-full ${mem.palette.dot} shrink-0"></div>
+                      <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                          <span class="text-xs font-extrabold themed-text-muted">${ev.start} - ${ev.end}</span>
+                          <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${mem.palette.bg} ${mem.palette.text}">${mem.name}</span>
+                        </div>
+                        <div class="font-display font-bold text-sm sm:text-base truncate mt-0.5">${ev.title}</div>
+                      </div>
+                    </div>
+                    <i data-lucide="chevron-right" class="w-4 h-4 themed-text-muted shrink-0"></i>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      });
+      html += `</div>`;
+      container.innerHTML = html;
+    }
+
+    function openEventModal(eventId = null, prefillDate = null) {
+      const sel = document.getElementById('event-member');
+      sel.innerHTML = appState.members.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
+      const delBtn = document.getElementById('delete-event-btn');
+
+      if (eventId) {
+        const ev = appState.events.find(e => e.id === eventId);
+        if (!ev) return;
+        document.getElementById('event-modal-title').textContent = 'Modifica Impegno';
+        document.getElementById('event-id').value = ev.id;
+        document.getElementById('event-title').value = ev.title;
+        document.getElementById('event-date').value = ev.date;
+        document.getElementById('event-start').value = ev.start;
+        document.getElementById('event-end').value = ev.end;
+        document.getElementById('event-location').value = ev.location || '';
+        sel.value = ev.memberId;
+        delBtn.classList.remove('hidden');
+      } else {
+        document.getElementById('event-modal-title').textContent = 'Nuovo Impegno';
+        document.getElementById('event-id').value = '';
+        document.getElementById('event-title').value = '';
+        document.getElementById('event-date').value = prefillDate || formatDateISO(new Date());
+        document.getElementById('event-start').value = '17:00';
+        document.getElementById('event-end').value = '18:00';
+        document.getElementById('event-location').value = '';
+        sel.value = appState.selectedMemberFilter === 'all' ? 'famiglia' : appState.selectedMemberFilter;
+        delBtn.classList.add('hidden');
+      }
+      document.getElementById('event-modal').classList.remove('hidden');
+    }
+
+    async function saveEventFromModal(e) {
+      e.preventDefault();
+      const id = document.getElementById('event-id').value;
+      const evData = {
+        id: id || 'ev-' + Date.now(),
+        title: document.getElementById('event-title').value.trim(),
+        date: document.getElementById('event-date').value,
+        start: document.getElementById('event-start').value,
+        end: document.getElementById('event-end').value,
+        memberId: document.getElementById('event-member').value,
+        location: document.getElementById('event-location').value.trim(),
+        source: 'local'
+      };
+      if (id) {
+        const idx = appState.events.findIndex(x => x.id === id);
+        if (idx !== -1) appState.events[idx] = evData;
+      } else {
+        appState.events.push(evData);
+        if (appState.isGoogleConnected && appState.googleAccessToken) await pushEventToGoogleCalendar(evData);
+      }
+      saveState();
+      renderCalendar();
+      closeModal('event-modal');
+      showToast('Impegno salvato!', 'success');
+    }
+
+    function deleteCurrentEvent() {
+      const id = document.getElementById('event-id').value;
+      appState.events = appState.events.filter(e => e.id !== id);
+      saveState();
+      renderCalendar();
+      closeModal('event-modal');
+      showToast('Impegno eliminato', 'info');
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. TASKS & SHOPPING LIST (DESKTOP SIDEBAR + MOBILE VIEW)
+    // -------------------------------------------------------------------------
+    function setTaskTab(tab) {
+      appState.taskTab = tab;
+      document.querySelectorAll('.task-tab-btn').forEach(btn => {
+        const active = btn.dataset.tasktab === tab;
+        btn.className = `task-tab-btn py-1.5 rounded-xl text-[11px] font-bold transition-all ${
+          active ? 'themed-accent-btn shadow-2xs' : 'themed-subtle themed-text-muted'
+        }`;
+      });
+      renderTasks();
+    }
+
+    function renderTasks() {
+      const filtered = appState.tasks
+        .filter(t => (appState.taskTab === 'all' || t.category === appState.taskTab) && (appState.selectedMemberFilter === 'all' || t.memberId === appState.selectedMemberFilter))
+        .sort((a, b) => Number(a.completed) - Number(b.completed));
+
+      const pendingCount = appState.tasks.filter(t => !t.completed).length;
+      document.getElementById('tasks-counter').textContent = `${pendingCount} da fare`;
+      const badge = document.getElementById('mob-tasks-badge');
+      if (badge) badge.style.display = pendingCount > 0 ? 'block' : 'none';
+
+      const listHtml = filtered.length === 0
+        ? `<div class="text-center py-8 themed-text-muted text-xs font-semibold">Nessun elemento in lista</div>`
+        : filtered.map(task => {
+            const mem = getMemberInfo(task.memberId);
+            const catIcon = task.category === 'shopping' ? '🛒' : task.category === 'school' ? '🎒' : '🏠';
+            return `
+              <div class="themed-card border themed-border rounded-2xl p-2.5 flex items-center justify-between gap-2.5 ${task.completed ? 'opacity-55' : ''}">
+                <button onclick="toggleTask('${task.id}')" class="flex items-center gap-2.5 flex-1 text-left min-h-[36px]">
+                  <div class="w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 ${task.completed ? 'bg-emerald-500 border-emerald-500 text-white' : 'themed-border'}">
+                    ${task.completed ? '<i data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>' : ''}
+                  </div>
+                  <div class="min-w-0 flex-1">
+                    <div class="text-xs sm:text-sm font-semibold ${task.completed ? 'line-through themed-text-muted' : ''} leading-snug">${catIcon} ${task.text}</div>
+                    <div class="flex items-center gap-1 mt-0.5">
+                      <span class="w-2 h-2 rounded-full ${mem.palette.dot}"></span>
+                      <span class="text-[10px] themed-text-muted font-medium">${mem.name}</span>
+                    </div>
+                  </div>
+                </button>
+                <button onclick="deleteTask('${task.id}')" class="w-8 h-8 rounded-xl themed-text-muted hover:text-rose-500 flex items-center justify-center shrink-0">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            `;
+          }).join('');
+
+      const desktopList = document.getElementById('desktop-tasks-list');
+      if (desktopList) desktopList.innerHTML = listHtml;
+      if (appState.activeSection === 'tasks-mobile') renderMobileTasksPane();
+      lucide.createIcons();
+    }
+
+    function renderMobileTasksPane() {
+      const pane = document.getElementById('section-tasks-mobile');
+      const desktopHtml = document.getElementById('desktop-tasks-list')?.innerHTML || '';
+      pane.innerHTML = `
+        <div class="themed-card border-b themed-border p-3 shrink-0 space-y-2.5">
+          <div class="grid grid-cols-4 gap-1">
+            <button onclick="setTaskTab('all')" data-tasktab="all" class="task-tab-btn py-1.5 rounded-xl text-[11px] font-bold ${appState.taskTab === 'all' ? 'themed-accent-btn' : 'themed-subtle'}">Tutti</button>
+            <button onclick="setTaskTab('shopping')" data-tasktab="shopping" class="task-tab-btn py-1.5 rounded-xl text-[11px] font-bold ${appState.taskTab === 'shopping' ? 'themed-accent-btn' : 'themed-subtle'}">🛒 Spesa</button>
+            <button onclick="setTaskTab('todo')" data-tasktab="todo" class="task-tab-btn py-1.5 rounded-xl text-[11px] font-bold ${appState.taskTab === 'todo' ? 'themed-accent-btn' : 'themed-subtle'}">🏠 Casa</button>
+            <button onclick="setTaskTab('school')" data-tasktab="school" class="task-tab-btn py-1.5 rounded-xl text-[11px] font-bold ${appState.taskTab === 'school' ? 'themed-accent-btn' : 'themed-subtle'}">🎒 Scuola</button>
+          </div>
+          <form onsubmit="handleQuickTaskSubmit(event, 'mobile')" class="flex items-center gap-1.5">
+            <select id="mobile-task-category" class="h-11 px-2 rounded-xl border themed-input text-xs font-bold">
+              <option value="shopping">🛒 Spesa</option>
+              <option value="todo">🏠 Casa</option>
+              <option value="school">🎒 Scuola</option>
+            </select>
+            <input id="mobile-task-input" type="text" placeholder="Aggiungi prodotto o task..." class="flex-1 h-11 px-3 rounded-xl border themed-input text-sm" required />
+            <button type="submit" class="w-11 h-11 rounded-xl themed-accent-btn flex items-center justify-center shrink-0">
+              <i data-lucide="plus" class="w-5 h-5"></i>
+            </button>
+          </form>
+        </div>
+        <div class="flex-1 overflow-y-auto p-3 space-y-2">${desktopHtml}</div>
+      `;
+      lucide.createIcons();
+    }
+
+    function handleQuickTaskSubmit(e, source) {
+      e.preventDefault();
+      const inp = document.getElementById(`${source}-task-input`);
+      const cat = document.getElementById(`${source}-task-category`).value;
+      const text = inp.value.trim();
+      if (!text) return;
+
+      appState.tasks.unshift({
+        id: 'tk-' + Date.now(),
+        text,
+        category: cat,
+        memberId: appState.selectedMemberFilter === 'all' ? 'famiglia' : appState.selectedMemberFilter,
+        completed: false
+      });
+      inp.value = '';
+      saveState();
+      renderTasks();
+      showToast('Aggiunto alla lista!', 'success');
+    }
+
+    function toggleTask(id) {
+      const t = appState.tasks.find(x => x.id === id);
+      if (t) {
+        t.completed = !t.completed;
+        saveState();
+        renderTasks();
+      }
+    }
+
+    function deleteTask(id) {
+      appState.tasks = appState.tasks.filter(x => x.id !== id);
+      saveState();
+      renderTasks();
+    }
+
+    // -------------------------------------------------------------------------
+    // 6. WEEKLY MEAL PLANNER (PASTI SETTIMANALI)
+    // -------------------------------------------------------------------------
+    function toggleExtraMeals(checked) {
+      appState.showExtraMeals = checked;
+      saveState();
+      renderMeals();
+    }
+
+    function renderMeals() {
+      const container = document.getElementById('meals-container');
+      const slots = appState.showExtraMeals
+        ? [
+            { key: 'colazione', label: '☕ Colazione', color: 'text-amber-600' },
+            { key: 'pranzo', label: '☀️ Pranzo', color: 'text-orange-600' },
+            { key: 'merenda', label: '🍎 Merenda', color: 'text-emerald-600' },
+            { key: 'cena', label: '🌙 Cena', color: 'text-indigo-600' }
+          ]
+        : [
+            { key: 'pranzo', label: '☀️ Pranzo', color: 'text-orange-600' },
+            { key: 'cena', label: '🌙 Cena', color: 'text-indigo-600' }
+          ];
+
+      let html = `<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">`;
+      DAYS_OF_WEEK.forEach(day => {
+        const dayData = appState.meals[day.key] || {};
+        html += `
+          <div class="themed-card border themed-border rounded-2xl p-3.5 flex flex-col justify-between space-y-2.5">
+            <div class="flex items-center justify-between border-b themed-border pb-2">
+              <h3 class="font-display font-extrabold text-base">${day.label}</h3>
+              ${dayData.ingredients ? `
+                <button onclick="quickSendDayIngredients('${day.key}')" title="Invia ingredienti di ${day.label} nella Lista Spesa" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-700 flex items-center gap-1 hover:opacity-80">
+                  <i data-lucide="shopping-cart" class="w-3 h-3"></i>
+                  <span>+ Spesa</span>
+                </button>
+              ` : ''}
+            </div>
+            <div class="space-y-2">
+              ${slots.map(s => `
+                <div onclick="openMealModal('${day.key}', '${s.key}')" class="themed-subtle border themed-border rounded-xl p-2.5 cursor-pointer hover:opacity-85 active:scale-[0.99] transition-all">
+                  <div class="text-[10px] font-extrabold uppercase tracking-wider ${s.color}">${s.label}</div>
+                  <div class="text-xs sm:text-sm font-bold mt-0.5">${dayData[s.key] || 'Tocca per scegliere...'}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      });
+      html += `</div>`;
+      container.innerHTML = html;
+      lucide.createIcons();
+    }
+
+    function openMealModal(dayKey, slotKey) {
+      const dayObj = DAYS_OF_WEEK.find(d => d.key === dayKey);
+      const dayData = appState.meals[dayKey] || {};
+      document.getElementById('meal-day-key').value = dayKey;
+      document.getElementById('meal-slot-key').value = slotKey;
+      document.getElementById('meal-modal-subtitle').textContent = `${dayObj?.label || dayKey} — ${slotKey.toUpperCase()}`;
+      document.getElementById('meal-dish-input').value = dayData[slotKey] || '';
+      document.getElementById('meal-ingredients-input').value = dayData.ingredients || '';
+
+      document.getElementById('meal-quick-suggestions').innerHTML = QUICK_MEAL_IDEAS.map(idea => `
+        <button type="button" onclick="document.getElementById('meal-dish-input').value='${idea}'" class="text-[11px] font-semibold themed-subtle border themed-border px-2.5 py-1 rounded-xl hover:opacity-80">
+          ${idea}
+        </button>
+      `).join('');
+
+      document.getElementById('meal-modal').classList.remove('hidden');
+    }
+
+    function saveMealFromModal(e) {
+      e.preventDefault();
+      const dayKey = document.getElementById('meal-day-key').value;
+      const slotKey = document.getElementById('meal-slot-key').value;
+      if (!appState.meals[dayKey]) appState.meals[dayKey] = {};
+      appState.meals[dayKey][slotKey] = document.getElementById('meal-dish-input').value.trim();
+      appState.meals[dayKey].ingredients = document.getElementById('meal-ingredients-input').value.trim();
+      saveState();
+      renderMeals();
+      closeModal('meal-modal');
+      showToast('Menu aggiornato!', 'success');
+    }
+
+    function sendMealIngredientsToShopping() {
+      const raw = document.getElementById('meal-ingredients-input').value.trim();
+      if (!raw) {
+        showToast('Inserisci prima almeno un ingrediente!', 'error');
+        return;
+      }
+      const items = raw.split(',').map(s => s.trim()).filter(Boolean);
+      items.forEach((item, i) => {
+        appState.tasks.unshift({
+          id: 'tk-' + Date.now() + '-' + i,
+          text: item.charAt(0).toUpperCase() + item.slice(1),
+          category: 'shopping',
+          memberId: 'famiglia',
+          completed: false
+        });
+      });
+      saveState();
+      renderTasks();
+      showToast(`${items.length} ingredienti inviati alla Lista Spesa!`, 'success');
+    }
+
+    function quickSendDayIngredients(dayKey) {
+      const raw = appState.meals[dayKey]?.ingredients || '';
+      const items = raw.split(',').map(s => s.trim()).filter(Boolean);
+      items.forEach((item, i) => {
+        appState.tasks.unshift({
+          id: 'tk-' + Date.now() + '-' + i,
+          text: item.charAt(0).toUpperCase() + item.slice(1),
+          category: 'shopping',
+          memberId: 'famiglia',
+          completed: false
+        });
+      });
+      saveState();
+      renderTasks();
+      showToast(`Ingredienti di ${dayKey.toUpperCase()} aggiunti alla spesa!`, 'success');
+    }
+
+    async function generateWeeklyMenuWithAI() {
+      const btn = document.getElementById('ai-menu-btn');
+      btn.disabled = true;
+      btn.innerHTML = `<span class="animate-pulse">Creazione menu...</span>`;
+
+      const sampleMenus = [
+        {
+          lun: { colazione: 'Latte e fette biscottate', pranzo: 'Pasta con zucchine e ricotta', merenda: 'Mela', cena: 'Polpette al sugo e piselli', ingredients: 'Zucchine, ricotta, carne macinata, piselli' },
+          mar: { colazione: 'Yogurt e miele', pranzo: 'Riso venere con gamberetti e zucchine', merenda: 'Banana', cena: 'Omelette al formaggio e carote', ingredients: 'Riso venere, gamberetti, uova, formaggio' },
+          mer: { colazione: 'Latte e cereali', pranzo: 'Trofie al pesto e fagiolini', merenda: 'Pera', cena: 'Petto di tacchino al limone', ingredients: 'Trofie, pesto, fagiolini, petto di tacchino' },
+          gio: { colazione: 'Biscotti integrali', pranzo: 'Pasta e lenticchie', merenda: 'Yogurt alla frutta', cena: 'Salmone al forno e spinaci', ingredients: 'Lenticchie, salmone, spinaci' },
+          ven: { colazione: 'Pane e marmellata', pranzo: 'Risotto alla zucca', merenda: 'Arancia', cena: 'Pizza margherita fatta in casa', ingredients: 'Zucca, riso, farina, mozzarella' },
+          sab: { colazione: 'Pancake', pranzo: 'Tagliatelle al ragù', merenda: 'Macedonia', cena: 'Piadina prosciutto e squacquerone', ingredients: 'Tagliatelle, macinato, piadine, prosciutto' },
+          dom: { colazione: 'Torta di mele', pranzo: 'Arrosto di vitello con patate arrosto', merenda: 'Gelato', cena: 'Vellutata di verdure e crostini', ingredients: 'Arrosto, patate, verdure per vellutata' }
+        }
+      ];
+
+      try {
+        const apiKey = "";
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: 'Genera un menu settimanale sano e adatto a una famiglia italiana con bambini (lun-dom) con colazione, pranzo, merenda, cena e ingredients.' }] }],
+            generationConfig: { responseMimeType: 'application/json' }
+          })
+        });
+        if (!res.ok) throw new Error('fallback');
+        const data = await res.json();
+        const parsed = JSON.parse(data.candidates[0].content.parts[0].text);
+        if (parsed.lun && parsed.dom) appState.meals = parsed;
+        else appState.meals = sampleMenus[0];
+      } catch (e) {
+        appState.meals = sampleMenus[0];
+      } finally {
+        saveState();
+        renderMeals();
+        btn.disabled = false;
+        btn.innerHTML = `<i data-lucide="sparkles" class="w-4 h-4"></i><span>Genera menu con AI</span>`;
+        lucide.createIcons();
+        showToast('Nuovo menu settimanale generato!', 'success');
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 7. KIDS POINTS & REWARDS BOARD (PUNTI & PREMI FIGLI)
+    // -------------------------------------------------------------------------
+    function renderRewards() {
+      const container = document.getElementById('rewards-container');
+      let html = `<div class="grid grid-cols-1 xl:grid-cols-2 gap-4">`;
+
+      appState.kids.forEach(kid => {
+        const palette = COLOR_PALETTE[kid.color] || COLOR_PALETTE.purple;
+        const pct = Math.min(100, Math.max(0, Math.round((kid.points / kid.goalTarget) * 100)));
+        const reached = kid.points >= kid.goalTarget;
+
+        html += `
+          <div class="themed-card border themed-border rounded-3xl p-4 sm:p-5 flex flex-col justify-between space-y-4">
+            <!-- Kid Header & Points Counter -->
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-2xl ${palette.pill} flex items-center justify-center font-display text-xl font-extrabold shadow-xs">
+                  ${kid.name.charAt(0)}
+                </div>
+                <div>
+                  <h3 class="font-display text-lg font-extrabold">${kid.name}</h3>
+                  <p class="text-xs themed-text-muted">Obiettivo: <strong>${kid.goalTitle}</strong></p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                <div class="px-3.5 py-2 rounded-2xl themed-subtle border themed-border text-center">
+                  <div class="font-display text-xl font-extrabold leading-none">⭐ ${kid.points}</div>
+                  <div class="text-[10px] font-bold themed-text-muted mt-0.5">su ${kid.goalTarget}</div>
+                </div>
+                <button onclick="openEditKidModal('${kid.id}')" title="Modifica premio/target" class="w-9 h-9 rounded-xl border themed-border themed-subtle flex items-center justify-center">
+                  <i data-lucide="pencil" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-xs font-bold">
+                <span>Avanzamento Premio</span>
+                <span>${pct}%</span>
+              </div>
+              <div class="w-full h-3.5 rounded-full themed-subtle overflow-hidden border themed-border">
+                <div class="h-full ${palette.dot} transition-all duration-500 rounded-full" style="width: ${pct}%"></div>
+              </div>
+              ${reached ? `
+                <div class="pt-1 flex items-center justify-between bg-emerald-500/15 text-emerald-700 px-3 py-2 rounded-xl text-xs font-bold">
+                  <span>🎉 Obiettivo raggiunto!</span>
+                  <button onclick="redeemKidReward('${kid.id}')" class="px-3 py-1 rounded-lg bg-emerald-600 text-white font-extrabold">
+                    Riscatta Premio (-${kid.goalTarget} pt)
+                  </button>
+                </div>
+              ` : ''}
+            </div>
+
+            <!-- Positive Behavior Buttons (+ Points) -->
+            <div>
+              <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-600 mb-1.5">👍 Comportamenti Positivi</div>
+              <div class="flex flex-wrap gap-1.5">
+                ${kid.positiveActions.map(act => `
+                  <button onclick="adjustKidPoints('${kid.id}', ${act.pts}, '${act.label}')" class="px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 active:scale-95 text-emerald-700 text-xs font-bold transition-all">
+                    +${act.pts} ${act.label}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- Negative Behavior Buttons (- Points) -->
+            <div>
+              <div class="text-[11px] font-extrabold uppercase tracking-wider text-rose-600 mb-1.5">👎 Monellerie</div>
+              <div class="flex flex-wrap gap-1.5">
+                ${kid.negativeActions.map(act => `
+                  <button onclick="adjustKidPoints('${kid.id}', ${act.pts}, '${act.label}')" class="px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 active:scale-95 text-rose-700 text-xs font-bold transition-all">
+                    ${act.pts} ${act.label}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- Recent History -->
+            <div class="themed-subtle rounded-2xl p-3 border themed-border">
+              <div class="text-[10px] font-extrabold uppercase tracking-wider themed-text-muted mb-1.5">Ultime azioni</div>
+              <div class="space-y-1 max-h-24 overflow-y-auto">
+                ${(kid.history || []).slice(0, 4).map(h => `
+                  <div class="flex items-center justify-between text-xs">
+                    <span class="font-semibold ${h.pts >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${h.text}</span>
+                    <span class="text-[10px] themed-text-muted">${h.time}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      });
+
+      html += `</div>`;
+      container.innerHTML = html;
+      lucide.createIcons();
+    }
+
+    function adjustKidPoints(kidId, delta, reason) {
+      const kid = appState.kids.find(k => k.id === kidId);
+      if (!kid) return;
+      kid.points = Math.max(0, kid.points + delta);
+      const nowTime = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+      const sign = delta > 0 ? `+${delta}` : `${delta}`;
+      kid.history.unshift({ text: `${sign} ${reason}`, pts: delta, time: `Oggi, ${nowTime}` });
+      saveState();
+      renderRewards();
+      showToast(`${kid.name}: ${sign} punti (${reason})`, delta > 0 ? 'success' : 'info');
+    }
+
+    function redeemKidReward(kidId) {
+      const kid = appState.kids.find(k => k.id === kidId);
+      if (!kid) return;
+      kid.points = Math.max(0, kid.points - kid.goalTarget);
+      const nowTime = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+      kid.history.unshift({ text: `🎁 Premio riscattato: ${kid.goalTitle}`, pts: -kid.goalTarget, time: `Oggi, ${nowTime}` });
+      saveState();
+      renderRewards();
+      showToast(`Premio "${kid.goalTitle}" riscattato per ${kid.name}!`, 'success');
+    }
+
+    function openEditKidModal(kidId) {
+      const kid = appState.kids.find(k => k.id === kidId);
+      if (!kid) return;
+      document.getElementById('kid-modal-title').textContent = `Modifica Premio — ${kid.name}`;
+      document.getElementById('kid-id').value = kid.id;
+      document.getElementById('kid-name').value = kid.name;
+      document.getElementById('kid-points').value = kid.points;
+      document.getElementById('kid-goal-title').value = kid.goalTitle;
+      document.getElementById('kid-goal-target').value = kid.goalTarget;
+      document.getElementById('kid-modal').classList.remove('hidden');
+    }
+
+    function openAddKidModal() {
+      document.getElementById('kid-modal-title').textContent = 'Aggiungi Bambino/a';
+      document.getElementById('kid-id').value = '';
+      document.getElementById('kid-name').value = '';
+      document.getElementById('kid-points').value = 0;
+      document.getElementById('kid-goal-title').value = 'Gelato o Gita al parco';
+      document.getElementById('kid-goal-target').value = 15;
+      document.getElementById('kid-modal').classList.remove('hidden');
+    }
+
+    function saveKidFromModal(e) {
+      e.preventDefault();
+      const id = document.getElementById('kid-id').value;
+      const name = document.getElementById('kid-name').value.trim();
+      const points = Number(document.getElementById('kid-points').value) || 0;
+      const goalTitle = document.getElementById('kid-goal-title').value.trim();
+      const goalTarget = Math.max(1, Number(document.getElementById('kid-goal-target').value) || 20);
+
+      if (id) {
+        const kid = appState.kids.find(k => k.id === id);
+        if (kid) {
+          kid.name = name;
+          kid.points = points;
+          kid.goalTitle = goalTitle;
+          kid.goalTarget = goalTarget;
+        }
+      } else {
+        appState.kids.push({
+          id: 'kid-' + Date.now(),
+          name,
+          color: 'blue',
+          points,
+          goalTitle,
+          goalTarget,
+          positiveActions: [
+            { label: 'Compiti fatti', pts: 2 },
+            { label: 'Riordinato', pts: 1 },
+            { label: 'Lavato i denti', pts: 1 }
+          ],
+          negativeActions: [
+            { label: 'Capricci', pts: -1 },
+            { label: 'Disordine', pts: -1 }
+          ],
+          history: []
+        });
+      }
+      saveState();
+      renderRewards();
+      closeModal('kid-modal');
+      showToast('Bacheca punti salvata!', 'success');
+    }
+
+    // -------------------------------------------------------------------------
+    // 7B. DEADLINES SCHEDULER (SCADENZARIO TASSE & MANUTENZIONI)
+    // -------------------------------------------------------------------------
+    function getDeadlineStatus(dueDateStr) {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const [y, m, d] = dueDateStr.split('-').map(Number);
+      const due = new Date(y, (m || 1) - 1, d || 1);
+      due.setHours(0, 0, 0, 0);
+      const diffDays = Math.round((due - today) / (1000 * 60 * 60 * 24));
+
+      if (diffDays < 0) {
+        return { key: 'overdue', label: `Scaduta da ${Math.abs(diffDays)} gg`, badge: 'bg-rose-500/15 text-rose-700 border-rose-500/30' };
+      }
+      if (diffDays <= 15) {
+        return { key: 'soon', label: diffDays === 0 ? 'Scade oggi' : `Entro ${diffDays} gg`, badge: 'bg-amber-500/15 text-amber-700 border-amber-500/30' };
+      }
+      return { key: 'planned', label: `Tra ${diffDays} gg`, badge: 'bg-emerald-500/15 text-emerald-700 border-emerald-500/30' };
+    }
+
+    function computeNextDueDate(currentDateStr, recurrence) {
+      const [y, m, d] = currentDateStr.split('-').map(Number);
+      const base = new Date(y, (m || 1) - 1, d || 1);
+      if (recurrence === 'monthly') base.setMonth(base.getMonth() + 1);
+      else if (recurrence === 'quarterly') base.setMonth(base.getMonth() + 3);
+      else if (recurrence === 'semiannual') base.setMonth(base.getMonth() + 6);
+      else if (recurrence === 'annual') base.setFullYear(base.getFullYear() + 1);
+      else if (recurrence === 'biennial') base.setFullYear(base.getFullYear() + 2);
+      return formatDateISO(base);
+    }
+
+    function setDeadlineCategoryFilter(cat) {
+      appState.deadlineCategoryFilter = cat;
+      renderDeadlines();
+    }
+
+    function renderDeadlines() {
+      const catBar = document.getElementById('deadline-category-bar');
+      const pillsEl = document.getElementById('deadline-urgency-pills');
+      const container = document.getElementById('deadlines-container');
+
+      const allItems = [...appState.deadlines];
+      const overdueCount = allItems.filter(x => !x.completed && getDeadlineStatus(x.dueDate).key === 'overdue').length;
+      const soonCount = allItems.filter(x => !x.completed && getDeadlineStatus(x.dueDate).key === 'soon').length;
+
+      if (catBar) {
+        const isAll = appState.deadlineCategoryFilter === 'all';
+        let barHtml = `<button onclick="setDeadlineCategoryFilter('all')" class="px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 ${isAll ? 'themed-accent-btn' : 'themed-card border themed-border'}">Tutte</button>`;
+        Object.entries(DEADLINE_CATEGORIES).forEach(([k, v]) => {
+          const active = appState.deadlineCategoryFilter === k;
+          barHtml += `<button onclick="setDeadlineCategoryFilter('${k}')" class="px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 ${active ? 'themed-accent-btn' : 'themed-card border themed-border'}">${v.icon} ${v.label}</button>`;
+        });
+        catBar.innerHTML = barHtml;
+      }
+
+      if (pillsEl) {
+        pillsEl.innerHTML = `
+          <span class="px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-700">${overdueCount} scadute</span>
+          <span class="px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-700">${soonCount} entro 15gg</span>
+        `;
+      }
+
+      const filtered = allItems
+        .filter(item => appState.deadlineCategoryFilter === 'all' || item.category === appState.deadlineCategoryFilter)
+        .sort((a, b) => Number(a.completed) - Number(b.completed) || a.dueDate.localeCompare(b.dueDate));
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="themed-card border themed-border rounded-2xl p-8 text-center themed-text-muted text-sm font-semibold">Nessuna scadenza in questa categoria.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(item => {
+        const cat = DEADLINE_CATEGORIES[item.category] || DEADLINE_CATEGORIES.other;
+        const st = item.completed
+          ? { label: 'Completata', badge: 'bg-slate-500/15 text-slate-600 border-slate-500/20' }
+          : getDeadlineStatus(item.dueDate);
+        const recLabel = RECURRENCE_LABELS[item.recurrence] || 'Una tantum';
+
+        return `
+          <div class="themed-card border themed-border rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${item.completed ? 'opacity-60' : ''}">
+            <div class="flex items-start gap-3 min-w-0 flex-1">
+              <button onclick="toggleCompleteDeadline('${item.id}')" title="Spunta / Rinnova scadenza" class="w-8 h-8 rounded-xl border-2 flex items-center justify-center shrink-0 mt-0.5 ${item.completed ? 'bg-emerald-600 border-emerald-600 text-white' : 'themed-border hover:border-indigo-500'}">
+                ${item.completed ? '<i data-lucide="check" class="w-4 h-4 stroke-[3]"></i>' : ''}
+              </button>
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${cat.badge}">${cat.icon} ${cat.label}</span>
+                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-full border ${st.badge}">${st.label}</span>
+                  <span class="text-[11px] font-semibold themed-subtle px-2 py-0.5 rounded-full themed-text-muted">🔁 ${recLabel}</span>
+                </div>
+                <div class="font-display text-sm sm:text-base font-extrabold ${item.completed ? 'line-through' : ''}">${item.title}</div>
+                <div class="flex flex-wrap items-center gap-3 text-xs themed-text-muted mt-1">
+                  <span>📅 Scadenza: <strong>${item.dueDate}</strong></span>
+                  ${item.amount ? `<span>💶 Importo: <strong>${Number(item.amount).toFixed(2)} €</strong></span>` : ''}
+                  ${item.notes ? `<span class="truncate">${item.notes}</span>` : ''}
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 self-end sm:self-center shrink-0">
+              <button onclick="openDeadlineModal('${item.id}')" class="px-3 py-2 rounded-xl border themed-border themed-subtle text-xs font-bold">Modifica</button>
+              <button onclick="deleteDeadlineById('${item.id}')" class="w-9 h-9 rounded-xl border themed-border text-rose-600 flex items-center justify-center">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function toggleCompleteDeadline(id) {
+      const item = appState.deadlines.find(d => d.id === id);
+      if (!item) return;
+
+      if (!item.completed && item.recurrence && item.recurrence !== 'once') {
+        const nextDate = computeNextDueDate(item.dueDate, item.recurrence);
+        item.dueDate = nextDate;
+        item.completed = false;
+        saveState();
+        renderDeadlines();
+        showToast(`Scadenza rinnovata! Prossima data: ${nextDate}`, 'success');
+      } else {
+        item.completed = !item.completed;
+        saveState();
+        renderDeadlines();
+        showToast(item.completed ? 'Scadenza segnata come completata!' : 'Scadenza riaperta', 'info');
+      }
+    }
+
+    function openDeadlineModal(id = null) {
+      const delBtn = document.getElementById('delete-deadline-btn');
+      if (id) {
+        const item = appState.deadlines.find(d => d.id === id);
+        if (!item) return;
+        document.getElementById('deadline-modal-title').textContent = 'Modifica Scadenza';
+        document.getElementById('deadline-id').value = item.id;
+        document.getElementById('deadline-title').value = item.title;
+        document.getElementById('deadline-category').value = item.category;
+        document.getElementById('deadline-recurrence').value = item.recurrence;
+        document.getElementById('deadline-date').value = item.dueDate;
+        document.getElementById('deadline-amount').value = item.amount || '';
+        document.getElementById('deadline-notes').value = item.notes || '';
+        delBtn.classList.remove('hidden');
+      } else {
+        document.getElementById('deadline-modal-title').textContent = 'Nuova Scadenza';
+        document.getElementById('deadline-id').value = '';
+        document.getElementById('deadline-title').value = '';
+        document.getElementById('deadline-category').value = 'auto';
+        document.getElementById('deadline-recurrence').value = 'annual';
+        document.getElementById('deadline-date').value = formatDateISO(new Date());
+        document.getElementById('deadline-amount').value = '';
+        document.getElementById('deadline-notes').value = '';
+        delBtn.classList.add('hidden');
+      }
+      document.getElementById('deadline-modal').classList.remove('hidden');
+    }
+
+    function saveDeadlineFromModal(e) {
+      e.preventDefault();
+      const id = document.getElementById('deadline-id').value;
+      const amtVal = document.getElementById('deadline-amount').value;
+      const payload = {
+        id: id || 'dl-' + Date.now(),
+        title: document.getElementById('deadline-title').value.trim(),
+        category: document.getElementById('deadline-category').value,
+        recurrence: document.getElementById('deadline-recurrence').value,
+        dueDate: document.getElementById('deadline-date').value,
+        amount: amtVal ? Number(amtVal) : null,
+        notes: document.getElementById('deadline-notes').value.trim(),
+        completed: false
+      };
+
+      if (id) {
+        const idx = appState.deadlines.findIndex(d => d.id === id);
+        if (idx !== -1) {
+          payload.completed = appState.deadlines[idx].completed;
+          appState.deadlines[idx] = payload;
+        }
+      } else {
+        appState.deadlines.push(payload);
+      }
+
+      saveState();
+      renderDeadlines();
+      closeModal('deadline-modal');
+      showToast('Scadenza salvata!', 'success');
+    }
+
+    function deleteCurrentDeadline() {
+      const id = document.getElementById('deadline-id').value;
+      deleteDeadlineById(id);
+      closeModal('deadline-modal');
+    }
+
+    function deleteDeadlineById(id) {
+      appState.deadlines = appState.deadlines.filter(d => d.id !== id);
+      saveState();
+      renderDeadlines();
+      showToast('Scadenza eliminata', 'info');
+    }
+
+    // -------------------------------------------------------------------------
+    // 7C. MONTHLY EXPENSES & AUTO-CALCULATED TOTAL (SPESE MENSILI)
+    // -------------------------------------------------------------------------
+    function onExpenseMonthChange(val) {
+      if (!val) return;
+      appState.selectedExpenseMonth = val;
+      renderExpenses();
+    }
+
+    function setExpenseCategoryFilter(cat) {
+      appState.expenseCategoryFilter = cat;
+      renderExpenses();
+    }
+
+    function renderExpenses() {
+      const container = document.getElementById('expenses-container');
+      const monthExpenses = appState.expenses.filter(ex => ex.month === appState.selectedExpenseMonth);
+      const totalMonth = monthExpenses.reduce((sum, ex) => sum + Number(ex.amount || 0), 0);
+
+      // Breakdown by category for the selected month
+      const byCategory = {};
+      Object.keys(EXPENSE_CATEGORIES).forEach(k => { byCategory[k] = 0; });
+      monthExpenses.forEach(ex => {
+        const k = EXPENSE_CATEGORIES[ex.category] ? ex.category : 'other';
+        byCategory[k] += Number(ex.amount || 0);
+      });
+
+      const filteredList = monthExpenses
+        .filter(ex => appState.expenseCategoryFilter === 'all' || ex.category === appState.expenseCategoryFilter)
+        .sort((a, b) => b.date.localeCompare(a.date));
+
+      const hasBudget = appState.monthlyBudget > 0;
+      const budgetPct = hasBudget ? Math.min(100, Math.round((totalMonth / appState.monthlyBudget) * 100)) : 0;
+      const overBudget = hasBudget && totalMonth > appState.monthlyBudget;
+
+      let html = `
+        <!-- Auto-Calculated Monthly Total & Budget Summary Card -->
+        <div class="themed-card border themed-border rounded-3xl p-4 sm:p-5 space-y-3">
+          <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <div>
+              <div class="text-[11px] font-extrabold uppercase tracking-wider themed-text-muted">Totale Spese (${appState.selectedExpenseMonth})</div>
+              <div class="font-display text-2xl sm:text-3xl font-extrabold mt-0.5">${totalMonth.toFixed(2)} €</div>
+            </div>
+            <div class="text-right">
+              <span class="text-xs font-bold px-3 py-1 rounded-full themed-subtle">${monthExpenses.length} movimenti</span>
+              ${hasBudget ? `<div class="text-xs font-bold mt-1 ${overBudget ? 'text-rose-600' : 'themed-text-muted'}">Budget: ${appState.monthlyBudget.toFixed(2)} € (${budgetPct}%)</div>` : ''}
+            </div>
+          </div>
+
+          ${hasBudget ? `
+            <div class="w-full h-3 rounded-full themed-subtle overflow-hidden border themed-border">
+              <div class="h-full transition-all duration-300 ${overBudget ? 'bg-rose-600' : 'bg-emerald-600'}" style="width: ${budgetPct}%"></div>
+            </div>
+          ` : ''}
+
+          <!-- Category Totals Mini-Grid -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+            ${Object.entries(EXPENSE_CATEGORIES).filter(([k]) => byCategory[k] > 0 || k === 'food' || k === 'auto' || k === 'home' || k === 'kids').slice(0, 4).map(([k, info]) => `
+              <div class="themed-subtle border themed-border rounded-xl p-2.5">
+                <div class="text-[11px] font-bold themed-text-muted">${info.icon} ${info.label}</div>
+                <div class="font-display text-sm font-extrabold mt-0.5">${byCategory[k].toFixed(2)} €</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <!-- Add Expense Form -->
+        <form onsubmit="addExpenseFromForm(event)" class="themed-card border themed-border rounded-3xl p-4 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+          <div class="sm:col-span-3">
+            <label class="block text-[10px] font-extrabold uppercase tracking-wider themed-text-muted mb-1">Categoria</label>
+            <select id="exp-cat-input" class="w-full h-11 px-2.5 rounded-xl border themed-input text-xs font-bold">
+              ${Object.entries(EXPENSE_CATEGORIES).map(([k, v]) => `<option value="${k}">${v.icon} ${v.label}</option>`).join('')}
+            </select>
+          </div>
+          <div class="sm:col-span-4">
+            <label class="block text-[10px] font-extrabold uppercase tracking-wider themed-text-muted mb-1">Descrizione</label>
+            <input type="text" id="exp-desc-input" required placeholder="Es. Spesa, benzina, farmacia..." class="w-full h-11 px-3 rounded-xl border themed-input text-sm font-medium" />
+          </div>
+          <div class="sm:col-span-3">
+            <label class="block text-[10px] font-extrabold uppercase tracking-wider themed-text-muted mb-1">Importo (€)</label>
+            <input type="number" step="0.01" min="0.01" id="exp-amount-input" required placeholder="0.00" class="w-full h-11 px-3 rounded-xl border themed-input text-sm font-bold" />
+          </div>
+          <div class="sm:col-span-2">
+            <button type="submit" class="w-full h-11 rounded-xl themed-accent-btn text-xs font-extrabold flex items-center justify-center gap-1 shadow-2xs">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Aggiungi</span>
+            </button>
+          </div>
+        </form>
+
+        <!-- Category Filter Chips -->
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <button onclick="setExpenseCategoryFilter('all')" class="px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 ${appState.expenseCategoryFilter === 'all' ? 'themed-accent-btn' : 'themed-card border themed-border'}">Tutte</button>
+          ${Object.entries(EXPENSE_CATEGORIES).map(([k, v]) => `
+            <button onclick="setExpenseCategoryFilter('${k}')" class="px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 ${appState.expenseCategoryFilter === k ? 'themed-accent-btn' : 'themed-card border themed-border'}">${v.icon} ${v.label}</button>
+          `).join('')}
+        </div>
+
+        <!-- Expenses List -->
+        <div class="space-y-2">
+          ${filteredList.length === 0 ? `
+            <div class="themed-card border themed-border rounded-2xl p-6 text-center themed-text-muted text-xs font-semibold">Nessuna spesa registrata per questo mese/filtro.</div>
+          ` : filteredList.map(ex => {
+            const cat = EXPENSE_CATEGORIES[ex.category] || EXPENSE_CATEGORIES.other;
+            return `
+              <div class="themed-card border themed-border rounded-2xl p-3.5 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-10 h-10 rounded-xl themed-subtle border themed-border flex items-center justify-center text-base shrink-0">${cat.icon}</div>
+                  <div class="min-w-0">
+                    <div class="text-sm font-bold truncate">${ex.description}</div>
+                    <div class="text-[11px] themed-text-muted">${cat.label} • ${ex.date}</div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-3 shrink-0">
+                  <span class="font-display text-sm sm:text-base font-extrabold">${Number(ex.amount).toFixed(2)} €</span>
+                  <button onclick="deleteExpenseById('${ex.id}')" class="w-8 h-8 rounded-xl border themed-border text-rose-600 flex items-center justify-center">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      container.innerHTML = html;
+      lucide.createIcons();
+    }
+
+    function addExpenseFromForm(e) {
+      e.preventDefault();
+      const cat = document.getElementById('exp-cat-input').value;
+      const desc = document.getElementById('exp-desc-input').value.trim();
+      const amount = Number(document.getElementById('exp-amount-input').value);
+      if (!desc || !amount || amount <= 0) return;
+
+      const todayStr = formatDateISO(new Date());
+      const monthStr = appState.selectedExpenseMonth || todayStr.slice(0, 7);
+      const dateStr = todayStr.startsWith(monthStr) ? todayStr : `${monthStr}-01`;
+
+      appState.expenses.unshift({
+        id: 'exp-' + Date.now(),
+        date: dateStr,
+        month: monthStr,
+        category: cat,
+        description: desc,
+        amount
+      });
+
+      document.getElementById('exp-desc-input').value = '';
+      document.getElementById('exp-amount-input').value = '';
+      saveState();
+      renderExpenses();
+      showToast(`Spesa di ${amount.toFixed(2)} € aggiunta!`, 'success');
+    }
+
+    function deleteExpenseById(id) {
+      appState.expenses = appState.expenses.filter(ex => ex.id !== id);
+      saveState();
+      renderExpenses();
+      showToast('Spesa eliminata', 'info');
+    }
+
+    function openBudgetEdit() {
+      document.getElementById('budget-amount-input').value = appState.monthlyBudget;
+      document.getElementById('budget-modal').classList.remove('hidden');
+    }
+
+    function saveMonthlyBudget(e) {
+      e.preventDefault();
+      appState.monthlyBudget = Math.max(0, Number(document.getElementById('budget-amount-input').value) || 0);
+      saveState();
+      renderExpenses();
+      closeModal('budget-modal');
+      showToast('Budget mensile aggiornato!', 'success');
+    }
+
+    // -------------------------------------------------------------------------
+    // 8. LIVE ANSA RSS FEED (WITH CORS PROXY + GRACEFUL FALLBACK)
+    // -------------------------------------------------------------------------
+    async function fetchAnsaNews(manual = false) {
+      const tickerEl = document.getElementById('ansa-ticker-headline');
+      const rssUrl = 'https://www.ansa.it/sito/notizie/topnews/topnews_rss.xml';
+      const proxyUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rssUrl)}`;
+
+      try {
+        const res = await fetch(proxyUrl);
+        if (!res.ok) throw new Error('Proxy RSS non raggiungibile');
+        const data = await res.json();
+        if (data.status === 'ok' && Array.isArray(data.items) && data.items.length > 0) {
+          appState.ansaArticles = data.items.slice(0, 12).map(item => ({
+            title: item.title,
+            description: (item.description || '').replace(/<[^>]*>?/gm, '').trim(),
+            link: item.link,
+            pubDate: item.pubDate
+          }));
+        } else {
+          throw new Error('Feed vuoto');
+        }
+      } catch (err) {
+        // Fallback headlines when offline or sandbox blocks external RSS
+        appState.ansaArticles = [
+          { title: 'ANSA Top News — Tocca "Aggiorna" per caricare il feed RSS in tempo reale sul Surface', description: 'Il feed ufficiale ANSA Top News si aggiorna automaticamente ogni volta che apri la dashboard in cucina.', link: 'https://www.ansa.it', pubDate: new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) },
+          { title: 'Meteo Italia: weekend stabile al Centro-Nord, schiarite al Sud', description: 'Previsioni aggiornate per i prossimi giorni su tutta la penisola.', link: 'https://www.ansa.it', pubDate: 'Oggi' },
+          { title: 'Tecnologia e Famiglia: cresce l’uso degli smart display domestici in cucina', description: 'Calendari condivisi e assistenti vocali semplificano l’organizzazione quotidiana.', link: 'https://www.ansa.it', pubDate: 'Oggi' }
+        ];
+      }
+
+      if (appState.ansaArticles.length > 0 && tickerEl) {
+        tickerEl.textContent = appState.ansaArticles[0].title;
+      }
+      renderNewsSection();
+      if (manual) showToast('Notizie ANSA aggiornate!', 'success');
+    }
+
+    function renderNewsSection() {
+      const container = document.getElementById('news-container');
+      const updatedEl = document.getElementById('ansa-last-updated');
+      if (updatedEl) updatedEl.textContent = `Aggiornato alle ${new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}`;
+
+      container.innerHTML = appState.ansaArticles.map(art => `
+        <a href="${art.link}" target="_blank" rel="noopener noreferrer" class="block themed-card border themed-border rounded-2xl p-4 hover:opacity-90 transition-all">
+          <div class="flex items-center justify-between gap-2 text-[11px] font-bold text-emerald-700 mb-1">
+            <span>ANSA TOP NEWS</span>
+            <span class="themed-text-muted">${art.pubDate || ''}</span>
+          </div>
+          <h3 class="font-display text-base sm:text-lg font-extrabold leading-snug">${art.title}</h3>
+          ${art.description ? `<p class="text-xs sm:text-sm themed-text-muted mt-1.5 leading-relaxed line-clamp-2">${art.description}</p>` : ''}
+        </a>
+      `).join('');
+    }
+
+    // -------------------------------------------------------------------------
+    // 9. GEMINI AI NATURAL LANGUAGE & VOICE COMMANDS
+    // -------------------------------------------------------------------------
+    let recognition = null;
+    let isRecording = false;
+
+    function toggleVoiceRecognition() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        showToast('Usa la barra di testo qui accanto per scrivere a Gemini!', 'info');
+        return;
+      }
+      if (isRecording && recognition) {
+        recognition.stop();
+        return;
+      }
+      recognition = new SpeechRecognition();
+      recognition.lang = 'it-IT';
+      const micBtn = document.getElementById('mic-btn');
+      recognition.onstart = () => {
+        isRecording = true;
+        micBtn.classList.add('mic-recording');
+        showToast('In ascolto... parla ora!', 'info');
+      };
+      recognition.onresult = (e) => {
+        const transcript = e.results[0][0].transcript;
+        document.getElementById('ai-input').value = transcript;
+        processAiPrompt(transcript);
+      };
+      recognition.onend = () => {
+        isRecording = false;
+        micBtn.classList.remove('mic-recording');
+      };
+      recognition.start();
+    }
+
+    function runQuickPrompt(text) {
+      document.getElementById('ai-input').value = text;
+      processAiPrompt(text);
+    }
+
+    function handleAiCommandSubmit(e) {
+      e.preventDefault();
+      const val = document.getElementById('ai-input').value.trim();
+      if (val) processAiPrompt(val);
+    }
+
+    async function processAiPrompt(promptText) {
+      const respBox = document.getElementById('ai-response-box');
+      const respText = document.getElementById('ai-response-text');
+      respBox.classList.remove('hidden');
+      respText.textContent = 'Elaborazione richiesta...';
+
+      const todayISO = formatDateISO(new Date());
+      const systemInstruction = `Sei l'assistente di Hub Famiglia in cucina. Oggi è ${todayISO}.
+Membri: ${appState.members.map(m => m.id).join(', ')}. Figli: ${appState.kids.map(k => k.id + ' (' + k.name + ')').join(', ')}.
+Rispondi SOLO in JSON valido:
+{
+  "intent": "event" | "meal" | "points" | "shopping" | "answer",
+  "reply": "Breve conferma in italiano",
+  "event": { "title": "", "date": "YYYY-MM-DD", "start": "HH:MM", "end": "HH:MM", "memberId": "famiglia" },
+  "meal": { "day": "lun|mar|mer|gio|ven|sab|dom", "slot": "pranzo|cena|colazione|merenda", "dish": "" },
+  "points": { "kidId": "kid-giorgia", "delta": 2, "reason": "" },
+  "items": ["item1"]
+}`;
+
+      try {
+        const apiKey = "";
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: promptText }] }],
+            systemInstruction: { parts: [{ text: systemInstruction }] },
+            generationConfig: { responseMimeType: 'application/json' }
+          })
+        });
+        if (!res.ok) throw new Error('fallback');
+        const data = await res.json();
+        const parsed = JSON.parse(data.candidates[0].content.parts[0].text);
+        await applyAiCommandResult(parsed);
+        respText.textContent = parsed.reply;
+      } catch (err) {
+        const localRes = parseCommandLocally(promptText);
+        await applyAiCommandResult(localRes);
+        respText.textContent = localRes.reply;
+      }
+      document.getElementById('ai-input').value = '';
+    }
+
+    async function applyAiCommandResult(res) {
+      if (res.intent === 'event' && res.event) {
+        const ev = {
+          id: 'ev-' + Date.now(),
+          title: res.event.title || 'Impegno',
+          date: res.event.date || formatDateISO(new Date()),
+          start: res.event.start || '17:00',
+          end: res.event.end || '18:00',
+          memberId: res.event.memberId || 'famiglia',
+          location: '',
+          source: 'local'
+        };
+        appState.events.push(ev);
+        if (appState.isGoogleConnected && appState.googleAccessToken) await pushEventToGoogleCalendar(ev);
+        saveState();
+        renderCalendar();
+      } else if (res.intent === 'meal' && res.meal) {
+        const { day, slot, dish } = res.meal;
+        if (!appState.meals[day]) appState.meals[day] = {};
+        appState.meals[day][slot] = dish;
+        saveState();
+        renderMeals();
+      } else if (res.intent === 'points' && res.points) {
+        adjustKidPoints(res.points.kidId, res.points.delta, res.points.reason);
+      } else if (res.intent === 'shopping' && Array.isArray(res.items)) {
+        res.items.forEach((it, idx) => {
+          appState.tasks.unshift({ id: 'tk-' + Date.now() + idx, text: it, category: 'shopping', memberId: 'famiglia', completed: false });
+        });
+        saveState();
+        renderTasks();
+      }
+    }
+
+    function parseCommandLocally(text) {
+      const lower = text.toLowerCase();
+      // 1. Points command
+      if (lower.includes('punt')) {
+        const kid = appState.kids.find(k => lower.includes(k.name.toLowerCase())) || appState.kids[0];
+        const numMatch = lower.match(/(\d+)/);
+        const pts = numMatch ? Number(numMatch[1]) : 1;
+        const isNeg = lower.includes('togli') || lower.includes('meno') || lower.includes('-');
+        const delta = isNeg ? -pts : pts;
+        const reason = text.replace(/dai|togli|punti|punto|a |perch[eé]|ha /gi, '').trim() || 'Azione famiglia';
+        return {
+          intent: 'points',
+          kidId: kid.id,
+          points: { kidId: kid.id, delta, reason },
+          reply: `Aggiornati i punti di ${kid.name} (${delta > 0 ? '+' + delta : delta} punti)!`
+        };
+      }
+      // 2. Meal command
+      if (lower.includes('cena') || lower.includes('pranzo') || lower.includes('colazione')) {
+        const slot = lower.includes('pranzo') ? 'pranzo' : lower.includes('colazione') ? 'colazione' : 'cena';
+        const dayMap = { lun: 'lunedì', mar: 'martedì', mer: 'mercoledì', gio: 'giovedì', ven: 'venerdì', sab: 'sabato', dom: 'domenica' };
+        let dayKey = 'lun';
+        Object.entries(dayMap).forEach(([k, v]) => { if (lower.includes(v)) dayKey = k; });
+        const dish = text.replace(/metti|aggiungi|a cena|a pranzo|lunedì|martedì|mercoledì|giovedì|venerdì|sabato|domenica/gi, '').trim() || 'Piatto scelto';
+        return {
+          intent: 'meal',
+          meal: { day: dayKey, slot, dish: dish.charAt(0).toUpperCase() + dish.slice(1) },
+          reply: `Ho inserito "${dish}" per ${slot} di ${dayMap[dayKey]}!`
+        };
+      }
+      // 3. Shopping command
+      if (lower.includes('spesa') || lower.includes('comprare')) {
+        const cleaned = text.replace(/aggiungi|metti|alla spesa|nella lista della spesa/gi, '').trim();
+        const items = cleaned.split(/,| e /).map(s => s.trim()).filter(Boolean);
+        return {
+          intent: 'shopping',
+          items: items.length ? items : [cleaned],
+          reply: `Ho aggiunto ${items.join(', ')} alla Lista della Spesa!`
+        };
+      }
+      // 4. Default Event
+      let memberId = 'famiglia';
+      appState.members.forEach(m => { if (lower.includes(m.name.toLowerCase())) memberId = m.id; });
+      const timeMatch = lower.match(/(\d{1,2})[:.](\d{2})|alle\s+(\d{1,2})/);
+      const start = timeMatch ? `${String(timeMatch[1] || timeMatch[3]).padStart(2, '0')}:${timeMatch[2] || '00'}` : '17:00';
+      const targetDate = new Date();
+      ['domenica','lunedì','martedì','mercoledì','giovedì','venerdì','sabato'].forEach((d, idx) => {
+        if (lower.includes(d)) targetDate.setDate(targetDate.getDate() + ((idx - targetDate.getDay() + 7) % 7 || 7));
+      });
+      const title = text.replace(/aggiungi|segna|per |alle \d{1,2}(:\d{2})?|lunedì|martedì|mercoledì|giovedì|venerdì|sabato|domenica/gi, '').trim() || 'Nuovo impegno';
+      return {
+        intent: 'event',
+        event: { title: title.charAt(0).toUpperCase() + title.slice(1), date: formatDateISO(targetDate), start, end: '18:00', memberId },
+        reply: `Fatto! Impegno "${title}" aggiunto per il ${formatDateISO(targetDate)} alle ${start}.`
+      };
+    }
+
+    // -------------------------------------------------------------------------
+    // 10. GOOGLE CALENDAR API & SETTINGS / BACKUP
+    // -------------------------------------------------------------------------
+    function updateGoogleStatusUI() {
+      const badge = document.getElementById('google-status-badge');
+      const st = document.getElementById('settings-gcal-status');
+      if (appState.isGoogleConnected) {
+        badge.textContent = 'Google Attivo';
+        badge.className = 'hidden sm:inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600';
+        if (st) st.textContent = 'Connesso';
+      } else {
+        badge.textContent = appState.googleClientId ? 'Google Pronto' : 'Locale';
+      }
+    }
+
+    function initAndRequestGoogleToken() {
+      if (typeof google === 'undefined' || !google.accounts) {
+        showToast('Libreria Google OAuth non disponibile in anteprima sandbox.', 'info');
+        return;
+      }
+      const client = google.accounts.oauth2.initTokenClient({
+        client_id: appState.googleClientId,
+        scope: 'https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.readonly',
+        callback: async (resp) => {
+          if (resp?.access_token) {
+            appState.googleAccessToken = resp.access_token;
+            appState.isGoogleConnected = true;
+            updateGoogleStatusUI();
+            showToast('Connesso a Google Calendar!', 'success');
+            await fetchEventsFromGoogleCalendar();
+          }
+        }
+      });
+      client.requestAccessToken({ prompt: 'consent' });
+    }
+
+    async function fetchEventsFromGoogleCalendar() {
+      if (!appState.googleAccessToken) return;
+      const timeMin = new Date();
+      timeMin.setDate(timeMin.getDate() - 14);
+      const res = await fetch(`https://www.googleapis.com/calendar/v3/calendars/primary/events?timeMin=${timeMin.toISOString()}&singleEvents=true&orderBy=startTime&maxResults=100`, {
+        headers: { Authorization: `Bearer ${appState.googleAccessToken}` }
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      const gEvents = (data.items || []).map(item => {
+        const s = item.start?.dateTime || item.start?.date || '';
+        const e = item.end?.dateTime || item.end?.date || '';
+        return {
+          id: 'gcal-' + item.id,
+          title: item.summary || '(Senza titolo)',
+          date: s.slice(0, 10),
+          start: s.includes('T') ? s.slice(11, 16) : '09:00',
+          end: e.includes('T') ? e.slice(11, 16) : '10:00',
+          memberId: 'famiglia',
+          location: item.location || '',
+          source: 'google'
+        };
+      });
+      appState.events = [...appState.events.filter(x => x.source !== 'google'), ...gEvents];
+      saveState();
+      renderCalendar();
+    }
+
+    async function pushEventToGoogleCalendar(ev) {
+      if (!appState.googleAccessToken) return;
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Rome';
+      await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${appState.googleAccessToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          summary: ev.title,
+          start: { dateTime: `${ev.date}T${ev.start}:00`, timeZone: tz },
+          end: { dateTime: `${ev.date}T${ev.end}:00`, timeZone: tz }
+        })
+      });
+    }
+
+    function openSettingsModal() {
+      document.getElementById('settings-client-id').value = appState.googleClientId;
+      document.getElementById('settings-members-list').innerHTML = appState.members.map((m, idx) => `
+        <div class="flex items-center gap-2 themed-subtle p-2 rounded-xl border themed-border">
+          <input type="text" value="${m.name}" data-midx="${idx}" class="m-name-inp flex-1 h-9 px-3 rounded-lg border themed-input text-xs font-bold" />
+          <select data-mcidx="${idx}" class="m-col-sel h-9 px-2 rounded-lg border themed-input text-xs font-bold">
+            ${Object.entries(COLOR_PALETTE).map(([k, v]) => `<option value="${k}" ${m.color === k ? 'selected' : ''}>${v.label}</option>`).join('')}
+          </select>
+        </div>
+      `).join('');
+      document.getElementById('settings-modal').classList.remove('hidden');
+    }
+
+    function saveAllSettings() {
+      appState.googleClientId = document.getElementById('settings-client-id').value.trim();
+      document.querySelectorAll('.m-name-inp').forEach(el => {
+        const i = Number(el.dataset.midx);
+        if (el.value.trim()) appState.members[i].name = el.value.trim();
+      });
+      document.querySelectorAll('.m-col-sel').forEach(el => {
+        appState.members[Number(el.dataset.mcidx)].color = el.value;
+      });
+      saveState();
+      renderFamilyFilters();
+      renderCalendar();
+      renderTasks();
+      updateGoogleStatusUI();
+      closeModal('settings-modal');
+      showToast('Impostazioni salvate!', 'success');
+    }
+
+    function saveGoogleSettingsAndConnect() {
+      saveAllSettings();
+      if (appState.googleClientId) initAndRequestGoogleToken();
+      else showToast('Inserisci prima un Google Client ID.', 'error');
+    }
+
+    function exportToICS() {
+      let ics = "BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//Hub Famiglia//IT\n";
+      appState.events.forEach(ev => {
+        ics += `BEGIN:VEVENT\nUID:${ev.id}@hubfamiglia\nDTSTART:${ev.date.replace(/-/g,'')}T${ev.start.replace(':','')}00\nDTEND:${ev.date.replace(/-/g,'')}T${ev.end.replace(':','')}00\nSUMMARY:${ev.title}\nEND:VEVENT\n`;
+      });
+      ics += "END:VCALENDAR";
+      downloadFile(ics, 'hub_famiglia.ics', 'text/calendar');
+    }
+
+    function exportFullBackupJSON() {
+      const payload = JSON.stringify({
+        events: appState.events,
+        tasks: appState.tasks,
+        members: appState.members,
+        meals: appState.meals,
+        kids: appState.kids,
+        deadlines: appState.deadlines,
+        expenses: appState.expenses,
+        monthlyBudget: appState.monthlyBudget
+      }, null, 2);
+      downloadFile(payload, 'backup_hub_famiglia.json', 'application/json');
+      showToast('Backup JSON scaricato!', 'success');
+    }
+
+    function importFullBackupJSON(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (parsed.events) appState.events = parsed.events;
+          if (parsed.tasks) appState.tasks = parsed.tasks;
+          if (parsed.members) appState.members = parsed.members;
+          if (parsed.meals) appState.meals = parsed.meals;
+          if (parsed.kids) appState.kids = parsed.kids;
+          if (parsed.deadlines) appState.deadlines = parsed.deadlines;
+          if (parsed.expenses) appState.expenses = parsed.expenses;
+          if (typeof parsed.monthlyBudget === 'number') appState.monthlyBudget = parsed.monthlyBudget;
+          saveState();
+          renderFamilyFilters();
+          renderCalendar();
+          renderTasks();
+          renderMeals();
+          renderRewards();
+          renderDeadlines();
+          renderExpenses();
+          closeModal('settings-modal');
+          showToast('Backup importato con successo!', 'success');
+        } catch (err) {
+          showToast('File JSON non valido.', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function downloadFile(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function resetAllDemoData() {
+      appState.members = [...DEFAULT_MEMBERS];
+      appState.events = generateDefaultEvents();
+      appState.tasks = generateDefaultTasks();
+      appState.meals = generateDefaultMeals();
+      appState.kids = generateDefaultKids();
+      appState.deadlines = generateDefaultDeadlines();
+      appState.expenses = generateDefaultExpenses();
+      appState.monthlyBudget = 1800;
+      saveState();
+      renderFamilyFilters();
+      renderCalendar();
+      renderTasks();
+      renderMeals();
+      renderRewards();
+      renderDeadlines();
+      renderExpenses();
+      closeModal('settings-modal');
+      showToast('Dati iniziali ripristinati!', 'info');
+    }
+  </script>
+</body>
+</html>
