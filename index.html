@@ -315,12 +315,12 @@
     }
 
     .nav-tab.kids-tab {
-      background: linear-gradient(135deg, rgba(236, 72, 153, 0.22), rgba(245, 158, 11, 0.22));
-      border-color: rgba(245, 158, 11, 0.55);
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(250, 204, 21, 0.22));
+      border-color: rgba(56, 189, 248, 0.55);
     }
 
     .nav-tab.kids-tab.active {
-      background: linear-gradient(135deg, #ec4899, #f59e0b);
+      background: linear-gradient(135deg, #0284c7, #eab308);
       color: #fff;
       border-color: transparent;
     }
@@ -696,6 +696,7 @@
       background: var(--bg-panel-2);
       border: 1.5px solid var(--border);
       font-size: 19px;
+      flex-wrap: wrap;
     }
 
     .item-left {
@@ -757,7 +758,7 @@
     .quick-chips-row {
       display: flex;
       flex-wrap: wrap;
-      gap: 9px;
+      gap: 10px;
     }
 
     .quick-chip {
@@ -769,6 +770,9 @@
       color: var(--text);
       font-size: 16.5px;
       font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
 
     .quick-chip:hover {
@@ -903,10 +907,10 @@
     }
 
     /* ============================================================
-       CARTOONISH KIDS REWARDS FULLSCREEN VIEW (GIORGIA & NICOLÒ)
+       CARTOONISH KIDS REWARDS FULLSCREEN VIEW (GIORGIA: AZZURRO/GIALLO, NICOLÒ: COME PRIMA)
        ============================================================ */
     .kids-hero-banner {
-      background: linear-gradient(135deg, #ec4899 0%, #8b5cf6 50%, #f59e0b 100%);
+      background: linear-gradient(135deg, #0284c7 0%, #38bdf8 50%, #eab308 100%);
       border-radius: 22px;
       padding: 18px 24px;
       color: #fff;
@@ -915,7 +919,7 @@
       justify-content: space-between;
       gap: 16px;
       flex-wrap: wrap;
-      box-shadow: 0 12px 30px rgba(236, 72, 153, 0.25);
+      box-shadow: 0 12px 30px rgba(2, 132, 199, 0.25);
     }
 
     .kids-banner-title {
@@ -954,11 +958,13 @@
       overflow: hidden;
     }
 
+    /* Giorgia: azzurro e giallo (zero rosa) */
     .kid-cartoon-card.giorgia-card {
-      border-color: #ec4899;
-      background: linear-gradient(180deg, rgba(236, 72, 153, 0.14) 0%, var(--bg-panel) 45%);
+      border-color: #38bdf8;
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.16) 0%, rgba(250, 204, 21, 0.06) 45%, var(--bg-panel) 100%);
     }
 
+    /* Nicolò: invariato */
     .kid-cartoon-card.nicolo-card {
       border-color: #10b981;
       background: linear-gradient(180deg, rgba(16, 185, 129, 0.14) 0%, var(--bg-panel) 45%);
@@ -1004,7 +1010,8 @@
     }
 
     .giorgia-card .kid-avatar-wrap {
-      background: linear-gradient(135deg, #f472b6, #c084fc);
+      background: linear-gradient(135deg, #38bdf8, #facc15);
+      border-color: #fde047;
     }
 
     .nicolo-card .kid-avatar-wrap {
@@ -1026,6 +1033,13 @@
       flex-wrap: wrap;
     }
 
+    .giorgia-card .kid-big-name {
+      color: #7dd3fc;
+    }
+    :root[data-theme="light"] .giorgia-card .kid-big-name {
+      color: #0369a1;
+    }
+
     .kid-bday-pill {
       display: inline-flex;
       align-items: center;
@@ -1039,11 +1053,21 @@
       border: 1px solid var(--border-strong);
     }
 
+    .giorgia-card .kid-bday-pill:not(.is-birthday) {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: rgba(250, 204, 21, 0.65);
+      color: #fde047;
+    }
+    :root[data-theme="light"] .giorgia-card .kid-bday-pill:not(.is-birthday) {
+      color: #0369a1;
+      background: rgba(250, 204, 21, 0.25);
+    }
+
     .kid-bday-pill.is-birthday {
-      background: linear-gradient(135deg, #ec4899, #f59e0b);
-      color: #fff;
+      background: linear-gradient(135deg, #0284c7, #facc15);
+      color: #0f172a;
       border-color: #fde047;
-      box-shadow: 0 0 16px rgba(245, 158, 11, 0.45);
+      box-shadow: 0 0 16px rgba(250, 204, 21, 0.45);
     }
 
     .kid-big-points-badge {
@@ -1055,6 +1079,11 @@
       font-weight: 900;
       box-shadow: 0 6px 14px rgba(249, 115, 22, 0.3);
       flex-shrink: 0;
+    }
+
+    .giorgia-card .kid-big-points-badge {
+      background: linear-gradient(135deg, #fde047, #38bdf8);
+      color: #0f172a;
     }
 
     .kid-big-points-num {
@@ -1080,6 +1109,10 @@
       padding: 12px 14px;
     }
 
+    .giorgia-card .reward-target-banner {
+      border-color: rgba(56, 189, 248, 0.55);
+    }
+
     .reward-avatar-badge {
       width: 68px;
       height: 68px;
@@ -1089,8 +1122,8 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      background: linear-gradient(135deg, rgba(250, 204, 21, 0.24), rgba(236, 72, 153, 0.24));
-      border: 2px solid rgba(250, 204, 21, 0.65);
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.24), rgba(250, 204, 21, 0.24));
+      border: 2px solid rgba(250, 204, 21, 0.7);
       box-shadow: 0 6px 14px rgba(0, 0, 0, 0.2);
     }
 
@@ -1170,7 +1203,9 @@
     }
 
     .giorgia-bar {
-      background: linear-gradient(90deg, #ec4899, #a855f7, #f59e0b);
+      background: linear-gradient(90deg, #0284c7, #38bdf8, #facc15);
+      color: #0f172a;
+      text-shadow: none;
     }
 
     .nicolo-bar {
@@ -1219,6 +1254,44 @@
       border: 2px solid transparent;
     }
 
+    .icon-picker-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+      gap: 8px;
+      max-height: 220px;
+      overflow-y: auto;
+      padding: 4px;
+      background: var(--bg-panel-2);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .icon-pick-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 8px 6px;
+      border-radius: 11px;
+      border: 1.5px solid var(--border);
+      background: var(--bg-input);
+      font-size: 13px;
+      font-weight: 800;
+      text-align: center;
+    }
+
+    .icon-pick-btn span.ic-em {
+      font-size: 24px;
+      line-height: 1.1;
+    }
+
+    .icon-pick-btn.selected {
+      border-color: #facc15;
+      background: rgba(56, 189, 248, 0.24);
+      box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.45);
+    }
+
     /* TODAY SUMMARY GRID */
     .today-summary-grid {
       display: grid;
@@ -1265,7 +1338,7 @@
 
     .modal-card {
       width: 100%;
-      max-width: 650px;
+      max-width: 680px;
       max-height: 90vh;
       overflow-y: auto;
       background: var(--bg-panel);
@@ -1346,9 +1419,10 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 10px;
       font-size: 16px;
       font-weight: 800;
+      flex-wrap: wrap;
     }
 
     input[type="range"].touch-slider {
@@ -1590,7 +1664,7 @@
       <div class="backup-box" style="margin-bottom:14px;">
         <div style="font-size:17px; font-weight:900;">1. Esporta in formato JSON (`.json`)</div>
         <div class="hint">
-          Salva solo i dati locali del dispositivo (punti/stelline/coppe/premi bambini, foto bimbi, pasti, pulizie, spesa/scadenze, preferenze e foto cornice). Gli eventi del calendario restano su Google Calendar.
+          Salva solo i dati locali del dispositivo (punti/stelline/coppe/premi/preset bambini, foto bimbi, pasti, pulizie, spesa/scadenze, preferenze e foto cornice). Gli eventi del calendario restano su Google Calendar.
         </div>
         <ul class="backup-summary-list" id="backupStatsList"></ul>
         <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:4px;">
@@ -1736,7 +1810,7 @@
 
   <!-- TOUCH ADD MODAL -->
   <div class="modal" id="touchAddModal" role="dialog" aria-modal="true">
-    <div class="modal-card" style="max-width:580px;">
+    <div class="modal-card" style="max-width:620px;">
       <div class="modal-top">
         <h3 class="modal-title" id="touchAddTitle">Aggiungi</h3>
         <button class="x-btn" id="closeTouchAddBtn" type="button">&times;</button>
@@ -1799,15 +1873,15 @@
         { id: "Lavoro_Scuola", label: "Lavoro_Scuola", who: "Francesco", color: "#f59e0b", writable: true },
         { id: "Lavoro_turniOspedale", label: "Lavoro_turniOspedale", who: "Alessandra", color: "#ef4444", writable: true },
         { id: "Nicolò Santi", label: "Nicolò Santi", who: "Nicolò", color: "#10b981", writable: true },
-        { id: "martorinogiorgia@gmail.com", label: "martorinogiorgia@gmail.com", who: "Giorgia", color: "#a855f7", writable: true },
-        { id: "alessandra.prestipino@gmail.com", label: "alessandra.prestipino@gmail.com", who: "Alessandra", color: "#ec4899", writable: true },
+        { id: "martorinogiorgia@gmail.com", label: "martorinogiorgia@gmail.com", who: "Giorgia", color: "#38bdf8", writable: true },
+        { id: "alessandra.prestipino@gmail.com", label: "alessandra.prestipino@gmail.com", who: "Alessandra", color: "#f59e0b", writable: true },
         { id: "Pasti_Casa", label: "Pasti_Casa", who: "Pasti", color: "#22c55e", writable: true },
         { id: "Pulizie_Casa", label: "Pulizie_Casa", who: "Pulizie", color: "#14b8a6", writable: true },
         { id: "Famiglia", label: "Famiglia", who: "Famiglia", color: "#6366f1", writable: true },
         { id: "Festività in Italia", label: "Festività in Italia", who: "Festività", color: "#06b6d4", writable: false }
       ];
 
-      const SWATCHES = ["#6366f1", "#10b981", "#f59e0b", "#ef4444", "#ec4899", "#06b6d4", "#8b5cf6", "#84cc16"];
+      const SWATCHES = ["#6366f1", "#10b981", "#f59e0b", "#38bdf8", "#facc15", "#06b6d4", "#8b5cf6", "#84cc16"];
 
       const WEEK_MEAL_DAYS = [
         { key: "lun", label: "Lunedì" },
@@ -1843,7 +1917,31 @@
         { key: "dinner", emoji: "🍽️", label: "Cena Top", match: ["cena", "pranzo", "menù", "menu"] }
       ];
 
-      function resolveRewardAvatar(titleText) {
+      function makeDefaultRewardPresets() {
+        return [
+          { id: "pr_car", emoji: "🚗", title: "Macchinina giocattolo", cost: 10 },
+          { id: "pr_icecream", emoji: "🍨", title: "Gelato", cost: 5 },
+          { id: "pr_tv", emoji: "📺", title: "TV / Cartoni", cost: 5 },
+          { id: "pr_cinema", emoji: "🎬", title: "Cinema", cost: 15 },
+          { id: "pr_popcorn", emoji: "🍿", title: "Popcorn", cost: 5 },
+          { id: "pr_fries", emoji: "🍟", title: "Patatine fritte", cost: 6 },
+          { id: "pr_bread", emoji: "🥖", title: "Pane condito", cost: 5 },
+          { id: "pr_pizza", emoji: "🍕", title: "Pizza", cost: 12 },
+          { id: "pr_rides", emoji: "🎡", title: "Giostre", cost: 15 },
+          { id: "pr_vacation", emoji: "🧳", title: "Vacanza", cost: 40 },
+          { id: "pr_pool", emoji: "🏊", title: "Piscina", cost: 12 },
+          { id: "pr_sea", emoji: "🏖️", title: "Mare", cost: 15 },
+          { id: "pr_bike", emoji: "🚲", title: "Bicicletta", cost: 35 },
+          { id: "pr_scooter", emoji: "🛴", title: "Monopattino", cost: 30 },
+          { id: "pr_roadtrip", emoji: "🚘", title: "Gita in auto", cost: 15 }
+        ];
+      }
+
+      function resolveRewardAvatar(titleText, explicitEmoji = "") {
+        if (explicitEmoji) {
+          const matchedByEm = REWARD_AVATARS.find(x => x.emoji === explicitEmoji);
+          return { emoji: explicitEmoji, label: matchedByEm ? matchedByEm.label : "Premio" };
+        }
         const q = String(titleText || "").toLowerCase();
         if (!q.trim()) {
           return { emoji: "🎁", label: "Premio" };
@@ -1909,6 +2007,7 @@
               rewards: []
             }
           },
+          rewardPresets: makeDefaultRewardPresets(),
           sharedReward: null,
           kidsChallenges: [
             { id: "ch1", title: "Lavare i denti mattina e sera", pts: 2, star: 0, doneBy: [] },
@@ -1947,9 +2046,14 @@
           ? rawKid.photoSrc
           : "";
         const rewards = Array.isArray(rawKid?.rewards)
-          ? rawKid.rewards
+          ? rawKid.rewards.map(r => ({
+              id: r.id || uid(),
+              text: r.text || "",
+              emoji: r.emoji || "",
+              cost: Math.max(1, parseInt(r.cost, 10) || 1)
+            }))
           : Array.isArray(rawKid?.notes)
-            ? rawKid.notes.map(n => ({ id: n.id || uid(), text: n.text || "", cost: 5 }))
+            ? rawKid.notes.map(n => ({ id: n.id || uid(), text: n.text || "", emoji: "", cost: 5 }))
             : [];
         return {
           name: fallbackName,
@@ -1962,6 +2066,18 @@
           lastBirthdayBonusYear: rawKid?.lastBirthdayBonusYear ? Number(rawKid.lastBirthdayBonusYear) : null,
           rewards
         };
+      }
+
+      function normalizePresets(rawPresets) {
+        if (!Array.isArray(rawPresets) || rawPresets.length === 0) {
+          return makeDefaultRewardPresets();
+        }
+        return rawPresets.map((p, idx) => ({
+          id: p.id || `pr_${idx}_${uid()}`,
+          emoji: p.emoji || resolveRewardAvatar(p.title).emoji,
+          title: String(p.title || "Premio").trim() || "Premio",
+          cost: Math.max(1, parseInt(p.cost, 10) || 1)
+        }));
       }
 
       function mergeLocalPayloadIntoState(p, preserveEvents = true) {
@@ -2030,9 +2146,11 @@
             giorgia: normalizeKid(p.kids?.giorgia, "Giorgia"),
             nicolo: normalizeKid(p.kids?.nicolo, "Nicolò Santi")
           },
+          rewardPresets: normalizePresets(p.rewardPresets),
           sharedReward: p.sharedReward && p.sharedReward.title && Number(p.sharedReward.cost) > 0
             ? {
                 title: String(p.sharedReward.title),
+                emoji: p.sharedReward.emoji || "",
                 cost: Math.max(1, parseInt(p.sharedReward.cost, 10) || 10),
                 giorgiaClaimed: Boolean(p.sharedReward.giorgiaClaimed),
                 nicoloClaimed: Boolean(p.sharedReward.nicoloClaimed)
@@ -2131,6 +2249,7 @@
           weeklyCleaning: state.weeklyCleaning,
           adultsPoints: state.adultsPoints,
           kids: state.kids,
+          rewardPresets: state.rewardPresets,
           sharedReward: state.sharedReward,
           kidsChallenges: state.kidsChallenges,
           rewardsHistory: state.rewardsHistory,
@@ -2154,6 +2273,7 @@
         const list = document.getElementById("backupStatsList");
         list.innerHTML = `
           <li><strong>Bambini:</strong> Giorgia (${g.points || 0} pt, ${g.stars || 0} ⭐, ${g.cupsWon || 0} 🏆${g.photoSrc ? ", foto" : ""}) • Nicolò Santi (${n.points || 0} pt, ${n.stars || 0} ⭐, ${n.cupsWon || 0} 🏆${n.photoSrc ? ", foto" : ""})</li>
+          <li><strong>Preset premi:</strong> ${state.rewardPresets.length} voci personalizzate</li>
           <li><strong>Spesa &amp; Scadenze:</strong> ${state.tasks.length} voci</li>
           <li><strong>Pulizie:</strong> ${cleanCount} attività settimanali • <strong>Foto cornice:</strong> ${state.photos.length}</li>
           <li><strong>Calendario Google:</strong> escluso dal file (viene sempre sincronizzato da Google Calendar)</li>
@@ -2328,23 +2448,24 @@
         return null;
       }
 
+      // Giorgia: azzurro e giallo (zero rosa); Nicolò: invariato
       function getKidCartoonSvg(kidKey) {
         if (kidKey === "giorgia") {
           return `
             <svg viewBox="0 0 120 120" width="98" height="98" aria-hidden="true">
               <path d="M26 52 C26 24, 94 24, 94 52 C98 76, 95 96, 86 102 C80 105, 76 96, 76 86 L44 86 C44 96, 40 105, 34 102 C25 96, 22 76, 26 52 Z" fill="#5c3317"/>
               <circle cx="60" cy="60" r="27" fill="#fdd5b1"/>
-              <ellipse cx="45" cy="67" rx="4.8" ry="3" fill="#f472b6" opacity="0.55"/>
-              <ellipse cx="75" cy="67" rx="4.8" ry="3" fill="#f472b6" opacity="0.55"/>
-              <circle cx="50" cy="57" r="4" fill="#3b2314"/>
-              <circle cx="70" cy="57" r="4" fill="#3b2314"/>
+              <ellipse cx="45" cy="67" rx="4.8" ry="3" fill="#38bdf8" opacity="0.45"/>
+              <ellipse cx="75" cy="67" rx="4.8" ry="3" fill="#38bdf8" opacity="0.45"/>
+              <circle cx="50" cy="57" r="4" fill="#0284c7"/>
+              <circle cx="70" cy="57" r="4" fill="#0284c7"/>
               <circle cx="51.4" cy="55.6" r="1.4" fill="#ffffff"/>
               <circle cx="71.4" cy="55.6" r="1.4" fill="#ffffff"/>
-              <path d="M50 69 Q60 79 70 69" stroke="#be185d" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+              <path d="M50 69 Q60 79 70 69" stroke="#0369a1" stroke-width="3.4" fill="none" stroke-linecap="round"/>
               <path d="M33 53 C34 31, 86 31, 87 53 C79 43, 68 42, 60 47 C51 42, 40 43, 33 53 Z" fill="#6b3e26"/>
-              <polygon points="81,31 95,23 93,39" fill="#ec4899"/>
-              <polygon points="81,31 69,21 67,37" fill="#ec4899"/>
-              <circle cx="81" cy="31" r="4.2" fill="#fbcfe8"/>
+              <polygon points="81,31 96,22 93,39" fill="#facc15"/>
+              <polygon points="81,31 68,21 67,37" fill="#38bdf8"/>
+              <circle cx="81" cy="31" r="4.5" fill="#fef08a"/>
             </svg>
           `;
         }
@@ -2396,6 +2517,229 @@
           toast(`Foto aggiornata per ${state.kids[kidKey].name}!`);
         };
         reader.readAsDataURL(file);
+      }
+
+      // MODAL PER ASSEGNARE / CREARE PREMIO CON ICONA E PUNTI SCELTI DA TE
+      function openAssignRewardModal(opts = {}) {
+        const allIcons = [
+          ...REWARD_AVATARS.map(x => ({ emoji: x.emoji, label: x.label })),
+          { emoji: "🎁", label: "Regalo" },
+          { emoji: "🧸", label: "Peluche" },
+          { emoji: "🎨", label: "Colori" },
+          { emoji: "⚽", label: "Pallone" },
+          { emoji: "🎮", label: "Videogioco" },
+          { emoji: "🍦", label: "Cono" },
+          { emoji: "🧁", label: "Dolce" }
+        ];
+
+        const initWho = opts.who || "giorgia";
+        const initTitle = opts.title || "";
+        const initCost = Math.max(1, parseInt(opts.cost, 10) || 5);
+        const initEmoji = opts.emoji || resolveRewardAvatar(initTitle).emoji;
+        const presetIdToUpdate = opts.presetId || null;
+
+        openTouchAddModal({
+          title: presetIdToUpdate ? "✏️ Modifica / Assegna Premio" : "🎁 Scegli Icona, Punti e Destinatario",
+          html: `
+            <div class="field full">
+              <span class="lbl">A chi assegni questo premio?</span>
+              <select class="select" id="tmRewWho">
+                <option value="giorgia" ${initWho === "giorgia" ? "selected" : ""}>⚡ Giorgia (azzurro &amp; giallo)</option>
+                <option value="nicolo" ${initWho === "nicolo" ? "selected" : ""}>👦🏻 Nicolò Santi</option>
+                <option value="both" ${initWho === "both" ? "selected" : ""}>⚡👦🏻 Entrambi (Giorgia &amp; Nicolò Santi)</option>
+              </select>
+            </div>
+
+            <div class="field full">
+              <span class="lbl">Scegli l'icona del premio</span>
+              <div class="icon-picker-grid" id="tmIconGrid">
+                ${allIcons.map(ic => `
+                  <button type="button" class="icon-pick-btn ${ic.emoji === initEmoji ? "selected" : ""}" data-emoji="${esc(ic.emoji)}" data-label="${esc(ic.label)}">
+                    <span class="ic-em">${ic.emoji}</span>
+                    <span>${esc(ic.label)}</span>
+                  </button>
+                `).join("")}
+              </div>
+            </div>
+
+            <div class="field full">
+              <span class="lbl">Nome del premio</span>
+              <input class="input" id="tmRewTitle" type="text" value="${esc(initTitle)}" placeholder="Es. Macchinina, Gelato, Pizza, Mare, Bicicletta..." />
+            </div>
+
+            <div class="field full">
+              <div class="slider-box">
+                <div class="slider-row">
+                  <span>Punti richiesti (scegli tu il valore esatto)</span>
+                  <div style="display:flex; align-items:center; gap:6px;">
+                    <input class="input" id="tmRewCostNum" type="number" min="1" max="500" value="${initCost}" style="width:96px; min-height:40px; padding:4px 8px; font-size:18px; font-weight:900; text-align:center;" />
+                    <strong>pt</strong>
+                  </div>
+                </div>
+                <input class="touch-slider" id="tmRewCostSlider" type="range" min="1" max="100" value="${Math.min(100, initCost)}" />
+              </div>
+            </div>
+
+            <div class="field full">
+              <label class="clean-task-item" style="cursor:pointer;">
+                <span class="item-left">
+                  <input type="checkbox" id="tmSavePresetChk" ${presetIdToUpdate ? "checked" : ""} />
+                  <span class="item-txt">${presetIdToUpdate ? "Aggiorna anche questo preset con icona e punti scelti" : "Salva / aggiungi anche tra i miei preset rapidi"}</span>
+                </span>
+              </label>
+            </div>
+          `,
+          onMount: (b) => {
+            let curEmoji = initEmoji;
+            const titleInp = b.querySelector("#tmRewTitle");
+            const numInp = b.querySelector("#tmRewCostNum");
+            const slInp = b.querySelector("#tmRewCostSlider");
+
+            b.querySelectorAll(".icon-pick-btn").forEach(btn => {
+              btn.addEventListener("click", () => {
+                b.querySelectorAll(".icon-pick-btn").forEach(x => x.classList.remove("selected"));
+                btn.classList.add("selected");
+                curEmoji = btn.dataset.emoji;
+                if (!titleInp.value.trim()) {
+                  titleInp.value = btn.dataset.label;
+                }
+              });
+            });
+
+            numInp.addEventListener("input", () => {
+              const v = Math.max(1, parseInt(numInp.value, 10) || 1);
+              slInp.value = String(Math.min(100, v));
+            });
+
+            slInp.addEventListener("input", () => {
+              numInp.value = slInp.value;
+            });
+
+            b._getSelectedEmoji = () => curEmoji;
+          },
+          onConfirm: (b) => {
+            const who = b.querySelector("#tmRewWho").value;
+            const emoji = typeof b._getSelectedEmoji === "function" ? b._getSelectedEmoji() : initEmoji;
+            const title = b.querySelector("#tmRewTitle").value.trim() || resolveRewardAvatar("", emoji).label;
+            const cost = Math.max(1, parseInt(b.querySelector("#tmRewCostNum").value, 10) || 1);
+            const savePreset = b.querySelector("#tmSavePresetChk").checked;
+
+            if (who === "giorgia" || who === "both") {
+              state.kids.giorgia.rewards.unshift({ id: uid(), text: title, emoji, cost });
+            }
+            if (who === "nicolo" || who === "both") {
+              state.kids.nicolo.rewards.unshift({ id: uid(), text: title, emoji, cost });
+            }
+
+            if (savePreset) {
+              if (presetIdToUpdate) {
+                const idx = state.rewardPresets.findIndex(p => p.id === presetIdToUpdate);
+                if (idx >= 0) {
+                  state.rewardPresets[idx] = { ...state.rewardPresets[idx], emoji, title, cost };
+                }
+              } else {
+                state.rewardPresets.push({ id: uid(), emoji, title, cost });
+              }
+            }
+
+            save();
+            openPageSheet("premi");
+            toast(`Premio "${title}" (${cost} pt) assegnato!`);
+          }
+        });
+      }
+
+      // MODALE PER CREARE / MODIFICARE UN PRESET RAPIDO
+      function openEditPresetModal(existingPreset = null) {
+        const allIcons = [
+          ...REWARD_AVATARS.map(x => ({ emoji: x.emoji, label: x.label })),
+          { emoji: "🎁", label: "Regalo" },
+          { emoji: "🧸", label: "Peluche" },
+          { emoji: "🎨", label: "Colori" },
+          { emoji: "⚽", label: "Pallone" },
+          { emoji: "🎮", label: "Videogioco" },
+          { emoji: "🍦", label: "Cono" },
+          { emoji: "🧁", label: "Dolce" }
+        ];
+
+        const initTitle = existingPreset ? existingPreset.title : "";
+        const initCost = existingPreset ? Math.max(1, parseInt(existingPreset.cost, 10) || 5) : 5;
+        const initEmoji = existingPreset ? (existingPreset.emoji || resolveRewardAvatar(initTitle).emoji) : "🚗";
+
+        openTouchAddModal({
+          title: existingPreset ? "✏️ Personalizza Preset" : "➕ Nuovo Preset Premio",
+          html: `
+            <div class="field full">
+              <span class="lbl">Scegli l'icona</span>
+              <div class="icon-picker-grid" id="tmPrIconGrid">
+                ${allIcons.map(ic => `
+                  <button type="button" class="icon-pick-btn ${ic.emoji === initEmoji ? "selected" : ""}" data-emoji="${esc(ic.emoji)}" data-label="${esc(ic.label)}">
+                    <span class="ic-em">${ic.emoji}</span>
+                    <span>${esc(ic.label)}</span>
+                  </button>
+                `).join("")}
+              </div>
+            </div>
+
+            <div class="field full">
+              <span class="lbl">Nome preset</span>
+              <input class="input" id="tmPrTitle" type="text" value="${esc(initTitle)}" placeholder="Es. Gelato, Macchinina, Pizza..." />
+            </div>
+
+            <div class="field full">
+              <div class="slider-box">
+                <div class="slider-row">
+                  <span>Punti predefiniti del preset</span>
+                  <div style="display:flex; align-items:center; gap:6px;">
+                    <input class="input" id="tmPrCostNum" type="number" min="1" max="500" value="${initCost}" style="width:96px; min-height:40px; padding:4px 8px; font-size:18px; font-weight:900; text-align:center;" />
+                    <strong>pt</strong>
+                  </div>
+                </div>
+                <input class="touch-slider" id="tmPrCostSlider" type="range" min="1" max="100" value="${Math.min(100, initCost)}" />
+              </div>
+            </div>
+          `,
+          onMount: (b) => {
+            let curEmoji = initEmoji;
+            const titleInp = b.querySelector("#tmPrTitle");
+            const numInp = b.querySelector("#tmPrCostNum");
+            const slInp = b.querySelector("#tmPrCostSlider");
+
+            b.querySelectorAll(".icon-pick-btn").forEach(btn => {
+              btn.addEventListener("click", () => {
+                b.querySelectorAll(".icon-pick-btn").forEach(x => x.classList.remove("selected"));
+                btn.classList.add("selected");
+                curEmoji = btn.dataset.emoji;
+                if (!titleInp.value.trim()) titleInp.value = btn.dataset.label;
+              });
+            });
+
+            numInp.addEventListener("input", () => {
+              const v = Math.max(1, parseInt(numInp.value, 10) || 1);
+              slInp.value = String(Math.min(100, v));
+            });
+            slInp.addEventListener("input", () => {
+              numInp.value = slInp.value;
+            });
+            b._getEmoji = () => curEmoji;
+          },
+          onConfirm: (b) => {
+            const emoji = typeof b._getEmoji === "function" ? b._getEmoji() : initEmoji;
+            const title = b.querySelector("#tmPrTitle").value.trim() || resolveRewardAvatar("", emoji).label;
+            const cost = Math.max(1, parseInt(b.querySelector("#tmPrCostNum").value, 10) || 1);
+
+            if (existingPreset) {
+              const idx = state.rewardPresets.findIndex(x => x.id === existingPreset.id);
+              if (idx >= 0) state.rewardPresets[idx] = { ...existingPreset, emoji, title, cost };
+            } else {
+              state.rewardPresets.push({ id: uid(), emoji, title, cost });
+            }
+
+            save();
+            openPageSheet("premi");
+            toast(existingPreset ? "Preset aggiornato!" : "Nuovo preset salvato!");
+          }
+        });
       }
 
       // GOOGLE OAUTH & CALENDAR API v3
@@ -3020,31 +3364,13 @@
           titleEl.textContent = "🌟 Mondo Premi & Stelline — Giorgia & Nicolò";
           subEl.textContent = `${leaderText} • 1 ⭐ Stellina = +${STAR_BONUS_POINTS} punti bonus • 🏆 Coppe • 🎁 Premi riscattati`;
 
-          const rewardPresets = [
-            { title: "Macchinina giocattolo", cost: 10 },
-            { title: "Gelato", cost: 8 },
-            { title: "TV / Cartoni extra", cost: 5 },
-            { title: "Cinema", cost: 18 },
-            { title: "Popcorn", cost: 6 },
-            { title: "Patatine fritte", cost: 7 },
-            { title: "Pane condito", cost: 6 },
-            { title: "Pizza", cost: 14 },
-            { title: "Giostre", cost: 15 },
-            { title: "Vacanza", cost: 40 },
-            { title: "Piscina", cost: 12 },
-            { title: "Mare", cost: 15 },
-            { title: "Bicicletta", cost: 35 },
-            { title: "Monopattino", cost: 30 },
-            { title: "Gita in auto", cost: 16 }
-          ];
-
           const renderKidCartoonCard = (kidKey, obj, bdayInfo, isLeader) => {
             const topReward = getKidPrimaryReward(obj);
             const goalTarget = getKidActiveGoal(obj);
             const curPts = obj.points || 0;
             const hasGoal = Boolean(goalTarget && goalTarget > 0);
             const pctGoal = hasGoal ? Math.min(100, Math.round((curPts / goalTarget) * 100)) : 0;
-            const rewAvatar = resolveRewardAvatar(topReward ? topReward.text : "");
+            const rewAvatar = resolveRewardAvatar(topReward ? topReward.text : "", topReward ? topReward.emoji : "");
 
             const redeemedText = (obj.redeemedCount || 0) > 0
               ? `🎁 ${obj.redeemedCount} ${obj.redeemedCount === 1 ? "premio riscattato" : "premi riscattati"}`
@@ -3061,7 +3387,7 @@
                     ${topReward ? `Obiettivo: ${esc(topReward.text)} (${topReward.cost} pt)` : hasGoal ? `Soglia impostata: ${goalTarget} pt` : "Nessun premio impostato"}
                   </div>
                   <div class="reward-target-sub">
-                    ${topReward ? `Mancano ${Math.max(0, (Number(topReward.cost) || 0) - curPts)} pt per riscattarlo` : "Aggiungi un premio qui sotto o imposta una soglia"}
+                    ${topReward ? `Mancano ${Math.max(0, (Number(topReward.cost) || 0) - curPts)} pt per riscattarlo` : "Apri la modale qui sotto per scegliere icona, punti e destinatario"}
                   </div>
                 </div>
               </div>
@@ -3149,7 +3475,7 @@
                 const nPct = Math.min(100, Math.round((nPts / sr.cost) * 100));
                 const gReady = !sr.giorgiaClaimed && gPts >= sr.cost;
                 const nReady = !sr.nicoloClaimed && nPts >= sr.cost;
-                const srAv = resolveRewardAvatar(sr.title);
+                const srAv = resolveRewardAvatar(sr.title, sr.emoji);
                 return `
                   <div class="card" style="border-color:#f59e0b;">
                     <div class="card-head">
@@ -3167,8 +3493,8 @@
                     </div>
                     <div class="hist-bars" style="margin-bottom:14px;">
                       <div class="hist-row">
-                        <strong>👧🏻 Giorgia</strong>
-                        <div class="hist-track"><div class="hist-fill" style="background:linear-gradient(90deg,#ec4899,#f59e0b); width:${gPct}%;"></div></div>
+                        <strong>⚡ Giorgia</strong>
+                        <div class="hist-track"><div class="hist-fill" style="background:linear-gradient(90deg,#0284c7,#facc15); width:${gPct}%;"></div></div>
                         <strong style="text-align:right;">${gPts} / ${sr.cost} pt</strong>
                       </div>
                       <div class="hist-row">
@@ -3194,12 +3520,12 @@
             <div class="kids-hero-banner">
               <div>
                 <h3 class="kids-banner-title">🎪 Premi Personali &amp; Sfida Opzionale</h3>
-                <div class="kids-banner-sub">${leaderText} • 1 ⭐ Stellina = +${STAR_BONUS_POINTS} punti bonus • Foto bimbi (consigliate 256×256 px) &amp; Avatar premi</div>
+                <div class="kids-banner-sub">${leaderText} • 1 ⭐ Stellina = +${STAR_BONUS_POINTS} punti bonus • Scegli tu icona, punti e destinatario dalla modale</div>
               </div>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
                 <button class="btn btn-sm" id="kidsCloseRaceModalBtn" type="button" style="background:#facc15; color:#1e1b4b; font-weight:900; border:none;">🏆 Chiudi Gara e Assegna Coppa</button>
-                <button class="btn btn-sm" id="kidsNewRewardModalBtn" type="button" style="background:#fff; color:#1e1b4b; font-weight:900;">+ Premio Singolo</button>
-                <button class="btn btn-sm" id="kidsSharedRewardModalBtn" type="button" style="background:#fde68a; color:#1e1b4b; font-weight:900;">🤝 Premio Condiviso</button>
+                <button class="btn btn-sm" id="kidsNewRewardModalBtn" type="button" style="background:#fff; color:#0f172a; font-weight:900;">+ Crea Premio con Icona</button>
+                <button class="btn btn-sm" id="kidsSharedRewardModalBtn" type="button" style="background:#fde68a; color:#0f172a; font-weight:900;">🤝 Premio Condiviso</button>
                 <button class="btn btn-sm btn-danger" id="kidsResetPtsBtn" type="button" style="background:rgba(0,0,0,0.38); color:#fff; border-color:rgba(255,255,255,0.4);">↺ Azzera Punti</button>
                 <button class="btn btn-sm btn-danger" id="kidsResetStarsBtn" type="button" style="background:rgba(0,0,0,0.38); color:#fff; border-color:rgba(255,255,255,0.4);">↺ Azzera Stelline</button>
                 <button class="btn btn-sm btn-danger" id="kidsResetCupsBtn" type="button" style="background:rgba(0,0,0,0.38); color:#fff; border-color:rgba(255,255,255,0.4);">↺ Azzera Coppe</button>
@@ -3215,33 +3541,49 @@
 
             <div class="card">
               <div class="card-head">
-                <h3 class="card-title">🎁 Premi Personali Riscattabili (con Avatar Premio)</h3>
-                <span class="hint">Tocca un preset rapido o crea un premio personalizzato</span>
+                <div>
+                  <h3 class="card-title">⚡ Preset Premi Personalizzabili (clicca per aprire la modale e scegliere punti &amp; destinatario)</h3>
+                  <span class="hint">Usa ✏️ per modificare punti/icona/nome di un preset, oppure ➕ Nuovo Preset</span>
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button class="btn btn-xs btn-primary" id="addPresetBtn" type="button">➕ Nuovo Preset</button>
+                  <button class="btn btn-xs" id="resetPresetsBtn" type="button">↺ Ripristina Default</button>
+                </div>
               </div>
+
               <div class="quick-chips-row" style="margin-bottom:14px;">
-                ${rewardPresets.map(rp => {
-                  const av = resolveRewardAvatar(rp.title);
+                ${state.rewardPresets.map(rp => {
+                  const av = resolveRewardAvatar(rp.title, rp.emoji);
                   return `
-                    <button class="quick-chip k-preset-rew" data-rtitle="${esc(rp.title)}" data-rcost="${rp.cost}" type="button">
-                      ${av.emoji} + ${esc(rp.title)} (${rp.cost} pt)
-                    </button>
+                    <div style="display:inline-flex; align-items:center; gap:4px; background:var(--bg-input); border:1.5px solid var(--border-strong); border-radius:999px; padding:3px 6px 3px 12px;">
+                      <button class="quick-chip k-preset-rew" data-pid="${rp.id}" type="button" style="border:none; background:transparent; min-height:40px; padding:4px 8px;">
+                        ${av.emoji} ${esc(rp.title)} (${rp.cost} pt)
+                      </button>
+                      <button class="btn btn-xs k-edit-preset" data-pid="${rp.id}" type="button" title="Modifica preset" style="min-height:34px; padding:4px 8px; border-radius:999px;">✏️</button>
+                      <button class="x-btn k-del-preset" data-pid="${rp.id}" type="button" title="Elimina preset" style="font-size:18px; padding:2px 6px;">&times;</button>
+                    </div>
                   `;
                 }).join("")}
+              </div>
+
+              <div class="card-head" style="margin-top:10px;">
+                <h3 class="card-title">🎁 Premi Assegnati ai Bambini</h3>
+                <span class="hint">Riscattabili appena raggiunti i punti impostati</span>
               </div>
 
               <div class="list-box" style="max-height:300px;">
                 ${
                   allRewards.length === 0
-                    ? `<div class="empty-txt">Nessun premio personale impostato. Potete accumulare punti liberamente o creare un premio quando volete.</div>`
+                    ? `<div class="empty-txt">Nessun premio assegnato. Clicca un preset o "+ Crea Premio con Icona" per aprire la modale.</div>`
                     : allRewards.map(r => {
                         const kidObj = state.kids[r.kidKey];
                         const canRedeem = (kidObj.points || 0) >= r.cost;
-                        const av = resolveRewardAvatar(r.text);
+                        const av = resolveRewardAvatar(r.text, r.emoji);
                         return `
                           <div class="item-row">
                             <div class="item-left">
                               <span style="font-size:28px; line-height:1;">${av.emoji}</span>
-                              <span class="tag" style="background:${r.kidKey === "giorgia" ? "rgba(236,72,153,0.25)" : "rgba(16,185,129,0.25)"};">${esc(r.kidName)}</span>
+                              <span class="tag" style="background:${r.kidKey === "giorgia" ? "rgba(56,189,248,0.25)" : "rgba(16,185,129,0.25)"}; color:${r.kidKey === "giorgia" ? "#7dd3fc" : "#6ee7b7"};">${esc(r.kidName)}</span>
                               <span class="item-txt">${esc(r.text)} — <strong>${r.cost} pt</strong></span>
                             </div>
                             <div style="display:flex; gap:8px; align-items:center;">
@@ -3271,7 +3613,7 @@
                         <span class="item-txt">${esc(ch.title)} (+${ch.pts}pt${ch.star ? ` +${ch.star}⭐ = +${totalGain}pt` : ""})</span>
                       </div>
                       <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                        <button class="btn btn-xs btn-primary ch-award-btn" data-chid="${ch.id}" data-kid="giorgia" type="button">👧🏻 +${totalGain}pt</button>
+                        <button class="btn btn-xs btn-primary ch-award-btn" data-chid="${ch.id}" data-kid="giorgia" type="button" style="background:#0284c7;">⚡ +${totalGain}pt</button>
                         <button class="btn btn-xs btn-primary ch-award-btn" data-chid="${ch.id}" data-kid="nicolo" type="button" style="background:#059669;">👦🏻 +${totalGain}pt</button>
                         <button class="x-btn ch-del-btn" data-chid="${ch.id}" type="button">&times;</button>
                       </div>
@@ -3291,7 +3633,7 @@
                   !(state.rewardsHistory && state.rewardsHistory.length)
                     ? `<div class="hint">Nessun premio riscattato o coppa registrata finora.</div>`
                     : state.rewardsHistory.map(h => {
-                        const av = h.isCup ? { emoji: "🏆" } : resolveRewardAvatar(h.text);
+                        const av = h.isCup ? { emoji: "🏆" } : resolveRewardAvatar(h.text, h.emoji);
                         return `
                           <div class="item-row">
                             <div class="item-left">
@@ -3349,7 +3691,55 @@
             toast("Coppe azzerate per entrambi.");
           });
 
+          document.getElementById("addPresetBtn").addEventListener("click", () => openEditPresetModal(null));
+          document.getElementById("resetPresetsBtn").addEventListener("click", () => {
+            state.rewardPresets = makeDefaultRewardPresets();
+            save();
+            openPageSheet("premi");
+            toast("Preset ripristinati ai valori iniziali.");
+          });
+
+          bodyEl.querySelectorAll(".k-preset-rew").forEach(btn => {
+            btn.addEventListener("click", () => {
+              const pr = state.rewardPresets.find(x => x.id === btn.dataset.pid);
+              if (!pr) return;
+              openAssignRewardModal({
+                who: leaderKey === "nicolo" ? "nicolo" : "giorgia",
+                emoji: pr.emoji,
+                title: pr.title,
+                cost: pr.cost,
+                presetId: pr.id
+              });
+            });
+          });
+
+          bodyEl.querySelectorAll(".k-edit-preset").forEach(btn => {
+            btn.addEventListener("click", () => {
+              const pr = state.rewardPresets.find(x => x.id === btn.dataset.pid);
+              if (pr) openEditPresetModal(pr);
+            });
+          });
+
+          bodyEl.querySelectorAll(".k-del-preset").forEach(btn => {
+            btn.addEventListener("click", () => {
+              state.rewardPresets = state.rewardPresets.filter(x => x.id !== btn.dataset.pid);
+              save();
+              openPageSheet("premi");
+              toast("Preset rimosso.");
+            });
+          });
+
+          document.getElementById("kidsNewRewardModalBtn").addEventListener("click", () => {
+            openAssignRewardModal({
+              who: leaderKey === "nicolo" ? "nicolo" : "giorgia",
+              emoji: "🎁",
+              title: "",
+              cost: 5
+            });
+          });
+
           document.getElementById("kidsSharedRewardModalBtn").addEventListener("click", () => {
+            const initCost = sr?.cost || 15;
             openTouchAddModal({
               title: "🤝 Crea Premio Condiviso (Giorgia & Nicolò)",
               html: `
@@ -3359,29 +3749,39 @@
                 </div>
                 <div class="field full">
                   <div class="slider-box">
-                    <div class="slider-row"><span>Punti richiesti a ciascun bambino</span><strong id="tmSharedCostVal">${sr?.cost || 15} pt</strong></div>
-                    <input class="touch-slider" id="tmSharedCostSlider" type="range" min="1" max="100" value="${sr?.cost || 15}" />
+                    <div class="slider-row">
+                      <span>Punti richiesti a ciascun bambino</span>
+                      <div style="display:flex; align-items:center; gap:6px;">
+                        <input class="input" id="tmSharedCostNum" type="number" min="1" max="500" value="${initCost}" style="width:96px; min-height:40px; padding:4px 8px; font-size:18px; font-weight:900; text-align:center;" />
+                        <strong>pt</strong>
+                      </div>
+                    </div>
+                    <input class="touch-slider" id="tmSharedCostSlider" type="range" min="1" max="100" value="${Math.min(100, initCost)}" />
                   </div>
                 </div>
               `,
               onMount: (b) => {
+                const num = b.querySelector("#tmSharedCostNum");
                 const sl = b.querySelector("#tmSharedCostSlider");
-                const lbl = b.querySelector("#tmSharedCostVal");
-                sl.addEventListener("input", () => { lbl.textContent = `${sl.value} pt`; });
+                num.addEventListener("input", () => {
+                  sl.value = String(Math.min(100, Math.max(1, parseInt(num.value, 10) || 1)));
+                });
+                sl.addEventListener("input", () => { num.value = sl.value; });
               },
               onConfirm: (b) => {
                 const title = b.querySelector("#tmSharedTitle").value.trim();
-                const cost = Math.max(1, parseInt(b.querySelector("#tmSharedCostSlider").value, 10) || 15);
+                const cost = Math.max(1, parseInt(b.querySelector("#tmSharedCostNum").value, 10) || 1);
                 if (!title) { toast("Inserisci il nome del premio condiviso."); return false; }
                 state.sharedReward = {
                   title,
+                  emoji: resolveRewardAvatar(title).emoji,
                   cost,
                   giorgiaClaimed: false,
                   nicoloClaimed: false
                 };
                 save();
                 openPageSheet("premi");
-                toast(`Premio condiviso "${title}" impostato!`);
+                toast(`Premio condiviso "${title}" (${cost} pt) impostato!`);
               }
             });
           });
@@ -3410,6 +3810,7 @@
                 kidKey,
                 kidName: kObj.name,
                 text: `${sr.title} (Condiviso)`,
+                emoji: sr.emoji || "",
                 cost: sr.cost,
                 isCup: false,
                 dateStr: new Date().toLocaleDateString("it-IT")
@@ -3440,7 +3841,7 @@
                 <div class="field full">
                   <span class="lbl">A chi assegni la Coppa 🏆?</span>
                   <select class="select" id="tmRaceWinner">
-                    <option value="giorgia" ${defaultWinner === "giorgia" ? "selected" : ""}>👧🏻 Giorgia</option>
+                    <option value="giorgia" ${defaultWinner === "giorgia" ? "selected" : ""}>⚡ Giorgia</option>
                     <option value="nicolo" ${defaultWinner === "nicolo" ? "selected" : ""}>👦🏻 Nicolò Santi</option>
                     <option value="both" ${leaderKey === "tie" ? "selected" : ""}>🤝 Parità! Coppa a entrambi</option>
                   </select>
@@ -3529,18 +3930,27 @@
                   html: `
                     <div class="field full">
                       <div class="slider-box">
-                        <div class="slider-row"><span>Punti traguardo barra (0 = nessuno)</span><strong id="tmKGoalVal">${startVal} pt</strong></div>
-                        <input class="touch-slider" id="tmKGoalSlider" type="range" min="0" max="100" step="1" value="${startVal}" />
+                        <div class="slider-row">
+                          <span>Punti traguardo barra (0 = nessuno)</span>
+                          <div style="display:flex; align-items:center; gap:6px;">
+                            <input class="input" id="tmKGoalNum" type="number" min="0" max="500" value="${startVal}" style="width:96px; min-height:40px; padding:4px 8px; font-size:18px; font-weight:900; text-align:center;" />
+                            <strong>pt</strong>
+                          </div>
+                        </div>
+                        <input class="touch-slider" id="tmKGoalSlider" type="range" min="0" max="100" step="1" value="${Math.min(100, startVal)}" />
                       </div>
                     </div>
                   `,
                   onMount: (b) => {
+                    const num = b.querySelector("#tmKGoalNum");
                     const sl = b.querySelector("#tmKGoalSlider");
-                    const lbl = b.querySelector("#tmKGoalVal");
-                    sl.addEventListener("input", () => { lbl.textContent = `${sl.value} pt`; });
+                    num.addEventListener("input", () => {
+                      sl.value = String(Math.min(100, Math.max(0, parseInt(num.value, 10) || 0)));
+                    });
+                    sl.addEventListener("input", () => { num.value = sl.value; });
                   },
                   onConfirm: (b) => {
-                    const v = Math.max(0, parseInt(b.querySelector("#tmKGoalSlider").value, 10) || 0);
+                    const v = Math.max(0, parseInt(b.querySelector("#tmKGoalNum").value, 10) || 0);
                     k.goal = v > 0 ? v : null;
                     save();
                     openPageSheet("premi");
@@ -3615,84 +4025,6 @@
             });
           });
 
-          bodyEl.querySelectorAll(".k-preset-rew").forEach(btn => {
-            btn.addEventListener("click", () => {
-              const title = btn.dataset.rtitle;
-              const cost = parseInt(btn.dataset.rcost, 10) || 5;
-              openTouchAddModal({
-                title: `🎁 Assegna "${title}" (${cost} pt)`,
-                html: `
-                  <div class="field full">
-                    <span class="lbl">Per chi è questo premio?</span>
-                    <select class="select" id="tmPresetWho">
-                      <option value="giorgia">👧🏻 Solo Giorgia</option>
-                      <option value="nicolo">👦🏻 Solo Nicolò Santi</option>
-                      <option value="both">👧🏻👦🏻 Entrambi (uno ciascuno)</option>
-                    </select>
-                  </div>
-                `,
-                onConfirm: (b) => {
-                  const who = b.querySelector("#tmPresetWho").value;
-                  if (who === "giorgia" || who === "both") {
-                    state.kids.giorgia.rewards.unshift({ id: uid(), text: title, cost });
-                  }
-                  if (who === "nicolo" || who === "both") {
-                    state.kids.nicolo.rewards.unshift({ id: uid(), text: title, cost });
-                  }
-                  save();
-                  openPageSheet("premi");
-                  toast(`Premio "${title}" aggiunto!`);
-                }
-              });
-            });
-          });
-
-          document.getElementById("kidsNewRewardModalBtn").addEventListener("click", () => {
-            openTouchAddModal({
-              title: "🎁 Crea Premio per il Singolo Figlio",
-              html: `
-                <div class="field full">
-                  <span class="lbl">Per chi è il premio?</span>
-                  <select class="select" id="tmNewRewWho">
-                    <option value="giorgia">👧🏻 Solo Giorgia</option>
-                    <option value="nicolo">👦🏻 Solo Nicolò Santi</option>
-                    <option value="both">👧🏻👦🏻 Entrambi (uno ciascuno)</option>
-                  </select>
-                </div>
-                <div class="field full">
-                  <span class="lbl">Che premio è?</span>
-                  <input class="input" id="tmNewRewName" type="text" placeholder="Es. Macchinina, Gelato, Pizza, Mare, Bicicletta..." />
-                </div>
-                <div class="field full">
-                  <div class="slider-box">
-                    <div class="slider-row"><span>Punti richiesti</span><strong id="tmNewRewCostVal">10 pt</strong></div>
-                    <input class="touch-slider" id="tmNewRewCostSlider" type="range" min="1" max="60" value="10" />
-                  </div>
-                </div>
-              `,
-              onMount: (b) => {
-                const sl = b.querySelector("#tmNewRewCostSlider");
-                const lbl = b.querySelector("#tmNewRewCostVal");
-                sl.addEventListener("input", () => { lbl.textContent = `${sl.value} pt`; });
-              },
-              onConfirm: (b) => {
-                const who = b.querySelector("#tmNewRewWho").value;
-                const text = b.querySelector("#tmNewRewName").value.trim();
-                const cost = parseInt(b.querySelector("#tmNewRewCostSlider").value, 10) || 10;
-                if (!text) { toast("Scrivi il nome del premio."); return false; }
-                if (who === "both" || who === "giorgia") {
-                  state.kids.giorgia.rewards.unshift({ id: uid(), text, cost });
-                }
-                if (who === "both" || who === "nicolo") {
-                  state.kids.nicolo.rewards.unshift({ id: uid(), text, cost });
-                }
-                save();
-                openPageSheet("premi");
-                toast(`Premio "${text}" creato!`);
-              }
-            });
-          });
-
           bodyEl.querySelectorAll(".k-redeem-btn").forEach(btn => {
             btn.addEventListener("click", () => {
               const kObj = state.kids[btn.dataset.kid];
@@ -3709,6 +4041,7 @@
                 kidKey: btn.dataset.kid,
                 kidName: kObj.name,
                 text: rew.text,
+                emoji: rew.emoji || "",
                 cost: rew.cost,
                 isCup: false,
                 dateStr: new Date().toLocaleDateString("it-IT")
@@ -3841,7 +4174,7 @@
                 </div>
                 <div class="list-box" style="margin-bottom:12px;">
                   <div class="item-row">
-                    <span class="item-txt">👧🏻 Giorgia: <strong>${g.points || 0} pt</strong> • ⭐ ${g.stars || 0} • 🏆 ${g.cupsWon || 0}</span>
+                    <span class="item-txt">⚡ Giorgia: <strong>${g.points || 0} pt</strong> • ⭐ ${g.stars || 0} • 🏆 ${g.cupsWon || 0}</span>
                   </div>
                   <div class="item-row">
                     <span class="item-txt">👦🏻 Nicolò Santi: <strong>${n.points || 0} pt</strong> • ⭐ ${n.stars || 0} • 🏆 ${n.cupsWon || 0}</span>
@@ -3986,7 +4319,7 @@
               <div class="hist-bars">
                 ${Object.entries(totals).map(([name, val]) => {
                   const pct = Math.min(100, Math.round((val / maxPts) * 100));
-                  const icon = name === "Francesco" ? "👨🏻" : name === "Alessandra" ? "👩🏻" : name === "Giorgia" ? "👧🏻" : "👦🏻";
+                  const icon = name === "Francesco" ? "👨🏻" : name === "Alessandra" ? "👩🏻" : name === "Giorgia" ? "⚡" : "👦🏻";
                   return `
                     <div class="hist-row">
                       <strong>${icon} ${esc(name)}</strong>
@@ -4052,7 +4385,7 @@
                   <select class="select" id="tmCleanMember">
                     <option value="Francesco">👨🏻 Francesco</option>
                     <option value="Alessandra">👩🏻 Alessandra</option>
-                    <option value="Giorgia">👧🏻 Giorgia</option>
+                    <option value="Giorgia">⚡ Giorgia</option>
                     <option value="Nicolò">👦🏻 Nicolò Santi</option>
                   </select>
                 </div>
