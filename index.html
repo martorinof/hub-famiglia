@@ -1227,7 +1227,7 @@
       align-items: center;
       justify-content: center;
       padding: 14px;
-      z-index: 2200;
+      z-index: 2900;
     }
 
     .modal.open { display: flex; }
@@ -1816,6 +1816,175 @@
       padding: 12px 4px;
     }
 
+  
+    /* ADESSO SUPER-MEGA FULLSCREEN VIEW */
+    .adesso-overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--bg-app);
+      color: var(--text);
+      z-index: 2700;
+      display: none;
+      flex-direction: column;
+      padding: 20px 26px 40px;
+      overflow-y: auto;
+    }
+
+    .adesso-overlay.open {
+      display: flex;
+    }
+
+    .adesso-inner {
+      max-width: 1920px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    .adesso-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      background: var(--bg-panel);
+      border: 2px solid var(--border-strong);
+      border-radius: 20px;
+      padding: 20px 26px;
+    }
+
+    .adesso-time {
+      font-size: 84px;
+      line-height: 1;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media (max-width: 1100px) {
+      .adesso-time { font-size: 56px; }
+    }
+
+    .adesso-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 22px;
+      align-items: start;
+    }
+
+    @media (max-width: 1150px) {
+      .adesso-grid { grid-template-columns: 1fr; }
+    }
+
+    .adesso-card {
+      background: var(--bg-panel);
+      border: 2px solid var(--border);
+      border-radius: 20px;
+      padding: 24px 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .adesso-card-full {
+      grid-column: 1 / -1;
+    }
+
+    .adesso-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 14px;
+    }
+
+    .adesso-card-title {
+      margin: 0;
+      font-size: 32px;
+      font-weight: 900;
+    }
+
+    .adesso-members-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 16px;
+    }
+
+    .adesso-member-box {
+      background: var(--bg-panel-2);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .adesso-member-name {
+      font-size: 25px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+
+    .adesso-slot-lbl {
+      font-size: 15px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #a5b4fc;
+    }
+
+    :root[data-theme="light"] .adesso-slot-lbl {
+      color: #4338ca;
+    }
+
+    .adesso-ev-box {
+      background: var(--bg-input);
+      border-left: 6px solid var(--accent);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .adesso-ev-title {
+      font-size: 23px;
+      font-weight: 800;
+      line-height: 1.25;
+    }
+
+    .adesso-ev-time {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .adesso-rewards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+    }
+
+    .adesso-rew-chip-btn {
+      min-height: 50px;
+      padding: 10px 16px;
+      border-radius: 14px;
+      font-size: 19px;
+      font-weight: 800;
+      touch-action: manipulation;
+    }
+
   </style>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
@@ -1848,6 +2017,7 @@
         <button class="btn" id="syncNowBtn" type="button">Sincronizza</button>
         <a class="btn btn-yt" id="ytOpenBtn" href="https://www.youtube.com" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">YouTube</a>
         <a class="btn btn-live" id="liveOpenBtn" href="https://gemini.google.com" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">Gemini Live</a>
+        <button class="btn btn-primary" id="adessoViewOpenBtn" type="button" style="font-weight:900; background:#059669;">ADESSO</button>
         <button class="btn btn-primary" id="megaViewOpenBtn" type="button" style="font-weight:800;">MAXI Vista MEGA</button>
         <button class="btn btn-frame" id="frameOpenBtn" type="button">Cornice Foto</button>
         <button class="btn" id="settingsOpenBtn" type="button">Impostazioni</button>
@@ -2184,7 +2354,30 @@
     </div>
   </div>
 
-    <!-- MEGA FULLSCREEN DAILY SUMMARY -->
+    <!-- ADESSO SUPER-MEGA FULLSCREEN VIEW -->
+  <div class="adesso-overlay" id="adessoViewOverlay" role="dialog" aria-modal="true" aria-label="Vista ADESSO">
+    <div class="adesso-inner">
+      <header class="adesso-topbar">
+        <div class="mega-clock-block">
+          <div class="adesso-time" id="adessoClockHm">01:12<span class="mega-sec" id="adessoClockS">00s</span></div>
+          <div class="mega-date-wrap">
+            <span class="mega-dow" id="adessoDateDow">DOMENICA</span>
+            <span class="mega-date" id="adessoDateStr">29 Novembre 2026</span>
+          </div>
+        </div>
+
+        <div class="mega-controls">
+          <button class="btn mega-btn" id="adessoThemeBtn" type="button">Tema: Scuro</button>
+          <button class="btn mega-btn" id="adessoNewEvBtn" type="button">+ Impegno</button>
+          <button class="btn btn-primary mega-btn" id="adessoExitBtn" type="button">← Torna alla Dashboard</button>
+        </div>
+      </header>
+
+      <div class="adesso-grid" id="adessoGridContent"></div>
+    </div>
+  </div>
+
+  <!-- MEGA FULLSCREEN DAILY SUMMARY -->
   <div class="mega-overlay" id="megaViewOverlay" role="dialog" aria-modal="true" aria-label="Vista MEGA Riepilogo Giornaliero">
     <div class="mega-inner">
       <header class="mega-topbar">
@@ -2273,8 +2466,8 @@
             alessandra: 0
           },
           kids: {
-            giorgia: { name: "Giorgia", points: 0, goal: 20, rewards: [], redeemedCount: 0 },
-            nicolo: { name: "Nicolò", points: 0, goal: 20, rewards: [], redeemedCount: 0 }
+            giorgia: { name: "Giorgia", points: 0, goal: 0, rewards: [], redeemedCount: 0 },
+            nicolo: { name: "Nicolò", points: 0, goal: 0, rewards: [], redeemedCount: 0 }
           },
           rewardsHistory: [],
           syncHistoryToTasks: false,
@@ -2356,7 +2549,7 @@
         return {
           name: fallbackName,
           points: Number.isFinite(pts) && pts >= 0 ? pts : 0,
-          goal: Number.isFinite(goal) && goal > 0 ? goal : 20,
+          goal: Number.isFinite(goal) && goal >= 0 ? goal : 0,
           rewards
         };
       }
@@ -2812,6 +3005,409 @@
         } catch (_) {}
       }
 
+
+      // ADESSO VIEW (ORA CORRENTE + ORA SUCCESSIVA PER TUTTI I MEMBRI, RICOMPENSE BAMBINI & PULIZIE GIORNO)
+      function syncAdessoClock() {
+        const ov = document.getElementById("adessoViewOverlay");
+        if (!ov || !ov.classList.contains("open")) return;
+        const now = new Date();
+        const hh = String(now.getHours()).padStart(2, "0");
+        const mm = String(now.getMinutes()).padStart(2, "0");
+        const ss = String(now.getSeconds()).padStart(2, "0");
+        const hmEl = document.getElementById("adessoClockHm");
+        if (hmEl) hmEl.innerHTML = `${hh}:${mm}<span class="mega-sec">${ss}s</span>`;
+
+        const days = ["DOMENICA", "LUNEDÌ", "MARTEDÌ", "MERCOLEDÌ", "GIOVEDÌ", "VENERDÌ", "SABATO"];
+        const months = [
+          "Gennaio", "Febbraio", "Marzo", "Aprile", "Maggio", "Giugno",
+          "Luglio", "Agosto", "Settembre", "Ottobre", "Novembre", "Dicembre"
+        ];
+        const dowEl = document.getElementById("adessoDateDow");
+        const strEl = document.getElementById("adessoDateStr");
+        if (dowEl) dowEl.textContent = days[now.getDay()];
+        if (strEl) strEl.textContent = `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+      }
+
+      function parseHmToMinutes(hm) {
+        if (!hm || !hm.includes(":")) return null;
+        const [h, m] = hm.split(":").map(Number);
+        if (!Number.isFinite(h) || !Number.isFinite(m)) return null;
+        return h * 60 + m;
+      }
+
+      function eventOverlapsWindow(ev, winStartMin, winEndMin) {
+        const st = ev.start || "";
+        if (!st.includes(":")) return true; // All-day events remain visible
+        const sMin = parseHmToMinutes(st);
+        let eMin = parseHmToMinutes(ev.end || "");
+        if (sMin === null) return false;
+        if (eMin === null || eMin <= sMin) eMin = sMin + 60;
+        return sMin < winEndMin && eMin > winStartMin;
+      }
+
+      function getAdessoMemberBuckets() {
+        return [
+          { key: "francesco", label: "👨🏻 Francesco", calIds: ["Lavoro_Scuola"], adultKey: "francesco", adultStarKey: "francescoStars", kidKey: null },
+          { key: "alessandra", label: "👩🏻 Alessandra", calIds: ["Lavoro_turniOspedale", "alessandra.prestipino@gmail.com"], adultKey: "alessandra", adultStarKey: "alessandraStars", kidKey: null },
+          { key: "giorgia", label: "👧🏻 Giorgia", calIds: ["martorinogiorgia@gmail.com"], adultKey: null, adultStarKey: null, kidKey: "giorgia" },
+          { key: "nicolo", label: "👦🏻 Nicolò", calIds: ["Nicolò Santi"], adultKey: null, adultStarKey: null, kidKey: "nicolo" },
+          { key: "famiglia", label: "🏡 Famiglia", calIds: ["Famiglia", "Pasti_Casa", "Pulizie_Casa", "Festività in Italia"], adultKey: null, adultStarKey: null, kidKey: null }
+        ];
+      }
+
+      function renderAdessoView() {
+        const ov = document.getElementById("adessoViewOverlay");
+        const grid = document.getElementById("adessoGridContent");
+        if (!ov || !grid) return;
+
+        syncAdessoClock();
+
+        const now = new Date();
+        const todayIso = isoDate(now);
+        const dayKey = getMegaDayKeyFromDate(now);
+        const curHr = now.getHours();
+        const nextHr = (curHr + 1) % 24;
+
+        const curStartMin = curHr * 60;
+        const curEndMin = curStartMin + 60;
+        const nextStartMin = nextHr * 60;
+        const nextEndMin = nextStartMin + 60;
+
+        const curLabel = `${String(curHr).padStart(2, "0")}:00 – ${String(curHr).padStart(2, "0")}:59`;
+        const nextLabel = `${String(nextHr).padStart(2, "0")}:00 – ${String(nextHr).padStart(2, "0")}:59`;
+
+        const todayEvs = state.events.filter(ev => ev.date === todayIso);
+        const members = getAdessoMemberBuckets();
+
+        const cleanTotals = getMegaCleaningTotals();
+        const dayCleanItems = state.weeklyCleaning[dayKey] || [];
+
+        const g = state.kids.giorgia;
+        const n = state.kids.nicolo;
+
+        const memberCardsHtml = members.map(m => {
+          const mEvs = todayEvs.filter(ev => m.calIds.includes(ev.calendarId));
+          const nowEvs = mEvs.filter(ev => eventOverlapsWindow(ev, curStartMin, curEndMin));
+          const nxtEvs = mEvs.filter(ev => eventOverlapsWindow(ev, nextStartMin, nextEndMin));
+
+          const renderEvList = (arr, emptyMsg) => {
+            if (!arr.length) return `<div class="mega-empty" style="font-size:18px; padding:6px 0;">${emptyMsg}</div>`;
+            return arr.map(ev => {
+              const cal = getCal(ev.calendarId);
+              const ro = !cal.writable || ev.calendarId === "Festività in Italia";
+              return `
+                <div class="adesso-ev-box" data-evid="${esc(ev.id)}" data-ro="${ro ? "1" : "0"}" style="border-left-color:${cal.color}; cursor:${ro ? "default" : "pointer"};">
+                  <div class="adesso-ev-title">${esc(ev.title)}</div>
+                  <div class="adesso-ev-time">${esc(formatSpan(ev))} • ${esc(cal.label)}</div>
+                </div>
+              `;
+            }).join("");
+          };
+
+          return `
+            <div class="adesso-member-box">
+              <div class="adesso-member-name">
+                <span>${m.label}</span>
+              </div>
+              <div>
+                <div class="adesso-slot-lbl">⏱️ QUEST'ORA (${curLabel})</div>
+                ${renderEvList(nowEvs, "Nessun impegno in questa ora")}
+              </div>
+              <div>
+                <div class="adesso-slot-lbl">⏭️ ORA SUCCESSIVA (${nextLabel})</div>
+                ${renderEvList(nxtEvs, "Nessun impegno nell'ora successiva")}
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        const renderKidAdessoBox = (kidKey, kObj, cleanPts) => {
+          const totPts = (kObj.points || 0) + cleanPts;
+          const rewButtons = (kObj.rewards || []).length
+            ? kObj.rewards.map(r => `
+                <button class="btn btn-primary adesso-rew-chip-btn" data-kid="${kidKey}" data-rid="${r.id}" type="button">
+                  🎁 ${esc(r.text)} (${r.cost} pt)
+                </button>
+              `).join("")
+            : `<div class="hint" style="font-size:17px;">Nessun premio impostato per ${esc(kObj.name)}.</div>`;
+
+          return `
+            <div class="mega-person-box">
+              <div class="mega-person-top">
+                <span>${kidKey === "giorgia" ? "👧🏻" : "👦🏻"} ${esc(kObj.name)}</span>
+                <span class="mega-person-score">${totPts} pt</span>
+              </div>
+              <div class="mega-stars-line">${renderStarsRow(kObj.stars || 0)}</div>
+              <div class="mega-person-sub">Punti disponibili: ${kObj.points || 0} pt${kObj.goal > 0 ? ` • Obiettivo: ${kObj.goal} pt` : ""} • Pulizie: ${cleanPts} pt</div>
+              <div class="mega-star-btns">
+                <button class="btn btn-primary mega-star-btn" data-aact="kid_star" data-kid="${kidKey}" type="button">+1 ★</button>
+                <button class="btn mega-star-btn" data-aact="kid_pt1" data-kid="${kidKey}" type="button">+1 Pt</button>
+                <button class="btn mega-star-btn" data-aact="kid_pt5" data-kid="${kidKey}" type="button">+5 Pt</button>
+                <button class="btn mega-star-btn" data-aact="kid_pt_minus" data-kid="${kidKey}" type="button">-1 Pt</button>
+              </div>
+              <div style="margin-top:6px;">
+                <div class="adesso-slot-lbl" style="margin-bottom:8px;">🎁 RICOMPENSE RISCATTabILI</div>
+                <div class="quick-chips-row">${rewButtons}</div>
+              </div>
+            </div>
+          `;
+        };
+
+        grid.innerHTML = `
+          <!-- SEZIONE 1: QUEST'ORA E ORA SUCCESSIVA DI TUTTI I MEMBRI -->
+          <section class="adesso-card adesso-card-full">
+            <div class="adesso-card-head">
+              <h2 class="adesso-card-title">⏱️ Adesso &amp; Ora Successiva — Tutti i Membri</h2>
+              <span class="mega-badge">Oggi • ${curLabel} → ${nextLabel}</span>
+            </div>
+            <div class="adesso-members-grid">${memberCardsHtml}</div>
+          </section>
+
+          <!-- SEZIONE 2: RICOMPENSE, STELLE & PUNTI BAMBINI -->
+          <section class="adesso-card">
+            <div class="adesso-card-head">
+              <h2 class="adesso-card-title">🎁 Ricompense &amp; Punti Bambini</h2>
+              <button class="btn btn-primary mega-btn" id="adessoAddRewardBtn" type="button">+ Nuova Ricompensa</button>
+            </div>
+            <div class="adesso-rewards-grid">
+              ${renderKidAdessoBox("giorgia", g, cleanTotals.Giorgia)}
+              ${renderKidAdessoBox("nicolo", n, cleanTotals.Nicolò)}
+            </div>
+          </section>
+
+          <!-- SEZIONE 3: PULIZIE GIORNATA ODIERNA + GESTIONE VELOCE -->
+          <section class="adesso-card">
+            <div class="adesso-card-head">
+              <h2 class="adesso-card-title">🧹 Pulizie di Oggi</h2>
+              <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                <button class="btn btn-primary mega-btn" id="adessoQuickCleanBtn" type="button">+ Pulizia Oggi</button>
+                <button class="btn btn-danger mega-btn" id="adessoResetCleanBtn" type="button">↺ Azzera Oggi</button>
+              </div>
+            </div>
+            <div class="quick-chips-row">
+              <button class="quick-chip adesso-qclean" data-cp="Riordinare camera" data-m="Giorgia" type="button">+ Giorgia: Riordinare</button>
+              <button class="quick-chip adesso-qclean" data-cp="Sparecchiare" data-m="Nicolò" type="button">+ Nicolò: Sparecchiare</button>
+              <button class="quick-chip adesso-qclean" data-cp="Lavastoviglie" data-m="Francesco" type="button">+ Francesco: Lavastoviglie</button>
+              <button class="quick-chip adesso-qclean" data-cp="Cucina & pavimenti" data-m="Alessandra" type="button">+ Alessandra: Cucina</button>
+            </div>
+            <div class="mega-list">
+              ${
+                dayCleanItems.length === 0
+                  ? `<div class="mega-empty">Nessuna attività di pulizia per oggi. Usa "+ Pulizia Oggi" o un pulsante rapido.</div>`
+                  : dayCleanItems.map(item => `
+                      <div class="mega-task-row">
+                        <label style="display:flex; align-items:center; gap:14px; cursor:pointer; flex:1;">
+                          <input type="checkbox" class="adesso-clean-chk" data-id="${item.id}" ${item.done ? "checked" : ""} />
+                          <span class="${item.done ? "done" : ""}">${esc(item.member)}: ${esc(item.text)}</span>
+                        </label>
+                        <div style="display:flex; align-items:center; gap:12px;">
+                          <span class="mega-task-amt">+${item.points} pt</span>
+                          <button class="x-btn adesso-clean-del" data-id="${item.id}" type="button" style="font-size:24px;">&times;</button>
+                        </div>
+                      </div>
+                    `).join("")
+              }
+            </div>
+          </section>
+        `;
+
+        grid.querySelectorAll(".adesso-ev-box").forEach(el => {
+          el.addEventListener("click", () => {
+            if (el.dataset.ro === "1") return;
+            const found = state.events.find(x => x.id === el.dataset.evid);
+            if (found) openEvModal(found);
+          });
+        });
+
+        grid.querySelectorAll(".mega-star-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const k = state.kids[btn.dataset.kid];
+            if (!k) return;
+            const act = btn.dataset.aact;
+            if (act === "kid_star") k.stars = (k.stars || 0) + 1;
+            else if (act === "kid_pt1") k.points = (k.points || 0) + 1;
+            else if (act === "kid_pt5") k.points = (k.points || 0) + 5;
+            else if (act === "kid_pt_minus") k.points = Math.max(0, (k.points || 0) - 1);
+            save();
+            renderAdessoView();
+            renderRightPanel();
+          });
+        });
+
+        grid.querySelectorAll(".adesso-rew-chip-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const kObj = state.kids[btn.dataset.kid];
+            if (!kObj) return;
+            const rew = (kObj.rewards || []).find(x => x.id === btn.dataset.rid);
+            if (!rew) return;
+            if ((kObj.points || 0) < rew.cost) {
+              toast(`${kObj.name} ha ${kObj.points || 0} pt (servono ${rew.cost} pt).`);
+              return;
+            }
+            kObj.points -= rew.cost;
+            kObj.redeemedCount = (kObj.redeemedCount || 0) + 1;
+            kObj.stars = (kObj.stars || 0) + 1;
+            state.rewardsHistory.unshift({
+              id: uid(),
+              kidKey: btn.dataset.kid,
+              kidName: kObj.name,
+              text: rew.text,
+              cost: rew.cost,
+              dateStr: new Date().toLocaleDateString("it-IT"),
+              monthKey: currentMonthKey()
+            });
+            save();
+            renderAdessoView();
+            renderRightPanel();
+            toast(`Ricompensa "${rew.text}" riscattata per ${kObj.name}!`);
+          });
+        });
+
+        document.getElementById("adessoAddRewardBtn").addEventListener("click", () => {
+          openTouchAddModal({
+            title: "🎁 Nuova Ricompensa Bambini",
+            html: `
+              <div class="field full">
+                <span class="lbl">Bambino</span>
+                <select class="select" id="tmAdRewKid">
+                  <option value="giorgia">Giorgia</option>
+                  <option value="nicolo">Nicolò</option>
+                </select>
+              </div>
+              <div class="field full">
+                <span class="lbl">Nome Ricompensa</span>
+                <input class="input" id="tmAdRewName" type="text" placeholder="Es. Film, Gelato, Gioco insieme..." />
+              </div>
+              <div class="field full">
+                <div class="slider-box">
+                  <div class="slider-row"><span>Valore in Punti</span><strong id="tmAdRewCostVal">5 pt</strong></div>
+                  <input class="touch-slider" id="tmAdRewCostSlider" type="range" min="1" max="50" value="5" />
+                </div>
+              </div>
+            `,
+            onMount: (b) => {
+              const sl = b.querySelector("#tmAdRewCostSlider");
+              const lbl = b.querySelector("#tmAdRewCostVal");
+              sl.addEventListener("input", () => { lbl.textContent = `${sl.value} pt`; });
+            },
+            onConfirm: (b) => {
+              const kidKey = b.querySelector("#tmAdRewKid").value;
+              const txt = b.querySelector("#tmAdRewName").value.trim();
+              const cost = parseInt(b.querySelector("#tmAdRewCostSlider").value, 10) || 1;
+              if (!txt) { toast("Inserisci un nome per la ricompensa."); return false; }
+              state.kids[kidKey].rewards.unshift({ id: uid(), text: txt, cost });
+              save();
+              renderAdessoView();
+              renderRightPanel();
+            }
+          });
+        });
+
+        document.getElementById("adessoQuickCleanBtn").addEventListener("click", () => {
+          openTouchAddModal({
+            title: "🧹 Nuova Pulizia di Oggi",
+            html: `
+              <div class="field full">
+                <span class="lbl">Chi fa l'attività</span>
+                <select class="select" id="tmAdCleanMember">
+                  <option value="Francesco">Francesco</option>
+                  <option value="Alessandra">Alessandra</option>
+                  <option value="Giorgia">Giorgia</option>
+                  <option value="Nicolò">Nicolò</option>
+                </select>
+              </div>
+              <div class="field full">
+                <span class="lbl">Attività</span>
+                <input class="input" id="tmAdCleanText" type="text" placeholder="Es. Riordinare, Lavastoviglie..." />
+              </div>
+              <div class="field full">
+                <div class="slider-box">
+                  <div class="slider-row"><span>Punti</span><strong id="tmAdCleanPtsVal">2 pt</strong></div>
+                  <input class="touch-slider" id="tmAdCleanPtsSlider" type="range" min="1" max="20" value="2" />
+                </div>
+              </div>
+            `,
+            onMount: (b) => {
+              const sl = b.querySelector("#tmAdCleanPtsSlider");
+              const lbl = b.querySelector("#tmAdCleanPtsVal");
+              sl.addEventListener("input", () => { lbl.textContent = `${sl.value} pt`; });
+            },
+            onConfirm: (b) => {
+              const member = b.querySelector("#tmAdCleanMember").value;
+              const text = b.querySelector("#tmAdCleanText").value.trim();
+              const points = parseInt(b.querySelector("#tmAdCleanPtsSlider").value, 10) || 1;
+              if (!text) { toast("Inserisci un'attività."); return false; }
+              if (!Array.isArray(state.weeklyCleaning[dayKey])) state.weeklyCleaning[dayKey] = [];
+              state.weeklyCleaning[dayKey].unshift({ id: uid(), member, text, points, done: false });
+              save();
+              renderAdessoView();
+              renderRightPanel();
+            }
+          });
+        });
+
+        grid.querySelectorAll(".adesso-qclean").forEach(qb => {
+          qb.addEventListener("click", () => {
+            if (!Array.isArray(state.weeklyCleaning[dayKey])) state.weeklyCleaning[dayKey] = [];
+            state.weeklyCleaning[dayKey].unshift({
+              id: uid(),
+              member: qb.dataset.m || "Francesco",
+              text: qb.dataset.cp || "Attività",
+              points: 2,
+              done: false
+            });
+            save();
+            renderAdessoView();
+            renderRightPanel();
+          });
+        });
+
+        grid.querySelectorAll(".adesso-clean-chk").forEach(chk => {
+          chk.addEventListener("change", () => {
+            const arr = state.weeklyCleaning[dayKey] || [];
+            const found = arr.find(x => x.id === chk.dataset.id);
+            if (found) {
+              found.done = chk.checked;
+              save();
+              renderAdessoView();
+              renderRightPanel();
+            }
+          });
+        });
+
+        grid.querySelectorAll(".adesso-clean-del").forEach(btn => {
+          btn.addEventListener("click", () => {
+            state.weeklyCleaning[dayKey] = (state.weeklyCleaning[dayKey] || []).filter(x => x.id !== btn.dataset.id);
+            save();
+            renderAdessoView();
+            renderRightPanel();
+          });
+        });
+
+        document.getElementById("adessoResetCleanBtn").addEventListener("click", () => {
+          state.weeklyCleaning[dayKey] = [];
+          save();
+          renderAdessoView();
+          renderRightPanel();
+          toast("Pulizie di oggi azzerate.");
+        });
+      }
+
+      function openAdessoView() {
+        const ov = document.getElementById("adessoViewOverlay");
+        if (!ov) return;
+        ov.classList.add("open");
+        applyTheme();
+        renderAdessoView();
+      }
+
+      function closeAdessoView() {
+        const ov = document.getElementById("adessoViewOverlay");
+        if (!ov) return;
+        ov.classList.remove("open");
+        renderAll();
+      }
+
       // CLOCK
       function tickClock() {
         const now = new Date();
@@ -2820,6 +3416,7 @@
         const ss = String(now.getSeconds()).padStart(2, "0");
         document.getElementById("clockHm").innerHTML = `${hh}:${mm}<span class="clock-sec">${ss}s</span>`;
         syncMegaClock();
+        syncAdessoClock();
 
         const days = ["DOMENICA", "LUNEDÌ", "MARTEDÌ", "MERCOLEDÌ", "GIOVEDÌ", "VENERDÌ", "SABATO"];
         const months = [
@@ -3238,14 +3835,14 @@
                   { key: "giorgia", obj: g },
                   { key: "nicolo", obj: n }
                 ].map(({ key, obj }) => {
-                  const pct = Math.min(100, Math.round((obj.points / Math.max(1, obj.goal)) * 100));
+                  const pct = obj.goal > 0 ? Math.min(100, Math.round((obj.points / obj.goal) * 100)) : Math.min(100, obj.points > 0 ? 100 : 0);
                   const isWinner = topKid.name === obj.name && ((obj.stars || 0) > 0 || (obj.redeemedCount || 0) > 0 || obj.points > 0);
                   const starIcons = "★".repeat(Math.max(0, Math.min(12, obj.stars || 0))) || "☆";
                   return `
                     <div class="leader-card ${isWinner ? "winner" : ""}">
                       <div class="kid-head">
                         <span class="kid-name">${isWinner ? "🏆 " : "🧒 "}${esc(obj.name)}</span>
-                        <span class="kid-score">${obj.points} / ${obj.goal} pt</span>
+                        <span class="kid-score">${obj.points}${obj.goal > 0 ? ` / ${obj.goal}` : ""} pt</span>
                       </div>
                       <div class="stars-row">${starIcons} (${obj.stars || 0} ★)</div>
                       <div class="progress-track"><div class="progress-fill" style="width:${pct}%;"></div></div>
@@ -3259,6 +3856,7 @@
                         <button class="btn btn-xs sheet-kid-btn" data-kid="${key}" data-act="pt-1" type="button">-1 Pt</button>
                         <button class="btn btn-xs sheet-kid-btn" data-kid="${key}" data-act="star1" type="button">+1 ★</button>
                         <button class="btn btn-xs sheet-kid-btn" data-kid="${key}" data-act="cup1" type="button">+1 🏆</button>
+                        <button class="btn btn-xs sheet-kid-btn" data-kid="${key}" data-act="setGoal" type="button">🎯 Obiettivo</button>
                         <button class="btn btn-xs btn-danger sheet-kid-btn" data-kid="${key}" data-act="resetKid" type="button">↺ Reset</button>
                       </div>
                     </div>
@@ -3330,7 +3928,31 @@
                 else if (act === "pt-1") k.points = Math.max(0, k.points - 1);
                 else if (act === "star1") k.stars = (k.stars || 0) + 1;
                 else if (act === "cup1") k.cupsWon = (k.cupsWon || 0) + 1;
-                else if (act === "resetKid") {
+                else if (act === "setGoal") {
+                  openTouchAddModal({
+                    title: `🎯 Obiettivo Punti — ${k.name}`,
+                    html: `
+                      <div class="field full">
+                        <div class="slider-box">
+                          <div class="slider-row"><span>Obiettivo (0 = nessun obiettivo fisso)</span><strong id="tmGoalVal">${k.goal || 0} pt</strong></div>
+                          <input class="touch-slider" id="tmGoalSlider" type="range" min="0" max="100" value="${k.goal || 0}" />
+                        </div>
+                      </div>
+                    `,
+                    onMount: (b) => {
+                      const sl = b.querySelector("#tmGoalSlider");
+                      const lbl = b.querySelector("#tmGoalVal");
+                      sl.addEventListener("input", () => { lbl.textContent = `${sl.value} pt`; });
+                    },
+                    onConfirm: (b) => {
+                      k.goal = Math.max(0, parseInt(b.querySelector("#tmGoalSlider").value, 10) || 0);
+                      save();
+                      openPageSheet("premi");
+                      renderRightPanel();
+                    }
+                  });
+                  return;
+                } else if (act === "resetKid") {
                   k.points = 0;
                   k.stars = 0;
                   k.redeemedCount = 0;
@@ -3865,7 +4487,7 @@
         if (state.tab === "premi") {
           const g = state.kids.giorgia;
           const n = state.kids.nicolo;
-          const maxPts = Math.max(1, g.goal || 20, n.goal || 20, g.points || 0, n.points || 0);
+          const maxPts = Math.max(1, g.goal || 0, n.goal || 0, g.points || 0, n.points || 0);
           const maxStars = Math.max(1, g.stars || 0, n.stars || 0);
           const totalRedeemed = (g.redeemedCount || 0) + (n.redeemedCount || 0);
 
@@ -4181,6 +4803,8 @@
         if (btn) btn.textContent = label;
         const mBtn = document.getElementById("megaThemeBtn");
         if (mBtn) mBtn.textContent = label;
+        const aBtn = document.getElementById("adessoThemeBtn");
+        if (aBtn) aBtn.textContent = label;
       }
 
       function syncMegaClock() {
@@ -4293,8 +4917,8 @@
         // 3. Kids & cleaning points + stars for kids and adults
         const cleanTotals = getMegaCleaningTotals();
         const dayCleanItems = state.weeklyCleaning[dayKey] || [];
-        const g = state.kids?.giorgia || { name: "Giorgia", points: 0, goal: 20, stars: 0 };
-        const n = state.kids?.nicolo || { name: "Nicolò", points: 0, goal: 20, stars: 0 };
+        const g = state.kids?.giorgia || { name: "Giorgia", points: 0, goal: 0, stars: 0 };
+        const n = state.kids?.nicolo || { name: "Nicolò", points: 0, goal: 0, stars: 0 };
         const gTotPts = (g.points || 0) + cleanTotals.Giorgia;
         const nTotPts = (n.points || 0) + cleanTotals.Nicolò;
         const fTotPts = (state.adultsPoints?.francesco || 0) + cleanTotals.Francesco;
@@ -4367,7 +4991,7 @@
                   <span class="mega-person-score">${gTotPts} pt</span>
                 </div>
                 <div class="mega-stars-line">${renderStarsRow(g.stars || 0)}</div>
-                <div class="mega-person-sub">Premi: ${g.points || 0}/${g.goal || 20} pt • Pulizie: ${cleanTotals.Giorgia} pt</div>
+                <div class="mega-person-sub">Punti: ${g.points || 0}${g.goal > 0 ? `/${g.goal}` : ""} pt • Pulizie: ${cleanTotals.Giorgia} pt</div>
                 <div class="mega-star-btns">
                   <button class="btn btn-primary mega-star-btn" data-mact="kid_star_add" data-kid="giorgia" type="button">+1 ★</button>
                   <button class="btn mega-star-btn" data-mact="kid_pt_add" data-kid="giorgia" type="button">+1 Pt</button>
@@ -4380,7 +5004,7 @@
                   <span class="mega-person-score">${nTotPts} pt</span>
                 </div>
                 <div class="mega-stars-line">${renderStarsRow(n.stars || 0)}</div>
-                <div class="mega-person-sub">Premi: ${n.points || 0}/${n.goal || 20} pt • Pulizie: ${cleanTotals.Nicolò} pt</div>
+                <div class="mega-person-sub">Punti: ${n.points || 0}${n.goal > 0 ? `/${n.goal}` : ""} pt • Pulizie: ${cleanTotals.Nicolò} pt</div>
                 <div class="mega-star-btns">
                   <button class="btn btn-primary mega-star-btn" data-mact="kid_star_add" data-kid="nicolo" type="button">+1 ★</button>
                   <button class="btn mega-star-btn" data-mact="kid_pt_add" data-kid="nicolo" type="button">+1 Pt</button>
@@ -4780,6 +5404,8 @@
         save();
         closeEvModal();
         renderCalendar();
+        if (document.getElementById("adessoViewOverlay")?.classList.contains("open")) renderAdessoView();
+        if (document.getElementById("megaViewOverlay")?.classList.contains("open")) renderMegaView();
         await pushEventToGoogle(item, Boolean(editId));
         toast(editId ? "Impegno aggiornato." : "Impegno salvato.");
       });
@@ -4904,6 +5530,17 @@
       document.getElementById("megaThemeBtn").addEventListener("click", () => {
         cycleTheme();
         renderMegaView();
+      });
+      document.getElementById("adessoViewOpenBtn").addEventListener("click", openAdessoView);
+      document.getElementById("adessoExitBtn").addEventListener("click", closeAdessoView);
+      document.getElementById("adessoThemeBtn").addEventListener("click", () => {
+        cycleTheme();
+        renderAdessoView();
+      });
+      document.getElementById("adessoNewEvBtn").addEventListener("click", () => {
+        openEvModal(null);
+        const dtInp = document.getElementById("evDateInput");
+        if (dtInp) dtInp.value = isoDate(new Date());
       });
       document.getElementById("megaViewOpenBtn").addEventListener("click", openMegaView);
       document.getElementById("megaExitBtn").addEventListener("click", closeMegaView);
