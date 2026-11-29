@@ -1704,7 +1704,21 @@
 
       <form id="eventForm">
         <input type="hidden" id="evIdInput" />
+        <input type="hidden" id="evRecurringIdInput" />
+        <input type="hidden" id="evOpenedDateInput" />
+        <input type="hidden" id="evMasterDateInput" />
         <div class="f-grid">
+          <div class="field full" id="evScopeWrap" style="display:none;">
+            <div class="backup-box" style="padding:10px 12px; gap:8px; border-color:rgba(99,102,241,0.5);">
+              <label class="lbl" for="evRecurrenceScope" style="color:#a5b4fc;">Evento Ricorrente — Applica a:</label>
+              <select class="select" id="evRecurrenceScope">
+                <option value="series">Tutta la serie ricorrente</option>
+                <option value="single">Solo questa occorrenza</option>
+              </select>
+              <span class="hint" id="evScopeHint" style="font-size:13px;"></span>
+            </div>
+          </div>
+
           <div class="field full">
             <label class="lbl" for="evTitleInput">Titolo</label>
             <input class="input" id="evTitleInput" type="text" required placeholder="Es. Turno, Lezione, Visita, Compleanno..." />
@@ -1720,12 +1734,21 @@
             <select class="select" id="evCalSelect"></select>
           </div>
 
-          <div class="field">
+          <div class="field full">
+            <label class="clean-task-item" style="cursor:pointer; width:100%; padding:8px 12px;">
+              <span class="item-left">
+                <input type="checkbox" id="evAllDayInput" />
+                <span class="item-txt" style="font-size:16px;">Tutto il giorno</span>
+              </span>
+            </label>
+          </div>
+
+          <div class="field" id="evStartField">
             <label class="lbl" for="evStartInput">Inizio</label>
             <input class="input" id="evStartInput" type="time" value="09:00" required />
           </div>
 
-          <div class="field">
+          <div class="field" id="evEndField">
             <label class="lbl" for="evEndInput">Fine</label>
             <input class="input" id="evEndInput" type="time" value="10:00" required />
           </div>
@@ -1734,6 +1757,7 @@
             <label class="lbl" for="evNotesInput">Luogo / Note</label>
             <input class="input" id="evNotesInput" type="text" placeholder="Note opzionali..." />
           </div>
+
           <div class="field">
             <label class="lbl" for="evRepeatSelect">Ricorrenza</label>
             <select class="select" id="evRepeatSelect">
@@ -1755,6 +1779,40 @@
               <option value="30">30 minuti prima</option>
               <option value="60">1 ora prima</option>
             </select>
+          </div>
+
+          <div class="field full" id="evRecurrenceBox" style="display:none;">
+            <div class="backup-box" style="padding:12px; gap:10px;">
+              <div class="f-grid">
+                <div class="field">
+                  <label class="lbl" for="evRepeatIntervalInput">Ripeti ogni</label>
+                  <div style="display:flex; align-items:center; gap:8px;">
+                    <input class="input" id="evRepeatIntervalInput" type="number" min="1" max="99" value="1" style="width:90px; text-align:center; font-weight:800;" />
+                    <span class="hint" id="evIntervalUnit" style="font-size:15px; font-weight:700;">settimana/e</span>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label class="lbl" for="evRepeatEndMode">Fine ricorrenza</label>
+                  <select class="select" id="evRepeatEndMode">
+                    <option value="never">Mai (senza fine)</option>
+                    <option value="until">Fino alla data</option>
+                    <option value="count">Numero di ricorrenze</option>
+                  </select>
+                </div>
+
+                <div class="field full" id="evRepeatUntilWrap" style="display:none;">
+                  <label class="lbl" for="evRepeatUntilInput">Data fine ricorrenza</label>
+                  <input class="input" id="evRepeatUntilInput" type="date" />
+                </div>
+
+                <div class="field full" id="evRepeatCountWrap" style="display:none;">
+                  <label class="lbl" for="evRepeatCountInput">Numero totale di ricorrenze</label>
+                  <input class="input" id="evRepeatCountInput" type="number" min="1" max="999" value="10" />
+                </div>
+              </div>
+              <div class="hint" id="evRecurrenceSummary" style="font-size:13.5px; font-weight:700;"></div>
+            </div>
           </div>
 
         </div>
@@ -2904,9 +2962,210 @@
         return null;
       }
 
-      function mapGoogleEvent(item, localCal) {
+      function getUserTimeZone() {
+        try {
+          return Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Rome";
+        } catch (_) {
+          return "Europe/Rome";
+        }
+      }
+
+      function toLocalRfc3339(dt) {
+        const pad = n => String(n).padStart(2, "0");
+        const tzMin = -dt.getTimezoneOffset();
+        const sign = tzMin >= 0 ? "+" : "-";
+        const absMin = Math.abs(tzMin);
+        const offH = pad(Math.floor(absMin / 60));
+        const offM = pad(absMin % 60);
+        return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}T${pad(dt.getHours())}:${pad(dt.getMinutes())}:${pad(dt.getSeconds())}${sign}${offH}:${offM}`;
+      }
+
+      function addDaysIso(dateStr, deltaDays) {
+        const [y, m, d] = String(dateStr || "").split("-").map(Number);
+        if (!y || !m || !d) return "";
+        return isoDate(new Date(y, m - 1, d + deltaDays));
+      }
+
+      function parseRruleUntilToIso(rawVal) {
+        const v = String(rawVal || "").trim();
+        if (!v) return "";
+        if (/^\d{8}$/.test(v)) {
+          return `${v.slice(0, 4)}-${v.slice(4, 6)}-${v.slice(6, 8)}`;
+        }
+        const mUtc = v.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/i);
+        if (mUtc) {
+          const dt = new Date(Date.UTC(
+            Number(mUtc[1]), Number(mUtc[2]) - 1, Number(mUtc[3]),
+            Number(mUtc[4]), Number(mUtc[5]), Number(mUtc[6])
+          ));
+          return isoDate(dt);
+        }
+        const mLoc = v.match(/^(\d{4})(\d{2})(\d{2})T/);
+        if (mLoc) {
+          return `${mLoc[1]}-${mLoc[2]}-${mLoc[3]}`;
+        }
+        return "";
+      }
+
+      function parseGoogleRecurrence(recurrenceArr) {
+        const out = {
+          repeat: "none",
+          repeatInterval: 1,
+          repeatEndMode: "never",
+          repeatUntil: "",
+          repeatCount: null,
+          extraRruleParts: []
+        };
+        if (!Array.isArray(recurrenceArr) || recurrenceArr.length === 0) return out;
+        const rruleLine = recurrenceArr.find(line => /^RRULE:/i.test(String(line || "").trim()));
+        if (!rruleLine) return out;
+
+        const body = String(rruleLine).trim().replace(/^RRULE:/i, "");
+        const freqMap = { DAILY: "daily", WEEKLY: "weekly", MONTHLY: "monthly", YEARLY: "yearly" };
+
+        body.split(";").forEach(token => {
+          const eqIdx = token.indexOf("=");
+          if (eqIdx <= 0) return;
+          const key = token.slice(0, eqIdx).trim().toUpperCase();
+          const val = token.slice(eqIdx + 1).trim();
+          if (key === "FREQ") {
+            const mapped = freqMap[val.toUpperCase()];
+            if (mapped) out.repeat = mapped;
+          } else if (key === "INTERVAL") {
+            out.repeatInterval = Math.max(1, parseInt(val, 10) || 1);
+          } else if (key === "COUNT") {
+            out.repeatEndMode = "count";
+            out.repeatCount = Math.max(1, parseInt(val, 10) || 1);
+          } else if (key === "UNTIL") {
+            const untilIso = parseRruleUntilToIso(val);
+            if (untilIso) {
+              out.repeatEndMode = "until";
+              out.repeatUntil = untilIso;
+            }
+          } else {
+            out.extraRruleParts.push(`${key}=${val}`);
+          }
+        });
+
+        return out;
+      }
+
+      function buildGoogleRecurrence(item, extraParts = [], origRepeat = "none") {
+        const freqMap = { daily: "DAILY", weekly: "WEEKLY", monthly: "MONTHLY", yearly: "YEARLY" };
+        const freq = freqMap[item?.repeat];
+        if (!freq) return [];
+
+        const parts = [`FREQ=${freq}`];
+        const interval = Math.max(1, parseInt(item.repeatInterval, 10) || 1);
+        if (interval > 1) parts.push(`INTERVAL=${interval}`);
+
+        if (Array.isArray(extraParts) && extraParts.length > 0 && item.repeat === origRepeat) {
+          extraParts.forEach(p => {
+            const k = String(p || "").split("=")[0].toUpperCase();
+            if (k && !["FREQ", "INTERVAL", "COUNT", "UNTIL"].includes(k)) {
+              parts.push(p);
+            }
+          });
+        }
+
+        if (item.repeatEndMode === "count") {
+          const cnt = Math.max(1, parseInt(item.repeatCount, 10) || 1);
+          parts.push(`COUNT=${cnt}`);
+        } else if (item.repeatEndMode === "until" && item.repeatUntil) {
+          if (item.allDay) {
+            parts.push(`UNTIL=${item.repeatUntil.replace(/-/g, "")}`);
+          } else {
+            const [uy, um, ud] = item.repeatUntil.split("-").map(Number);
+            const endOfDayLocal = new Date(uy, (um || 1) - 1, ud || 1, 23, 59, 59);
+            const pad2 = n => String(n).padStart(2, "0");
+            const untilUtc = `${endOfDayLocal.getUTCFullYear()}${pad2(endOfDayLocal.getUTCMonth() + 1)}${pad2(endOfDayLocal.getUTCDate())}T${pad2(endOfDayLocal.getUTCHours())}${pad2(endOfDayLocal.getUTCMinutes())}${pad2(endOfDayLocal.getUTCSeconds())}Z`;
+            parts.push(`UNTIL=${untilUtc}`);
+          }
+        }
+
+        return [`RRULE:${parts.join(";")}`];
+      }
+
+      function expandLocalRecurringEvent(ev, rangeStartIso, rangeEndIso) {
+        if (!ev || !ev.date || !ev.repeat || ev.repeat === "none") return [];
+        if (ev.date > rangeEndIso) return [];
+
+        const [sy, sm, sd] = ev.date.split("-").map(Number);
+        if (!sy || !sm || !sd) return [];
+
+        const interval = Math.max(1, parseInt(ev.repeatInterval, 10) || 1);
+        const maxCount = ev.repeatEndMode === "count" ? Math.max(1, parseInt(ev.repeatCount, 10) || 1) : Infinity;
+        const untilIso = (ev.repeatEndMode === "until" && ev.repeatUntil) ? ev.repeatUntil : "9999-12-31";
+        const hardEnd = untilIso < rangeEndIso ? untilIso : rangeEndIso;
+        if (ev.date > hardEnd) return [];
+
+        let startStep = 0;
+        let generatedCount = 0;
+        if (ev.repeatEndMode !== "count" && ev.date < rangeStartIso && (ev.repeat === "daily" || ev.repeat === "weekly")) {
+          const diffDays = Math.floor((new Date(`${rangeStartIso}T00:00:00`) - new Date(sy, sm - 1, sd)) / 86400000);
+          const stepDays = ev.repeat === "daily" ? interval : 7 * interval;
+          if (diffDays > stepDays) startStep = Math.floor(diffDays / stepDays);
+        }
+
+        const results = [];
+        for (let step = startStep; step < startStep + 5000; step++) {
+          if (generatedCount >= maxCount) break;
+          let occDate = null;
+
+          if (ev.repeat === "daily") {
+            occDate = new Date(sy, sm - 1, sd + step * interval);
+          } else if (ev.repeat === "weekly") {
+            occDate = new Date(sy, sm - 1, sd + step * 7 * interval);
+          } else if (ev.repeat === "monthly") {
+            const totalMonths = (sm - 1) + step * interval;
+            const ty = sy + Math.floor(totalMonths / 12);
+            const tm = ((totalMonths % 12) + 12) % 12;
+            const daysInTarget = new Date(ty, tm + 1, 0).getDate();
+            if (sd > daysInTarget) continue;
+            occDate = new Date(ty, tm, sd);
+          } else if (ev.repeat === "yearly") {
+            const ty = sy + step * interval;
+            const daysInTarget = new Date(ty, sm, 0).getDate();
+            if (sd > daysInTarget) continue;
+            occDate = new Date(ty, sm - 1, sd);
+          } else {
+            break;
+          }
+
+          const occIso = isoDate(occDate);
+          if (occIso > hardEnd) break;
+          generatedCount++;
+
+          if (occIso >= rangeStartIso && occIso <= hardEnd) {
+            results.push(occIso === ev.date ? ev : {
+              ...ev,
+              date: occIso,
+              _masterEventId: ev.id,
+              _isVirtualOccurrence: true
+            });
+          }
+        }
+        return results;
+      }
+
+      function getEventsInRange(startIso, endIso, visibleCalSet = null) {
+        const out = [];
+        (state.events || []).forEach(ev => {
+          if (visibleCalSet && !visibleCalSet.has(ev.calendarId)) return;
+          const isLocalRecurring = !ev.googleEventId && !ev.recurringEventId && ev.repeat && ev.repeat !== "none";
+          if (isLocalRecurring) {
+            out.push(...expandLocalRecurringEvent(ev, startIso, endIso));
+          } else if (ev.date >= startIso && ev.date <= endIso) {
+            out.push(ev);
+          }
+        });
+        return out.sort((a, b) => ((a.date || "") + (a.start || "")).localeCompare((b.date || "") + (b.start || "")));
+      }
+
+      function mapGoogleEvent(item, localCal, masterEvent = null) {
         const startRaw = item.start?.dateTime || item.start?.date || "";
         const endRaw = item.end?.dateTime || item.end?.date || "";
+        const isAllDay = Boolean(startRaw && !startRaw.includes("T"));
 
         let dateStr = "";
         let startHm = "00:00";
@@ -2928,21 +3187,56 @@
           endHm = "";
         }
 
+        const recSource = masterEvent?.recurrence || item.recurrence || [];
+        const recParsed = parseGoogleRecurrence(recSource);
+        const masterStartRaw = masterEvent?.start?.dateTime || masterEvent?.start?.date || "";
+        let masterDate = dateStr;
+        if (masterStartRaw.includes("T")) {
+          masterDate = isoDate(new Date(masterStartRaw));
+        } else if (masterStartRaw) {
+          masterDate = masterStartRaw.slice(0, 10);
+        }
+
+        const remSource = item.reminders || masterEvent?.reminders;
+        let alertMinutes = undefined;
+        if (remSource) {
+          const popup = Array.isArray(remSource.overrides)
+            ? remSource.overrides.find(o => o.method === "popup")
+            : null;
+          if (popup && Number.isFinite(Number(popup.minutes))) {
+            const mStr = String(popup.minutes);
+            if (["0", "5", "15", "30", "60"].includes(mStr)) alertMinutes = mStr;
+          } else if (remSource.useDefault === false) {
+            alertMinutes = "none";
+          }
+        }
+
         return {
           id: `gcal_${localCal.id}_${item.id}`,
           googleEventId: item.id,
           googleCalendarId: localCal.googleId || localCal.id,
+          recurringEventId: item.recurringEventId || null,
+          masterDate,
+          recurrence: Array.isArray(recSource) && recSource.length ? recSource : null,
+          repeat: recParsed.repeat,
+          repeatInterval: recParsed.repeatInterval,
+          repeatEndMode: recParsed.repeatEndMode,
+          repeatUntil: recParsed.repeatUntil,
+          repeatCount: recParsed.repeatCount,
+          extraRruleParts: recParsed.extraRruleParts,
+          allDay: isAllDay,
           title: item.summary || "(Senza titolo)",
           date: dateStr,
           start: startHm,
           end: endHm,
           calendarId: localCal.id,
           who: localCal.who,
-          notes: item.description || item.location || ""
+          notes: item.description || item.location || "",
+          ...(alertMinutes !== undefined ? { alertMinutes } : {})
         };
       }
 
-      async function syncCalendarsFromGoogle(interactive = false) {
+      async function syncCalendarsFromGoogle(interactive = false, silent = false) {
         if (!state.clientId) {
           if (interactive) {
             toast("Inserisci prima il Google Client ID in Impostazioni.");
@@ -2966,7 +3260,7 @@
 
           const now = new Date();
           const timeMin = new Date(now.getFullYear(), now.getMonth() - 1, 1).toISOString();
-          const timeMax = new Date(now.getFullYear(), now.getMonth() + 2, 1).toISOString();
+          const timeMax = new Date(now.getFullYear(), now.getMonth() + 6, 1).toISOString();
 
           const syncedEvents = [];
           const seenKeys = new Set();
@@ -2974,13 +3268,35 @@
           for (const localCal of state.calendars) {
             if (!localCal.googleId) continue;
             try {
-              const evRes = await gcalFetch(
-                `/calendars/${encodeURIComponent(localCal.googleId)}/events?singleEvents=true&orderBy=startTime&timeMin=${encodeURIComponent(timeMin)}&timeMax=${encodeURIComponent(timeMax)}&maxResults=250`
-              );
-              const evItems = Array.isArray(evRes?.items) ? evRes.items : [];
+              let evItems = [];
+              let pageToken = "";
+              for (let page = 0; page < 5; page++) {
+                const ptParam = pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : "";
+                const evRes = await gcalFetch(
+                  `/calendars/${encodeURIComponent(localCal.googleId)}/events?singleEvents=true&orderBy=startTime&timeMin=${encodeURIComponent(timeMin)}&timeMax=${encodeURIComponent(timeMax)}&maxResults=1000${ptParam}`
+                );
+                if (Array.isArray(evRes?.items)) evItems.push(...evRes.items);
+                pageToken = evRes?.nextPageToken || "";
+                if (!pageToken) break;
+              }
+
+              const masterIds = [...new Set(evItems.map(ev => ev.recurringEventId).filter(Boolean))];
+              const masterMap = new Map();
+              if (masterIds.length > 0) {
+                await Promise.all(masterIds.map(async (mid) => {
+                  try {
+                    const master = await gcalFetch(
+                      `/calendars/${encodeURIComponent(localCal.googleId)}/events/${encodeURIComponent(mid)}`
+                    );
+                    if (master) masterMap.set(mid, master);
+                  } catch (_) {}
+                }));
+              }
+
               for (const ev of evItems) {
                 if (ev.status === "cancelled") continue;
-                const mapped = mapGoogleEvent(ev, localCal);
+                const master = ev.recurringEventId ? (masterMap.get(ev.recurringEventId) || null) : null;
+                const mapped = mapGoogleEvent(ev, localCal, master);
                 if (!mapped.date) continue;
                 const dedupKey = `${localCal.id}|${ev.id}|${mapped.date}|${mapped.start}|${mapped.end}|${mapped.title.trim().toLowerCase()}`;
                 if (seenKeys.has(dedupKey)) continue;
@@ -2994,40 +3310,107 @@
           state.lastSync = new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
           save();
           renderAll();
-          toast(`Sincronizzati ${syncedEvents.length} impegni da Google Calendar.`);
+          if (document.getElementById("pageSheetOverlay").classList.contains("open")) {
+            openPageSheet(currentActiveSheet);
+          }
+          if (!silent) {
+            toast(`Sincronizzati ${syncedEvents.length} impegni da Google Calendar.`);
+          }
         } catch (err) {
           toast(`Errore sincronizzazione: ${err.message}`);
         }
       }
 
-      async function pushEventToGoogle(item, isEdit) {
-        if (!hasValidToken()) return;
+      async function pushEventToGoogle(item, isEdit, editScope = "single", extraMeta = null) {
+        if (!hasValidToken()) return false;
         const localCal = getCal(item.calendarId);
         const targetCalId = localCal.googleId || (localCal.id === "alessandra.prestipino@gmail.com" ? "alessandra.prestipino@gmail.com" : "primary");
 
-        const [y, m, d] = item.date.split("-").map(Number);
-        const [sh, sm] = (item.start || "09:00").split(":").map(Number);
-        const [eh, em] = (item.end || "10:00").split(":").map(Number);
+        const isSeriesEdit = Boolean(isEdit && editScope === "series" && item.recurringEventId);
+        const oldCalId = item.googleCalendarId || targetCalId;
+        let targetEventId = isSeriesEdit ? item.recurringEventId : item.googleEventId;
 
-        const startDt = new Date(y, (m || 1) - 1, d || 1, sh || 9, sm || 0, 0);
-        const endDt = new Date(y, (m || 1) - 1, d || 1, eh || 10, em || 0, 0);
-        if (endDt <= startDt) endDt.setHours(startDt.getHours() + 1);
+        const pushDate = item._pushDate || item.date;
+        const isAllDay = Boolean(item.allDay || item.start === "Tutto il giorno");
+        const isPatch = Boolean(isEdit && targetEventId);
+
+        let startObj;
+        let endObj;
+        if (isAllDay) {
+          const nextDay = addDaysIso(pushDate, 1) || pushDate;
+          startObj = isPatch ? { date: pushDate, dateTime: null, timeZone: null } : { date: pushDate };
+          endObj = isPatch ? { date: nextDay, dateTime: null, timeZone: null } : { date: nextDay };
+        } else {
+          const tz = getUserTimeZone();
+          const [y, m, d] = pushDate.split("-").map(Number);
+          const [shRaw, smRaw] = (item.start || "09:00").split(":").map(Number);
+          const [ehRaw, emRaw] = (item.end || "10:00").split(":").map(Number);
+          const sh = Number.isFinite(shRaw) ? shRaw : 9;
+          const sm = Number.isFinite(smRaw) ? smRaw : 0;
+          const eh = Number.isFinite(ehRaw) ? ehRaw : 10;
+          const em = Number.isFinite(emRaw) ? emRaw : 0;
+
+          const startDt = new Date(y, (m || 1) - 1, d || 1, sh, sm, 0);
+          let endDt = new Date(y, (m || 1) - 1, d || 1, eh, em, 0);
+          if (endDt <= startDt) endDt = new Date(startDt.getTime() + 3600000);
+
+          const startIso = toLocalRfc3339(startDt);
+          const endIso = toLocalRfc3339(endDt);
+          startObj = isPatch ? { dateTime: startIso, timeZone: tz, date: null } : { dateTime: startIso, timeZone: tz };
+          endObj = isPatch ? { dateTime: endIso, timeZone: tz, date: null } : { dateTime: endIso, timeZone: tz };
+        }
 
         const payload = {
           summary: item.title,
           description: item.notes || "",
-          start: { dateTime: startDt.toISOString() },
-          end: { dateTime: endDt.toISOString() }
+          start: startObj,
+          end: endObj
         };
 
+        if (item.alertMinutes !== undefined) {
+          if (item.alertMinutes === "none") {
+            payload.reminders = { useDefault: false, overrides: [] };
+          } else {
+            payload.reminders = {
+              useDefault: false,
+              overrides: [{ method: "popup", minutes: Math.max(0, parseInt(item.alertMinutes, 10) || 0) }]
+            };
+          }
+        }
+
+        const canSendRecurrence = !isEdit || isSeriesEdit || !item.recurringEventId;
+        if (canSendRecurrence) {
+          const rrules = buildGoogleRecurrence(
+            { ...item, allDay: isAllDay },
+            extraMeta?.extraRruleParts || item.extraRruleParts || [],
+            extraMeta?.origRepeat || item.repeat || "none"
+          );
+          if (rrules.length > 0) {
+            payload.recurrence = rrules;
+          } else if (isSeriesEdit || (isEdit && extraMeta?.origRepeat && extraMeta.origRepeat !== "none")) {
+            payload.recurrence = [];
+          }
+        }
+
         try {
-          if (isEdit && item.googleEventId) {
+          if (isPatch) {
+            if (oldCalId !== targetCalId) {
+              try {
+                await gcalFetch(
+                  `/calendars/${encodeURIComponent(oldCalId)}/events/${encodeURIComponent(targetEventId)}/move?destination=${encodeURIComponent(targetCalId)}`,
+                  { method: "POST" }
+                );
+                item.googleCalendarId = targetCalId;
+              } catch (_) {}
+            }
+            const activeCalId = item.googleCalendarId || targetCalId;
             const updated = await gcalFetch(
-              `/calendars/${encodeURIComponent(item.googleCalendarId || targetCalId)}/events/${encodeURIComponent(item.googleEventId)}`,
+              `/calendars/${encodeURIComponent(activeCalId)}/events/${encodeURIComponent(targetEventId)}`,
               { method: "PATCH", body: JSON.stringify(payload) }
             );
-            item.googleEventId = updated.id;
-            item.googleCalendarId = item.googleCalendarId || targetCalId;
+            if (!isSeriesEdit) item.googleEventId = updated.id;
+            else item.recurringEventId = updated.id;
+            item.googleCalendarId = activeCalId;
           } else {
             const created = await gcalFetch(
               `/calendars/${encodeURIComponent(targetCalId)}/events`,
@@ -3037,19 +3420,29 @@
             item.googleCalendarId = targetCalId;
           }
           save();
+          return true;
         } catch (err) {
           toast(`Salvato in locale; errore Google: ${err.message}`);
+          return false;
         }
       }
 
-      async function deleteEventFromGoogle(ev) {
-        if (!hasValidToken() || !ev || !ev.googleEventId) return;
+      async function deleteEventFromGoogle(ev, deleteScope = "single") {
+        if (!hasValidToken() || !ev) return false;
+        const targetEventId = (deleteScope === "series" && ev.recurringEventId)
+          ? ev.recurringEventId
+          : ev.googleEventId;
+        if (!targetEventId) return false;
         const calId = ev.googleCalendarId || getCal(ev.calendarId)?.googleId || "primary";
         try {
-          await gcalFetch(`/calendars/${encodeURIComponent(calId)}/events/${encodeURIComponent(ev.googleEventId)}`, {
+          await gcalFetch(`/calendars/${encodeURIComponent(calId)}/events/${encodeURIComponent(targetEventId)}`, {
             method: "DELETE"
           });
-        } catch (_) {}
+          return true;
+        } catch (err) {
+          toast(`Eliminato in locale; errore Google: ${err.message}`);
+          return false;
+        }
       }
 
       // CLOCK
@@ -3149,9 +3542,7 @@
           : `${days[0].dayNum}/${days[0].date.getMonth() + 1} – ${days[lastIdx].dayNum}/${days[lastIdx].date.getMonth() + 1}/${days[lastIdx].date.getFullYear()}`;
 
         const visibleSet = new Set(state.calendars.filter(c => c.visible).map(c => c.id));
-        const evs = state.events
-          .filter(ev => visibleSet.has(ev.calendarId) && ev.date >= startIso && ev.date <= endIso)
-          .sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+        const evs = getEventsInRange(startIso, endIso, visibleSet);
 
         const periodWord = span === 1 ? "oggi" : span === 3 ? "nei 3 giorni" : "questa settimana";
         document.getElementById("wkEventsBadge").textContent =
@@ -3203,11 +3594,12 @@
             dayEvs.forEach(ev => {
               const cal = getCal(ev.calendarId);
               const ro = !cal.writable || ev.calendarId === "Festività in Italia";
+              const isRecurring = Boolean(ev.recurringEventId || (ev.repeat && ev.repeat !== "none"));
               const b = document.createElement("div");
               b.className = `ev-bubble ${ro ? "readonly" : ""}`;
               b.style.borderLeftColor = cal.color;
               b.innerHTML = `
-                <div class="ev-time" style="color:${cal.color};">${esc(formatSpan(ev))}</div>
+                <div class="ev-time" style="color:${cal.color};">${esc(formatSpan(ev))}${isRecurring ? " 🔁" : ""}</div>
                 <div class="ev-title">${esc(ev.title)}</div>
                 <div class="ev-sub">${esc(cal.label)}</div>
               `;
@@ -3216,7 +3608,10 @@
                   toast("Festività in Italia è in sola lettura.");
                   return;
                 }
-                openEvModal(ev);
+                const targetEv = ev._masterEventId
+                  ? (state.events.find(x => x.id === ev._masterEventId) || ev)
+                  : ev;
+                openEvModal(targetEv);
               });
               col.appendChild(b);
             });
@@ -3246,7 +3641,8 @@
           allDayEvs.forEach(e => {
             const cal = getCal(e.calendarId);
             const ro = !cal.writable || e.calendarId === "Festività in Italia";
-            htm += `<button type="button" class="hr-pill" data-id="${e.id}" data-ro="${ro ? "1" : "0"}" style="border-left-color:${cal.color};">${esc(e.title)}</button>`;
+            const isRecurring = Boolean(e.recurringEventId || (e.repeat && e.repeat !== "none"));
+            htm += `<button type="button" class="hr-pill" data-id="${esc(e._masterEventId || e.id)}" data-ro="${ro ? "1" : "0"}" style="border-left-color:${cal.color};">${isRecurring ? "🔁 " : ""}${esc(e.title)}</button>`;
           });
           htm += `</td>`;
         });
@@ -3266,7 +3662,8 @@
             cellEvs.forEach(e => {
               const cal = getCal(e.calendarId);
               const ro = !cal.writable || e.calendarId === "Festività in Italia";
-              htm += `<button type="button" class="hr-pill" data-id="${e.id}" data-ro="${ro ? "1" : "0"}" style="border-left-color:${cal.color};">${esc(e.start)} ${esc(e.title)}</button>`;
+              const isRecurring = Boolean(e.recurringEventId || (e.repeat && e.repeat !== "none"));
+              htm += `<button type="button" class="hr-pill" data-id="${esc(e._masterEventId || e.id)}" data-ro="${ro ? "1" : "0"}" style="border-left-color:${cal.color};">${esc(e.start)} ${isRecurring ? "🔁 " : ""}${esc(e.title)}</button>`;
             });
             htm += `</td>`;
           });
@@ -4347,9 +4744,7 @@
           subEl.textContent = "Tutto ciò che riguarda la giornata odierna in un solo colpo d'occhio";
 
           const visibleSet = new Set(state.calendars.filter(c => c.visible).map(c => c.id));
-          const todayEvs = state.events
-            .filter(ev => ev.date === todayIso && visibleSet.has(ev.calendarId))
-            .sort((a, b) => (a.start || "").localeCompare(b.start || ""));
+          const todayEvs = getEventsInRange(todayIso, todayIso, visibleSet);
 
           const todayMeals = {
             colazione: "",
@@ -4378,10 +4773,11 @@
                       ? `<div class="empty-txt">Nessun impegno in calendario per oggi.</div>`
                       : todayEvs.map(ev => {
                           const cal = getCal(ev.calendarId);
+                          const isRecurring = Boolean(ev.recurringEventId || (ev.repeat && ev.repeat !== "none"));
                           return `
                             <div class="item-row" style="border-left:6px solid ${cal.color};">
                               <div class="item-left" style="flex-direction:column; align-items:flex-start; gap:3px;">
-                                <span style="font-size:15px; font-weight:800; color:${cal.color};">${esc(formatSpan(ev))} • ${esc(cal.label)}</span>
+                                <span style="font-size:15px; font-weight:800; color:${cal.color};">${esc(formatSpan(ev))}${isRecurring ? " 🔁" : ""} • ${esc(cal.label)}</span>
                                 <span class="item-txt">${esc(ev.title)}</span>
                               </div>
                             </div>
@@ -4989,35 +5385,174 @@
         else if (list.length) sel.value = list[0].id;
       }
 
+      let editingEventMeta = { extraRruleParts: [], origRepeat: "none" };
+
+      function formatItDate(isoStr) {
+        if (!isoStr || !/^\d{4}-\d{2}-\d{2}$/.test(isoStr)) return isoStr || "";
+        const [y, m, d] = isoStr.split("-");
+        return `${d}/${m}/${y}`;
+      }
+
+      function defaultUntilForRepeat(startIso, repeat) {
+        const base = startIso && /^\d{4}-\d{2}-\d{2}$/.test(startIso) ? startIso : isoDate(new Date());
+        const [y, m, d] = base.split("-").map(Number);
+        if (repeat === "yearly") return isoDate(new Date(y + 3, m - 1, d));
+        if (repeat === "monthly") return isoDate(new Date(y, m + 5, d));
+        if (repeat === "daily") return isoDate(new Date(y, m - 1, d + 14));
+        return isoDate(new Date(y, m, d));
+      }
+
+      function updateEvRecurrenceUi() {
+        const allDayChk = document.getElementById("evAllDayInput");
+        const startInp = document.getElementById("evStartInput");
+        const endInp = document.getElementById("evEndInput");
+        const startField = document.getElementById("evStartField");
+        const endField = document.getElementById("evEndField");
+        const allDay = Boolean(allDayChk?.checked);
+
+        if (startInp && endInp) {
+          startInp.disabled = allDay;
+          endInp.disabled = allDay;
+          startInp.required = !allDay;
+          endInp.required = !allDay;
+        }
+        if (startField) startField.style.opacity = allDay ? "0.45" : "1";
+        if (endField) endField.style.opacity = allDay ? "0.45" : "1";
+
+        const recurringId = document.getElementById("evRecurringIdInput")?.value || "";
+        const isSeriesInstance = Boolean(recurringId);
+        const scopeSel = document.getElementById("evRecurrenceScope");
+        const scopeWrap = document.getElementById("evScopeWrap");
+        const scopeHint = document.getElementById("evScopeHint");
+        const scope = isSeriesInstance ? (scopeSel?.value || "series") : "single";
+
+        if (scopeWrap) scopeWrap.style.display = isSeriesInstance ? "" : "none";
+
+        const repSel = document.getElementById("evRepeatSelect");
+        const recBox = document.getElementById("evRecurrenceBox");
+        const endModeSel = document.getElementById("evRepeatEndMode");
+        const untilWrap = document.getElementById("evRepeatUntilWrap");
+        const countWrap = document.getElementById("evRepeatCountWrap");
+        const untilInp = document.getElementById("evRepeatUntilInput");
+        const countInp = document.getElementById("evRepeatCountInput");
+        const intervalInp = document.getElementById("evRepeatIntervalInput");
+        const unitLbl = document.getElementById("evIntervalUnit");
+        const summaryEl = document.getElementById("evRecurrenceSummary");
+        const dateInp = document.getElementById("evDateInput");
+        const openedDate = document.getElementById("evOpenedDateInput")?.value || "";
+        const masterDate = document.getElementById("evMasterDateInput")?.value || "";
+
+        if (isSeriesInstance && scope === "single") {
+          if (repSel) repSel.disabled = true;
+          if (recBox) recBox.style.display = "none";
+          if (scopeHint) {
+            scopeHint.textContent = `Modificherà o eliminerà solo questa occorrenza (${formatItDate(openedDate)}). Per cambiare la ricorrenza seleziona "Tutta la serie ricorrente".`;
+          }
+          return;
+        }
+
+        if (repSel) repSel.disabled = false;
+        if (isSeriesInstance && scopeHint) {
+          scopeHint.textContent = `Aggiornerà o eliminerà l'intera serie su Google Calendar${masterDate ? ` (inizio serie: ${formatItDate(masterDate)})` : ""}.`;
+        }
+
+        const rep = repSel?.value || "none";
+        if (rep === "none") {
+          if (recBox) recBox.style.display = "none";
+          if (summaryEl) summaryEl.textContent = "";
+          return;
+        }
+
+        if (recBox) recBox.style.display = "";
+        const interval = Math.max(1, parseInt(intervalInp?.value, 10) || 1);
+        const unitMap = {
+          daily: interval === 1 ? "giorno" : "giorni",
+          weekly: interval === 1 ? "settimana" : "settimane",
+          monthly: interval === 1 ? "mese" : "mesi",
+          yearly: interval === 1 ? "anno" : "anni"
+        };
+        if (unitLbl) unitLbl.textContent = unitMap[rep] || "";
+
+        const endMode = endModeSel?.value || "never";
+        if (untilWrap) untilWrap.style.display = endMode === "until" ? "" : "none";
+        if (countWrap) countWrap.style.display = endMode === "count" ? "" : "none";
+
+        if (endMode === "until" && untilInp && !untilInp.value) {
+          untilInp.value = defaultUntilForRepeat(dateInp?.value, rep);
+        }
+
+        if (summaryEl) {
+          const everyPart = interval === 1
+            ? `ogni ${unitMap[rep]}`
+            : `ogni ${interval} ${unitMap[rep]}`;
+          let endPart = "senza fine";
+          if (endMode === "until" && untilInp?.value) {
+            endPart = `fino al ${formatItDate(untilInp.value)}`;
+          } else if (endMode === "count") {
+            const cnt = Math.max(1, parseInt(countInp?.value, 10) || 1);
+            endPart = `per ${cnt} ${cnt === 1 ? "volta" : "volte"}`;
+          }
+          const extraNote = (editingEventMeta.extraRruleParts?.length && rep === editingEventMeta.origRepeat)
+            ? ` • Regola Google avanzata preservata (${editingEventMeta.extraRruleParts.join("; ")})`
+            : "";
+          summaryEl.textContent = `Riepilogo: si ripete ${everyPart}, ${endPart}${extraNote}.`;
+        }
+      }
+
       function openEvModal(ev) {
         const modal = document.getElementById("eventModal");
         const delBtn = document.getElementById("delEvBtn");
         if (ev) {
+          const isAllDay = Boolean(ev.allDay || ev.start === "Tutto il giorno");
+          editingEventMeta = {
+            extraRruleParts: Array.isArray(ev.extraRruleParts) ? [...ev.extraRruleParts] : [],
+            origRepeat: ev.repeat || "none"
+          };
           document.getElementById("eventModalTitle").textContent = "Modifica Impegno";
           document.getElementById("evIdInput").value = ev.id;
+          document.getElementById("evRecurringIdInput").value = ev.recurringEventId || "";
+          document.getElementById("evOpenedDateInput").value = ev.date || "";
+          document.getElementById("evMasterDateInput").value = ev.masterDate || ev.date || "";
+          document.getElementById("evRecurrenceScope").value = "series";
           document.getElementById("evTitleInput").value = ev.title;
           document.getElementById("evDateInput").value = ev.date;
+          document.getElementById("evAllDayInput").checked = isAllDay;
           document.getElementById("evStartInput").value = ev.start && ev.start.includes(":") ? ev.start : "09:00";
           document.getElementById("evEndInput").value = ev.end && ev.end.includes(":") ? ev.end : "10:00";
           document.getElementById("evNotesInput").value = ev.notes || "";
-          if (document.getElementById("evRepeatSelect")) document.getElementById("evRepeatSelect").value = ev.repeat || "none";
-          if (document.getElementById("evAlertSelect")) document.getElementById("evAlertSelect").value = ev.alertMinutes ?? "none";
+          document.getElementById("evRepeatSelect").value = ev.repeat || "none";
+          document.getElementById("evRepeatIntervalInput").value = String(Math.max(1, parseInt(ev.repeatInterval, 10) || 1));
+          document.getElementById("evRepeatEndMode").value = ev.repeatEndMode || "never";
+          document.getElementById("evRepeatUntilInput").value = ev.repeatUntil || "";
+          document.getElementById("evRepeatCountInput").value = String(Math.max(1, parseInt(ev.repeatCount, 10) || 10));
+          document.getElementById("evAlertSelect").value = ev.alertMinutes ?? "none";
           fillEvCalSelect(ev.calendarId);
           delBtn.style.display = "inline-flex";
         } else {
+          editingEventMeta = { extraRruleParts: [], origRepeat: "none" };
           document.getElementById("eventModalTitle").textContent = "Nuovo Impegno";
           document.getElementById("evIdInput").value = "";
+          document.getElementById("evRecurringIdInput").value = "";
+          document.getElementById("evOpenedDateInput").value = "";
+          document.getElementById("evMasterDateInput").value = "";
+          document.getElementById("evRecurrenceScope").value = "series";
           document.getElementById("evTitleInput").value = "";
           document.getElementById("evDateInput").value = isoDate(new Date());
+          document.getElementById("evAllDayInput").checked = false;
           document.getElementById("evStartInput").value = "09:00";
           document.getElementById("evEndInput").value = "10:00";
           document.getElementById("evNotesInput").value = "";
-          if (document.getElementById("evRepeatSelect")) document.getElementById("evRepeatSelect").value = "none";
-          if (document.getElementById("evAlertSelect")) document.getElementById("evAlertSelect").value = "15";
+          document.getElementById("evRepeatSelect").value = "none";
+          document.getElementById("evRepeatIntervalInput").value = "1";
+          document.getElementById("evRepeatEndMode").value = "never";
+          document.getElementById("evRepeatUntilInput").value = "";
+          document.getElementById("evRepeatCountInput").value = "10";
+          document.getElementById("evAlertSelect").value = "15";
           fillEvCalSelect("Famiglia");
           delBtn.style.display = "none";
         }
 
+        updateEvRecurrenceUi();
         modal.classList.add("open");
       }
 
@@ -5291,6 +5826,13 @@
       document.getElementById("closeEventModalBtn").addEventListener("click", closeEvModal);
       document.getElementById("cancelEvBtn").addEventListener("click", closeEvModal);
 
+      ["evAllDayInput", "evRecurrenceScope", "evRepeatSelect", "evRepeatEndMode", "evRepeatIntervalInput", "evRepeatUntilInput", "evRepeatCountInput", "evDateInput"].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener("change", updateEvRecurrenceUi);
+        el.addEventListener("input", updateEvRecurrenceUi);
+      });
+
       document.getElementById("eventForm").addEventListener("submit", async e => {
         e.preventDefault();
         const calId = document.getElementById("evCalSelect").value;
@@ -5301,26 +5843,111 @@
         }
         const editId = document.getElementById("evIdInput").value;
         const existing = editId ? state.events.find(x => x.id === editId) : null;
+        const isSeriesInstance = Boolean(existing?.recurringEventId);
+        const scope = isSeriesInstance ? (document.getElementById("evRecurrenceScope")?.value || "series") : "single";
+
+        const allDay = Boolean(document.getElementById("evAllDayInput")?.checked);
+        const formDate = document.getElementById("evDateInput").value;
+        const startVal = allDay ? "Tutto il giorno" : document.getElementById("evStartInput").value;
+        const endVal = allDay ? "" : document.getElementById("evEndInput").value;
+
+        let repeat = document.getElementById("evRepeatSelect")?.value || "none";
+        let repeatInterval = Math.max(1, parseInt(document.getElementById("evRepeatIntervalInput")?.value, 10) || 1);
+        let repeatEndMode = document.getElementById("evRepeatEndMode")?.value || "never";
+        let repeatUntil = document.getElementById("evRepeatUntilInput")?.value || "";
+        let repeatCount = Math.max(1, parseInt(document.getElementById("evRepeatCountInput")?.value, 10) || 1);
+
+        const pushDate = (isSeriesInstance && scope === "series" && formDate === existing.date)
+          ? (existing.masterDate || formDate)
+          : formDate;
+
+        if (isSeriesInstance && scope === "single") {
+          repeat = "none";
+          repeatInterval = 1;
+          repeatEndMode = "never";
+          repeatUntil = "";
+          repeatCount = null;
+        } else if (repeat !== "none") {
+          if (repeatEndMode === "until") {
+            if (!repeatUntil) {
+              toast("Seleziona la data di fine ricorrenza.");
+              return;
+            }
+            if (repeatUntil < pushDate) {
+              toast("La data di fine ricorrenza deve essere successiva o uguale alla data iniziale.");
+              return;
+            }
+            repeatCount = null;
+          } else if (repeatEndMode === "count") {
+            if (!Number.isFinite(repeatCount) || repeatCount < 1) {
+              toast("Inserisci un numero di ricorrenze valido (almeno 1).");
+              return;
+            }
+            repeatUntil = "";
+          } else {
+            repeatUntil = "";
+            repeatCount = null;
+          }
+        } else {
+          repeatInterval = 1;
+          repeatEndMode = "never";
+          repeatUntil = "";
+          repeatCount = null;
+        }
 
         const item = {
           id: editId || uid(),
           googleEventId: existing?.googleEventId || null,
           googleCalendarId: existing?.googleCalendarId || null,
+          recurringEventId: existing?.recurringEventId || null,
+          masterDate: (isSeriesInstance && scope === "series") ? pushDate : formDate,
           title: document.getElementById("evTitleInput").value.trim(),
-          date: document.getElementById("evDateInput").value,
-          start: document.getElementById("evStartInput").value,
-          end: document.getElementById("evEndInput").value,
+          date: formDate,
+          allDay,
+          start: startVal,
+          end: endVal,
           calendarId: cal.id,
           who: cal.who,
           notes: document.getElementById("evNotesInput").value.trim(),
-          repeat: document.getElementById("evRepeatSelect")?.value || "none",
+          repeat,
+          repeatInterval,
+          repeatEndMode,
+          repeatUntil,
+          repeatCount,
+          extraRruleParts: (repeat === editingEventMeta.origRepeat) ? editingEventMeta.extraRruleParts : [],
           alertMinutes: document.getElementById("evAlertSelect")?.value || "none"
         };
 
         if (!item.title || !item.date) return;
 
-        if (editId) state.events = state.events.map(x => x.id === editId ? item : x);
-        else state.events.push(item);
+        if (editId) {
+          if (isSeriesInstance && scope === "series") {
+            state.events = state.events.map(x => {
+              if (x.recurringEventId !== existing.recurringEventId) return x;
+              return {
+                ...x,
+                title: item.title,
+                allDay: item.allDay,
+                start: item.start,
+                end: item.end,
+                calendarId: item.calendarId,
+                who: item.who,
+                notes: item.notes,
+                repeat: item.repeat,
+                repeatInterval: item.repeatInterval,
+                repeatEndMode: item.repeatEndMode,
+                repeatUntil: item.repeatUntil,
+                repeatCount: item.repeatCount,
+                masterDate: pushDate,
+                alertMinutes: item.alertMinutes
+              };
+            });
+          } else {
+            state.events = state.events.map(x => x.id === editId ? item : x);
+          }
+        } else {
+          state.events.push(item);
+        }
 
         save();
         closeEvModal();
@@ -5328,7 +5955,25 @@
         if (document.getElementById("pageSheetOverlay").classList.contains("open")) {
           openPageSheet(currentActiveSheet);
         }
-        await pushEventToGoogle(item, Boolean(editId));
+
+        const pushPayloadItem = { ...item, _pushDate: pushDate };
+        const pushed = await pushEventToGoogle(pushPayloadItem, Boolean(editId), scope, editingEventMeta);
+        if (pushed) {
+          item.googleEventId = pushPayloadItem.googleEventId;
+          item.googleCalendarId = pushPayloadItem.googleCalendarId;
+          item.recurringEventId = pushPayloadItem.recurringEventId;
+          save();
+        }
+
+        const needsResync = hasValidToken() && pushed && (
+          item.repeat !== "none" ||
+          (isSeriesInstance && scope === "series") ||
+          Boolean(editingEventMeta.origRepeat && editingEventMeta.origRepeat !== "none")
+        );
+        if (needsResync) {
+          await syncCalendarsFromGoogle(false, true);
+        }
+
         toast(editId ? "Impegno aggiornato." : "Impegno salvato.");
       });
 
@@ -5336,12 +5981,27 @@
         const id = document.getElementById("evIdInput").value;
         if (!id) return;
         const target = state.events.find(x => x.id === id);
-        state.events = state.events.filter(x => x.id !== id);
+        const isSeriesInstance = Boolean(target?.recurringEventId);
+        const scope = isSeriesInstance ? (document.getElementById("evRecurrenceScope")?.value || "series") : "single";
+
+        if (isSeriesInstance && scope === "series") {
+          state.events = state.events.filter(x => x.recurringEventId !== target.recurringEventId && x.id !== id);
+        } else {
+          state.events = state.events.filter(x => x.id !== id);
+        }
+
         save();
         closeEvModal();
         renderCalendar();
-        await deleteEventFromGoogle(target);
-        toast("Impegno eliminato.");
+        if (document.getElementById("pageSheetOverlay").classList.contains("open")) {
+          openPageSheet(currentActiveSheet);
+        }
+
+        const deleted = await deleteEventFromGoogle(target, scope);
+        if (deleted && hasValidToken() && isSeriesInstance && scope === "series") {
+          await syncCalendarsFromGoogle(false, true);
+        }
+        toast(isSeriesInstance && scope === "series" ? "Serie ricorrente eliminata." : "Impegno eliminato.");
       });
 
       document.getElementById("settingsOpenBtn").addEventListener("click", openSettings);
@@ -5441,7 +6101,7 @@
         const now = new Date();
         const todayStr = isoDate(now);
         const nowMin = now.getHours() * 60 + now.getMinutes();
-        (state.events || []).forEach(ev => {
+        getEventsInRange(todayStr, todayStr).forEach(ev => {
           if (ev.date !== todayStr || !ev.start || !ev.start.includes(":") || ev.alertMinutes === "none") return;
           const [hh, mm] = ev.start.split(":").map(Number);
           if (!Number.isFinite(hh) || !Number.isFinite(mm)) return;
