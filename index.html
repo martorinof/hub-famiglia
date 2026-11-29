@@ -3486,6 +3486,7 @@
                   <button class="btn kid-fun-btn k-act-btn" data-kid="${kidKey}" data-act="cup-1" type="button">-1 🏆 Coppa</button>
                   <button class="btn kid-fun-btn k-act-btn" data-kid="${kidKey}" data-act="goal" type="button" style="grid-column: span 2;">🎯 Imposta Soglia Manuale${hasGoal ? ` (${goalTarget} pt)` : " (0 pt)"}</button>
                   <button class="btn kid-fun-btn k-act-btn" data-kid="${kidKey}" data-act="resetRedeemed" type="button" style="grid-column: span 2; background:rgba(239,68,68,0.14); border-color:rgba(239,68,68,0.45);">↺ Azzera Premi Riscattati (${obj.redeemedCount || 0})</button>
+                  <button class="btn kid-fun-btn k-act-btn" data-kid="${kidKey}" data-act="redeemed1" type="button" style="grid-column: span 2; background:rgba(34,197,94,0.18); border-color:rgba(34,197,94,0.5);">+1 🎁 Premio Riscattato</button>
 
                 </div>
               </div>
@@ -3967,6 +3968,13 @@
                 k.redeemedCount = 0;
                 toast(`Premi riscattati azzerati per ${k.name}.`);
               }
+              else if (act === "redeemed1") {
+                  kObj.redeemedCount = (kObj.redeemedCount || 0) + 1;
+                  save();
+                  openPageSheet("premi");
+                  toast(`+1 premio riscattato aggiunto a ${kObj.name}`);
+                }
+
 
               else if (act === "goal") {
                 const startVal = k.goal || 0;
