@@ -3485,6 +3485,8 @@
                   <button class="btn kid-fun-btn k-act-btn" data-kid="${kidKey}" data-act="cup1" type="button" style="background:rgba(249,115,22,0.2); border-color:#f97316;">+1 🏆 Coppa</button>
                   <button class="btn kid-fun-btn k-act-btn" data-kid="${kidKey}" data-act="cup-1" type="button">-1 🏆 Coppa</button>
                   <button class="btn kid-fun-btn k-act-btn" data-kid="${kidKey}" data-act="goal" type="button" style="grid-column: span 2;">🎯 Imposta Soglia Manuale${hasGoal ? ` (${goalTarget} pt)` : " (0 pt)"}</button>
+                  <button class="btn kid-fun-btn k-act-btn" data-kid="${kidKey}" data-act="resetRedeemed" type="button" style="grid-column: span 2; background:rgba(239,68,68,0.14); border-color:rgba(239,68,68,0.45);">↺ Azzera Premi Riscattati (${obj.redeemedCount || 0})</button>
+
                 </div>
               </div>
             `;
@@ -3556,6 +3558,8 @@
                 <button class="btn btn-sm btn-danger" id="kidsResetPtsBtn" type="button" style="background:rgba(0,0,0,0.38); color:#fff; border-color:rgba(255,255,255,0.4);">↺ Azzera Punti</button>
                 <button class="btn btn-sm btn-danger" id="kidsResetStarsBtn" type="button" style="background:rgba(0,0,0,0.38); color:#fff; border-color:rgba(255,255,255,0.4);">↺ Azzera Stelline</button>
                 <button class="btn btn-sm btn-danger" id="kidsResetCupsBtn" type="button" style="background:rgba(0,0,0,0.38); color:#fff; border-color:rgba(255,255,255,0.4);">↺ Azzera Coppe</button>
+                <button class="btn btn-sm btn-danger" id="kidsResetRedeemedBtn" type="button" style="background:rgba(0,0,0,0.38); color:#fff; border-color:rgba(255,255,255,0.4);">↺ Azzera Riscatti</button>
+
               </div>
             </div>
 
@@ -3717,6 +3721,15 @@
             openPageSheet("premi");
             toast("Coppe azzerate per entrambi.");
           });
+
+          document.getElementById("kidsResetRedeemedBtn").addEventListener("click", () => {
+            g.redeemedCount = 0;
+            n.redeemedCount = 0;
+            save();
+            openPageSheet("premi");
+            toast("Premi riscattati azzerati per entrambi.");
+          });
+
 
           document.getElementById("addPresetBtn").addEventListener("click", () => openEditPresetModal(null));
           document.getElementById("resetPresetsBtn").addEventListener("click", () => {
@@ -3950,6 +3963,11 @@
                 k.cupsWon = Math.max(0, (k.cupsWon || 0) - 1);
                 toast(`Coppa decrementata per ${k.name}.`);
               }
+              else if (act === "resetRedeemed") {
+                k.redeemedCount = 0;
+                toast(`Premi riscattati azzerati per ${k.name}.`);
+              }
+
               else if (act === "goal") {
                 const startVal = k.goal || 0;
                 openTouchAddModal({
