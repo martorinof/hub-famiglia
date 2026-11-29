@@ -3969,13 +3969,9 @@
                 toast(`Premi riscattati azzerati per ${k.name}.`);
               }
               else if (act === "redeemed1") {
-                  kObj.redeemedCount = (kObj.redeemedCount || 0) + 1;
-                  save();
-                  openPageSheet("premi");
-                  toast(`+1 premio riscattato aggiunto a ${kObj.name}`);
-                }
-
-
+                k.redeemedCount = (k.redeemedCount || 0) + 1;
+                toast(`+1 premio riscattato aggiunto a ${k.name}`);
+              }
               else if (act === "goal") {
                 const startVal = k.goal || 0;
                 openTouchAddModal({
