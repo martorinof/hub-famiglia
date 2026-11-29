@@ -1734,6 +1734,29 @@
             <label class="lbl" for="evNotesInput">Luogo / Note</label>
             <input class="input" id="evNotesInput" type="text" placeholder="Note opzionali..." />
           </div>
+          <div class="field">
+            <label class="lbl" for="evRepeatSelect">Ricorrenza</label>
+            <select class="select" id="evRepeatSelect">
+              <option value="none">Nessuna</option>
+              <option value="daily">Giornaliera</option>
+              <option value="weekly">Settimanale</option>
+              <option value="monthly">Mensile</option>
+              <option value="yearly">Annuale</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label class="lbl" for="evAlertSelect">Avviso (Popup)</label>
+            <select class="select" id="evAlertSelect">
+              <option value="none">Nessuno</option>
+              <option value="0">All'ora dell'evento</option>
+              <option value="5">5 minuti prima</option>
+              <option value="15">15 minuti prima</option>
+              <option value="30">30 minuti prima</option>
+              <option value="60">1 ora prima</option>
+            </select>
+          </div>
+
         </div>
 
         <div class="modal-foot">
@@ -1967,15 +1990,16 @@
           calendars: DEFAULT_CALS.map(c => ({ ...c, visible: true, googleId: null })),
           events: [],
           tasks: [],
-          weeklyMeals: {
-            lun: { colazione: "", pranzo: "", cena: "" },
-            mar: { colazione: "", pranzo: "", cena: "" },
-            mer: { colazione: "", pranzo: "", cena: "" },
-            gio: { colazione: "", pranzo: "", cena: "" },
-            ven: { colazione: "", pranzo: "", cena: "" },
-            sab: { colazione: "", pranzo: "", cena: "" },
-            dom: { colazione: "", pranzo: "", cena: "" }
+                    weeklyMeals: {
+            lun: { colazione: "", spuntinoMattina: "", pranzo: "", spuntinoPomeriggio: "", cena: "" },
+            mar: { colazione: "", spuntinoMattina: "", pranzo: "", spuntinoPomeriggio: "", cena: "" },
+            mer: { colazione: "", spuntinoMattina: "", pranzo: "", spuntinoPomeriggio: "", cena: "" },
+            gio: { colazione: "", spuntinoMattina: "", pranzo: "", spuntinoPomeriggio: "", cena: "" },
+            ven: { colazione: "", spuntinoMattina: "", pranzo: "", spuntinoPomeriggio: "", cena: "" },
+            sab: { colazione: "", spuntinoMattina: "", pranzo: "", spuntinoPomeriggio: "", cena: "" },
+            dom: { colazione: "", spuntinoMattina: "", pranzo: "", spuntinoPomeriggio: "", cena: "" }
           },
+
           weeklyCleaning: {
             lun: [], mar: [], mer: [], gio: [], ven: [], sab: [], dom: []
           },
@@ -2023,7 +2047,7 @@
         };
       }
 
-      function normalizeWeeklyMeals(rawWeekly, legacyMeals) {
+     function normalizeWeeklyMeals(rawWeekly, legacyMeals) {
         const out = {};
         WEEK_MEAL_DAYS.forEach((d, idx) => {
           const srcDay = rawWeekly && typeof rawWeekly === "object" ? rawWeekly[d.key] : null;
@@ -2031,12 +2055,15 @@
           const legCena = Array.isArray(legacyMeals?.cena) && legacyMeals.cena[idx]?.text ? legacyMeals.cena[idx].text : "";
           out[d.key] = {
             colazione: typeof srcDay?.colazione === "string" ? srcDay.colazione : "",
+            spuntinoMattina: typeof srcDay?.spuntinoMattina === "string" ? srcDay.spuntinoMattina : "",
             pranzo: typeof srcDay?.pranzo === "string" ? srcDay.pranzo : legPranzo,
+            spuntinoPomeriggio: typeof srcDay?.spuntinoPomeriggio === "string" ? srcDay.spuntinoPomeriggio : "",
             cena: typeof srcDay?.cena === "string" ? srcDay.cena : legCena
           };
         });
         return out;
       }
+
 
       function normalizeKid(rawKid, fallbackName) {
         const pts = Number(rawKid?.points);
@@ -4091,7 +4118,14 @@
             .filter(ev => ev.date === todayIso && visibleSet.has(ev.calendarId))
             .sort((a, b) => (a.start || "").localeCompare(b.start || ""));
 
-          const todayMeals = state.weeklyMeals[dayKey] || { colazione: "", pranzo: "", cena: "" };
+          const todayMeals = {
+            colazione: "",
+            spuntinoMattina: "",
+            pranzo: "",
+            spuntinoPomeriggio: "",
+            cena: "",
+            ...(state.weeklyMeals[dayKey] || {})
+          };
           const todayClean = state.weeklyCleaning[dayKey] || [];
           const todayTasks = state.tasks.filter(t => !t.done && (!t.dueDate || t.dueDate === todayIso));
 
@@ -4135,14 +4169,23 @@
                     <div style="font-size:19px; font-weight:700; margin-top:6px;">${esc(todayMeals.colazione) || "—"}</div>
                   </div>
                   <div class="today-meal-card">
+                    <div class="meal-slot-lbl">🍎 Spuntino Mattina</div>
+                    <div style="font-size:19px; font-weight:700; margin-top:6px;">${esc(todayMeals.spuntinoMattina) || "—"}</div>
+                  </div>
+                  <div class="today-meal-card">
                     <div class="meal-slot-lbl">🍝 Pranzo</div>
                     <div style="font-size:19px; font-weight:700; margin-top:6px;">${esc(todayMeals.pranzo) || "—"}</div>
+                  </div>
+                  <div class="today-meal-card">
+                    <div class="meal-slot-lbl">🍪 Spuntino Pomeriggio</div>
+                    <div style="font-size:19px; font-weight:700; margin-top:6px;">${esc(todayMeals.spuntinoPomeriggio) || "—"}</div>
                   </div>
                   <div class="today-meal-card">
                     <div class="meal-slot-lbl">🌙 Cena</div>
                     <div style="font-size:19px; font-weight:700; margin-top:6px;">${esc(todayMeals.cena) || "—"}</div>
                   </div>
                 </div>
+
               </div>
 
               <div class="card">
@@ -4224,8 +4267,15 @@
               <button class="btn btn-sm btn-danger" id="sheetResetAllMealsBtn" type="button">↺ Azzera Tutta la Settimana</button>
             </div>
             <div class="sheet-7grid">${
-              WEEK_MEAL_DAYS.map(d => {
-                const slot = state.weeklyMeals[d.key] || { colazione: "", pranzo: "", cena: "" };
+                            WEEK_MEAL_DAYS.map(d => {
+                const slot = {
+                  colazione: "",
+                  spuntinoMattina: "",
+                  pranzo: "",
+                  spuntinoPomeriggio: "",
+                  cena: "",
+                  ...(state.weeklyMeals[d.key] || {})
+                };
                 const isToday = d.key === todayMealDayKey();
                 return `
                   <div class="sheet-day-card ${isToday ? "is-today" : ""}" data-sday="${d.key}">
@@ -4238,8 +4288,16 @@
                       <textarea class="meal-ta sheet-meal-ta" data-slot="colazione" rows="2" placeholder="Colazione...">${esc(slot.colazione)}</textarea>
                     </div>
                     <div class="meal-slot">
+                      <span class="meal-slot-lbl">🍎 Spuntino Mattina</span>
+                      <textarea class="meal-ta sheet-meal-ta" data-slot="spuntinoMattina" rows="2" placeholder="Spuntino mattina...">${esc(slot.spuntinoMattina)}</textarea>
+                    </div>
+                    <div class="meal-slot">
                       <span class="meal-slot-lbl">🍝 Pranzo</span>
                       <textarea class="meal-ta sheet-meal-ta" data-slot="pranzo" rows="2" placeholder="Pranzo...">${esc(slot.pranzo)}</textarea>
+                    </div>
+                    <div class="meal-slot">
+                      <span class="meal-slot-lbl">🍪 Spuntino Pomeriggio</span>
+                      <textarea class="meal-ta sheet-meal-ta" data-slot="spuntinoPomeriggio" rows="2" placeholder="Spuntino pomeriggio...">${esc(slot.spuntinoPomeriggio)}</textarea>
                     </div>
                     <div class="meal-slot">
                       <span class="meal-slot-lbl">🌙 Cena</span>
@@ -4251,6 +4309,7 @@
                   </div>
                 `;
               }).join("")
+
             }</div>
           `;
 
@@ -4287,14 +4346,16 @@
           bodyEl.querySelectorAll(".sheet-clear-day").forEach(btn => {
             btn.addEventListener("click", () => {
               const dk = btn.closest("[data-sday]").dataset.sday;
-              state.weeklyMeals[dk] = { colazione: "", pranzo: "", cena: "" };
+			  state.weeklyMeals[dk] = { colazione: "", spuntinoMattina: "", pranzo: "", spuntinoPomeriggio: "", cena: "" };
+
               save();
               openPageSheet("pasti");
             });
           });
 
           document.getElementById("sheetResetAllMealsBtn").addEventListener("click", () => {
-            WEEK_MEAL_DAYS.forEach(d => { state.weeklyMeals[d.key] = { colazione: "", pranzo: "", cena: "" }; });
+           WEEK_MEAL_DAYS.forEach(d => { state.weeklyMeals[d.key] = { colazione: "", spuntinoMattina: "", pranzo: "", spuntinoPomeriggio: "", cena: "" }; });
+
             save();
             openPageSheet("pasti");
             toast("Menù settimanale azzerato.");
@@ -4706,6 +4767,8 @@
           document.getElementById("evStartInput").value = ev.start && ev.start.includes(":") ? ev.start : "09:00";
           document.getElementById("evEndInput").value = ev.end && ev.end.includes(":") ? ev.end : "10:00";
           document.getElementById("evNotesInput").value = ev.notes || "";
+          if (document.getElementById("evRepeatSelect")) document.getElementById("evRepeatSelect").value = ev.repeat || "none";
+          if (document.getElementById("evAlertSelect")) document.getElementById("evAlertSelect").value = ev.alertMinutes ?? "none";
           fillEvCalSelect(ev.calendarId);
           delBtn.style.display = "inline-flex";
         } else {
@@ -4716,9 +4779,12 @@
           document.getElementById("evStartInput").value = "09:00";
           document.getElementById("evEndInput").value = "10:00";
           document.getElementById("evNotesInput").value = "";
+          if (document.getElementById("evRepeatSelect")) document.getElementById("evRepeatSelect").value = "none";
+          if (document.getElementById("evAlertSelect")) document.getElementById("evAlertSelect").value = "15";
           fillEvCalSelect("Famiglia");
           delBtn.style.display = "none";
         }
+
         modal.classList.add("open");
       }
 
@@ -5013,8 +5079,11 @@
           end: document.getElementById("evEndInput").value,
           calendarId: cal.id,
           who: cal.who,
-          notes: document.getElementById("evNotesInput").value.trim()
+          notes: document.getElementById("evNotesInput").value.trim(),
+          repeat: document.getElementById("evRepeatSelect")?.value || "none",
+          alertMinutes: document.getElementById("evAlertSelect")?.value || "none"
         };
+
         if (!item.title || !item.date) return;
 
         if (editId) state.events = state.events.map(x => x.id === editId ? item : x);
@@ -5134,6 +5203,30 @@
 
       tickClock();
       setInterval(tickClock, 1000);
+      const firedAlerts = new Set();
+      setInterval(() => {
+        const now = new Date();
+        const todayStr = isoDate(now);
+        const nowMin = now.getHours() * 60 + now.getMinutes();
+        (state.events || []).forEach(ev => {
+          if (ev.date !== todayStr || !ev.start || !ev.start.includes(":") || ev.alertMinutes === "none") return;
+          const [hh, mm] = ev.start.split(":").map(Number);
+          if (!Number.isFinite(hh) || !Number.isFinite(mm)) return;
+          const evMin = hh * 60 + mm;
+          const offset = Number(ev.alertMinutes) || 0;
+          const triggerMin = evMin - offset;
+          const key = `${ev.id}_${todayStr}_${triggerMin}`;
+          if (nowMin >= triggerMin && nowMin <= triggerMin + 1 && !firedAlerts.has(key)) {
+            firedAlerts.add(key);
+            openTouchAddModal({
+              title: `⏰ Avviso: ${ev.title}`,
+              html: `<div class="field full"><div class="hint">Orario: <strong>${esc(ev.start)}</strong>${ev.notes ? `<br>${esc(ev.notes)}` : ""}</div></div>`,
+              onConfirm: () => true
+            });
+          }
+        });
+      }, 15000);
+
       renderAll();
       loadWeather();
       loadAnsaNews();
