@@ -4520,40 +4520,6 @@
         renderMegaView();
       }
 
-        grid.querySelectorAll(".mega-clean-chk").forEach(chk => {
-          chk.addEventListener("change", () => {
-            const arr = state.weeklyCleaning[tKey] || [];
-            const found = arr.find(x => x.id === chk.dataset.id);
-            if (found) {
-              found.done = chk.checked;
-              save();
-              renderMegaView();
-              renderRightPanel();
-            }
-          });
-        });
-
-        grid.querySelectorAll(".mega-task-chk").forEach(chk => {
-          chk.addEventListener("change", () => {
-            const found = state.tasks.find(x => x.id === chk.dataset.id);
-            if (found) {
-              found.done = chk.checked;
-              save();
-              renderMegaView();
-              renderRightPanel();
-            }
-          });
-        });
-      }
-
-      function openMegaView() {
-        const ov = document.getElementById("megaViewOverlay");
-        if (!ov) return;
-        ov.classList.add("open");
-        applyTheme();
-        renderMegaView();
-      }
-
       function closeMegaView() {
         const ov = document.getElementById("megaViewOverlay");
         if (!ov) return;
