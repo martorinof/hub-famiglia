@@ -229,6 +229,13 @@
     }
     :root[data-theme="light"] .btn-frame { color: #6b21a8; }
 
+    .btn-backup {
+      background: rgba(20, 184, 166, 0.16);
+      border-color: rgba(20, 184, 166, 0.45);
+      color: #5eead4;
+    }
+    :root[data-theme="light"] .btn-backup { color: #0f766e; }
+
     .btn-danger {
       background: rgba(239, 68, 68, 0.16);
       border-color: rgba(239, 68, 68, 0.45);
@@ -1317,6 +1324,26 @@
       cursor: pointer;
     }
 
+    .backup-box {
+      background: var(--bg-panel-2);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .backup-summary-list {
+      margin: 0;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 15px;
+      color: var(--text-soft);
+    }
+
     /* PHOTO FRAME FULLSCREEN */
     .frame-overlay {
       position: fixed;
@@ -1410,6 +1437,7 @@
         <a class="btn btn-sm btn-yt" href="https://www.youtube.com" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">YouTube</a>
         <a class="btn btn-sm btn-live" href="https://gemini.google.com" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">Gemini Live</a>
         <button class="btn btn-sm btn-frame" id="frameOpenBtn" type="button">Cornice Foto</button>
+        <button class="btn btn-sm btn-backup" id="backupOpenBtn" type="button">💾 Backup</button>
         <button class="btn btn-sm" id="settingsOpenBtn" type="button">Impostazioni</button>
         <button class="btn btn-sm btn-primary" id="newEvBtn" type="button">+ Impegno</button>
       </div>
@@ -1472,6 +1500,47 @@
         </div>
       </div>
       <div id="pageSheetBody"></div>
+    </div>
+  </div>
+
+  <!-- LOCAL BACKUP & RESTORE MODAL -->
+  <div class="modal" id="backupModal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-top">
+        <h3 class="modal-title">💾 Backup &amp; Ripristino Dati Locali</h3>
+        <button class="x-btn" id="closeBackupBtn" type="button">&times;</button>
+      </div>
+
+      <div class="backup-box" style="margin-bottom:14px;">
+        <div style="font-size:17px; font-weight:900;">1. Esporta in formato JSON (`.json`)</div>
+        <div class="hint">
+          Salva solo i dati locali del dispositivo (punti/stelline/coppe/premi bambini, pasti, pulizie, spesa/scadenze, preferenze e foto). Gli eventi del calendario restano su Google Calendar.
+        </div>
+        <ul class="backup-summary-list" id="backupStatsList"></ul>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:4px;">
+          <button class="btn btn-primary" id="saveBackupFolderBtn" type="button">📁 Salva in una Cartella...</button>
+          <button class="btn" id="downloadBackupBtn" type="button">⬇️ Scarica File JSON</button>
+        </div>
+        <span class="hint" id="backupFsHint" style="font-size:13.5px;"></span>
+      </div>
+
+      <div class="backup-box">
+        <div style="font-size:17px; font-weight:900;">2. Ripristina da file JSON</div>
+        <div class="hint">
+          Sovrascrive i dati locali correnti su questo dispositivo con quelli presenti nel file `.json` scelto.
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:4px;">
+          <button class="btn btn-backup" id="pickBackupFileBtn" type="button">📂 Scegli File di Backup...</button>
+          <input type="file" id="backupFileInput" accept="application/json,.json" hidden />
+        </div>
+      </div>
+
+      <div class="modal-foot">
+        <span class="hint" style="font-size:13.5px;">Consiglio: salva il `.json` in una cartella sincronizzata o su chiavetta quando cambi dispositivo.</span>
+        <div class="modal-foot-r">
+          <button class="btn" id="cancelBackupBtn" type="button">Chiudi</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -1776,6 +1845,91 @@
         };
       }
 
+      function mergeLocalPayloadIntoState(p, preserveEvents = true) {
+        const def = makeDefaultState();
+        const mapSavedCal = new Map(
+          Array.isArray(p.calendars) ? p.calendars.map(x => [x.id, x]) : []
+        );
+        const clientId = (p.clientId || p.googleClientId || "").trim();
+
+        return {
+          ...def,
+          account: MAIN_ACCOUNT,
+          clientId,
+          lastSync: preserveEvents ? (state?.lastSync || p.lastSync || "") : (p.lastSync || ""),
+          theme: ["dark", "light", "sepia"].includes(p.theme) ? p.theme : "dark",
+          spanDays: [1, 3, 7].includes(Number(p.spanDays)) ? Number(p.spanDays) : 3,
+          weather: {
+            city: (p.weather?.city || "Floridia").trim() || "Floridia",
+            lat: Number.isFinite(Number(p.weather?.lat)) ? Number(p.weather.lat) : 37.0819,
+            lon: Number.isFinite(Number(p.weather?.lon)) ? Number(p.weather.lon) : 15.1517
+          },
+          calView: p.calView === "hours" ? "hours" : "bubbles",
+          weekOffset: Number(p.weekOffset) || 0,
+          calendars: DEFAULT_CALS.map(c => {
+            const saved = mapSavedCal.get(c.id);
+            const prevCal = preserveEvents && Array.isArray(state?.calendars)
+              ? state.calendars.find(x => x.id === c.id)
+              : null;
+            return {
+              ...c,
+              color: saved && typeof saved.color === "string" ? saved.color : c.color,
+              visible: saved && typeof saved.visible === "boolean" ? saved.visible : true,
+              googleId: prevCal?.googleId || (saved && typeof saved.googleId === "string" ? saved.googleId : null)
+            };
+          }),
+          events: preserveEvents && Array.isArray(state?.events) ? state.events : [],
+          tasks: Array.isArray(p.tasks) ? p.tasks.map(t => ({
+            id: t.id || uid(),
+            type: t.type || "impegno",
+            text: t.text || "",
+            amount: Number.isFinite(Number(t.amount)) ? Number(t.amount) : 0,
+            dueDate: typeof t.dueDate === "string" ? t.dueDate : "",
+            done: Boolean(t.done)
+          })) : [],
+          weeklyMeals: normalizeWeeklyMeals(p.weeklyMeals, p.meals),
+          weeklyCleaning: (() => {
+            const out = { lun: [], mar: [], mer: [], gio: [], ven: [], sab: [], dom: [] };
+            WEEK_MEAL_DAYS.forEach(d => {
+              if (Array.isArray(p.weeklyCleaning?.[d.key])) {
+                out[d.key] = p.weeklyCleaning[d.key].map(x => ({
+                  id: x.id || uid(),
+                  member: x.member || "Francesco",
+                  text: x.text || "",
+                  points: Math.max(1, parseInt(x.points, 10) || 1),
+                  done: Boolean(x.done)
+                }));
+              }
+            });
+            return out;
+          })(),
+          adultsPoints: {
+            francesco: Math.max(0, parseInt(p.adultsPoints?.francesco, 10) || 0),
+            alessandra: Math.max(0, parseInt(p.adultsPoints?.alessandra, 10) || 0)
+          },
+          kids: {
+            giorgia: normalizeKid(p.kids?.giorgia, "Giorgia"),
+            nicolo: normalizeKid(p.kids?.nicolo, "Nicolò Santi")
+          },
+          sharedReward: p.sharedReward && p.sharedReward.title && Number(p.sharedReward.cost) > 0
+            ? {
+                title: String(p.sharedReward.title),
+                cost: Math.max(1, parseInt(p.sharedReward.cost, 10) || 10),
+                giorgiaClaimed: Boolean(p.sharedReward.giorgiaClaimed),
+                nicoloClaimed: Boolean(p.sharedReward.nicoloClaimed)
+              }
+            : null,
+          kidsChallenges: Array.isArray(p.kidsChallenges) && p.kidsChallenges.length
+            ? p.kidsChallenges
+            : def.kidsChallenges,
+          rewardsHistory: Array.isArray(p.rewardsHistory) ? p.rewardsHistory : [],
+          photos: Array.isArray(p.photos) ? p.photos : [],
+          photoIdx: Number(p.photoIdx ?? p.photoIndex) || 0,
+          autoScroll: typeof p.autoScroll === "boolean" ? p.autoScroll : true,
+          scrollMs: Number(p.scrollMs ?? p.frameIntervalMs) || 8000
+        };
+      }
+
       function loadState() {
         const def = makeDefaultState();
         let raw = localStorage.getItem(STORAGE_KEY);
@@ -1789,84 +1943,9 @@
 
         try {
           const p = JSON.parse(raw);
-          const mapSavedCal = new Map(
-            Array.isArray(p.calendars) ? p.calendars.map(x => [x.id, x]) : []
-          );
-          const clientId = (p.clientId || p.googleClientId || "").trim();
-
-          return {
-            ...def,
-            account: MAIN_ACCOUNT,
-            clientId,
-            lastSync: p.lastSync || "",
-            theme: ["dark", "light", "sepia"].includes(p.theme) ? p.theme : "dark",
-            spanDays: [1, 3, 7].includes(Number(p.spanDays)) ? Number(p.spanDays) : 3,
-            weather: {
-              city: (p.weather?.city || "Floridia").trim() || "Floridia",
-              lat: Number.isFinite(Number(p.weather?.lat)) ? Number(p.weather.lat) : 37.0819,
-              lon: Number.isFinite(Number(p.weather?.lon)) ? Number(p.weather.lon) : 15.1517
-            },
-            calView: p.calView === "hours" ? "hours" : "bubbles",
-            weekOffset: Number(p.weekOffset) || 0,
-            calendars: DEFAULT_CALS.map(c => {
-              const saved = mapSavedCal.get(c.id);
-              return {
-                ...c,
-                color: saved && typeof saved.color === "string" ? saved.color : c.color,
-                visible: saved && typeof saved.visible === "boolean" ? saved.visible : true,
-                googleId: saved && typeof saved.googleId === "string" ? saved.googleId : null
-              };
-            }),
-            events: Array.isArray(p.events) ? p.events : [],
-            tasks: Array.isArray(p.tasks) ? p.tasks.map(t => ({
-              id: t.id || uid(),
-              type: t.type || "impegno",
-              text: t.text || "",
-              amount: Number.isFinite(Number(t.amount)) ? Number(t.amount) : 0,
-              dueDate: typeof t.dueDate === "string" ? t.dueDate : "",
-              done: Boolean(t.done)
-            })) : [],
-            weeklyMeals: normalizeWeeklyMeals(p.weeklyMeals, p.meals),
-            weeklyCleaning: (() => {
-              const out = { lun: [], mar: [], mer: [], gio: [], ven: [], sab: [], dom: [] };
-              WEEK_MEAL_DAYS.forEach(d => {
-                if (Array.isArray(p.weeklyCleaning?.[d.key])) {
-                  out[d.key] = p.weeklyCleaning[d.key].map(x => ({
-                    id: x.id || uid(),
-                    member: x.member || "Francesco",
-                    text: x.text || "",
-                    points: Math.max(1, parseInt(x.points, 10) || 1),
-                    done: Boolean(x.done)
-                  }));
-                }
-              });
-              return out;
-            })(),
-            adultsPoints: {
-              francesco: Math.max(0, parseInt(p.adultsPoints?.francesco, 10) || 0),
-              alessandra: Math.max(0, parseInt(p.adultsPoints?.alessandra, 10) || 0)
-            },
-            kids: {
-              giorgia: normalizeKid(p.kids?.giorgia, "Giorgia"),
-              nicolo: normalizeKid(p.kids?.nicolo, "Nicolò Santi")
-            },
-            sharedReward: p.sharedReward && p.sharedReward.title && Number(p.sharedReward.cost) > 0
-              ? {
-                  title: String(p.sharedReward.title),
-                  cost: Math.max(1, parseInt(p.sharedReward.cost, 10) || 10),
-                  giorgiaClaimed: Boolean(p.sharedReward.giorgiaClaimed),
-                  nicoloClaimed: Boolean(p.sharedReward.nicoloClaimed)
-                }
-              : null,
-            kidsChallenges: Array.isArray(p.kidsChallenges) && p.kidsChallenges.length
-              ? p.kidsChallenges
-              : def.kidsChallenges,
-            rewardsHistory: Array.isArray(p.rewardsHistory) ? p.rewardsHistory : [],
-            photos: Array.isArray(p.photos) ? p.photos : [],
-            photoIdx: Number(p.photoIdx ?? p.photoIndex) || 0,
-            autoScroll: typeof p.autoScroll === "boolean" ? p.autoScroll : true,
-            scrollMs: Number(p.scrollMs ?? p.frameIntervalMs) || 8000
-          };
+          const merged = mergeLocalPayloadIntoState(p, false);
+          if (Array.isArray(p.events)) merged.events = p.events;
+          return merged;
         } catch (_) {
           return def;
         }
@@ -1907,6 +1986,154 @@
           .replace(/</g, "&lt;")
           .replace(/>/g, "&gt;")
           .replace(/"/g, "&quot;");
+      }
+
+      // ============================================================
+      // LOCAL BACKUP (JSON, EXCLUDING GOOGLE CALENDAR EVENTS)
+      // ============================================================
+      function buildLocalBackupPayload() {
+        return {
+          schema: "hub_famiglia_local_backup_v1",
+          exportedAt: new Date().toISOString(),
+          account: state.account || MAIN_ACCOUNT,
+          clientId: state.clientId || "",
+          theme: state.theme,
+          spanDays: state.spanDays,
+          weather: state.weather,
+          calView: state.calView,
+          weekOffset: state.weekOffset,
+          calendars: state.calendars.map(c => ({
+            id: c.id,
+            color: c.color,
+            visible: c.visible
+          })),
+          tasks: state.tasks,
+          weeklyMeals: state.weeklyMeals,
+          weeklyCleaning: state.weeklyCleaning,
+          adultsPoints: state.adultsPoints,
+          kids: state.kids,
+          sharedReward: state.sharedReward,
+          kidsChallenges: state.kidsChallenges,
+          rewardsHistory: state.rewardsHistory,
+          photos: state.photos,
+          photoIdx: state.photoIdx,
+          autoScroll: state.autoScroll,
+          scrollMs: state.scrollMs
+        };
+      }
+
+      function defaultBackupFilename() {
+        const d = new Date();
+        const stamp = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+        return `hub-famiglia-backup-locale-${stamp}.json`;
+      }
+
+      function updateBackupModalStats() {
+        const g = state.kids.giorgia;
+        const n = state.kids.nicolo;
+        const cleanCount = WEEK_MEAL_DAYS.reduce((sum, d) => sum + (state.weeklyCleaning[d.key]?.length || 0), 0);
+        const list = document.getElementById("backupStatsList");
+        list.innerHTML = `
+          <li><strong>Bambini:</strong> Giorgia (${g.points || 0} pt, ${g.stars || 0} ⭐, ${g.cupsWon || 0} 🏆) • Nicolò Santi (${n.points || 0} pt, ${n.stars || 0} ⭐, ${n.cupsWon || 0} 🏆)</li>
+          <li><strong>Spesa &amp; Scadenze:</strong> ${state.tasks.length} voci</li>
+          <li><strong>Pulizie:</strong> ${cleanCount} attività settimanali • <strong>Foto cornice:</strong> ${state.photos.length}</li>
+          <li><strong>Calendario Google:</strong> escluso dal file (viene sempre sincronizzato da Google Calendar)</li>
+        `;
+
+        const fsHint = document.getElementById("backupFsHint");
+        if (typeof window.showSaveFilePicker === "function") {
+          fsHint.textContent = "Il tuo browser supporta il salvataggio diretto in cartella tramite selettore di sistema.";
+        } else {
+          fsHint.textContent = "Il browser userà il download diretto del file .json nella cartella Download.";
+        }
+      }
+
+      function openBackupModal() {
+        updateBackupModalStats();
+        document.getElementById("backupModal").classList.add("open");
+      }
+
+      function closeBackupModal() {
+        document.getElementById("backupModal").classList.remove("open");
+      }
+
+      function downloadBackupJson() {
+        const jsonStr = JSON.stringify(buildLocalBackupPayload(), null, 2);
+        const blob = new Blob([jsonStr], { type: "application/json;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = defaultBackupFilename();
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        toast("File di backup JSON scaricato.");
+      }
+
+      async function saveBackupToFolder() {
+        const jsonStr = JSON.stringify(buildLocalBackupPayload(), null, 2);
+        if (typeof window.showSaveFilePicker !== "function") {
+          downloadBackupJson();
+          return;
+        }
+        try {
+          const handle = await window.showSaveFilePicker({
+            suggestedName: defaultBackupFilename(),
+            types: [{
+              description: "File Backup JSON Hub Famiglia",
+              accept: { "application/json": [".json"] }
+            }]
+          });
+          const writable = await handle.createWritable();
+          await writable.write(jsonStr);
+          await writable.close();
+          toast(`Backup salvato in "${handle.name}".`);
+        } catch (err) {
+          if (err && err.name === "AbortError") {
+            toast("Salvataggio annullato.");
+          } else {
+            downloadBackupJson();
+          }
+        }
+      }
+
+      function applyImportedBackupText(rawText) {
+        const parsed = JSON.parse(rawText);
+        if (!parsed || typeof parsed !== "object") {
+          throw new Error("Formato JSON non valido");
+        }
+        const source = parsed.data && typeof parsed.data === "object" ? parsed.data : parsed;
+        state = mergeLocalPayloadIntoState(source, true);
+        save();
+        renderAll();
+        loadWeather();
+        if (document.getElementById("pageSheetOverlay").classList.contains("open")) {
+          openPageSheet(currentActiveSheet);
+        }
+        closeBackupModal();
+        toast("Dati locali ripristinati con successo!");
+      }
+
+      async function pickBackupFile() {
+        if (typeof window.showOpenFilePicker === "function") {
+          try {
+            const [handle] = await window.showOpenFilePicker({
+              multiple: false,
+              types: [{
+                description: "File Backup JSON Hub Famiglia",
+                accept: { "application/json": [".json"] }
+              }]
+            });
+            const file = await handle.getFile();
+            const text = await file.text();
+            applyImportedBackupText(text);
+            return;
+          } catch (err) {
+            if (err && err.name === "AbortError") return;
+          }
+        }
+        document.getElementById("backupFileInput").click();
       }
 
       function getCal(id) {
@@ -1974,7 +2201,6 @@
         return null;
       }
 
-      // AVATAR CARTOON: GIORGIA (capelli castani lunghi + fiocco) & NICOLÒ SANTI (bambino di 4 anni, capelli castani corti naturali senza codina)
       function getKidCartoonSvg(kidKey) {
         if (kidKey === "giorgia") {
           return `
@@ -2616,9 +2842,6 @@
         const subEl = document.getElementById("pageSheetSubtitle");
         const bodyEl = document.getElementById("pageSheetBody");
 
-        // ------------------------------------------------------------
-        // 1. SCHEDA PREMI BAMBINI
-        // ------------------------------------------------------------
         if (mode === "premi") {
           const gBonus = applyBirthdayGiftIfToday("giorgia");
           const nBonus = applyBirthdayGiftIfToday("nicolo");
@@ -2793,7 +3016,6 @@
 
             ${sharedBoxHtml}
 
-            <!-- 1. PREMI PERSONALI RISCATTabILI (SOPRA SFIDE RAPIDE) -->
             <div class="card">
               <div class="card-head">
                 <h3 class="card-title">🎁 Premi Personali Riscattabili</h3>
@@ -2833,7 +3055,6 @@
               </div>
             </div>
 
-            <!-- 2. SFIDE RAPIDE (SOTTO PREMI PERSONALI RISCATTabILI) -->
             <div class="card">
               <div class="card-head">
                 <h3 class="card-title">⚡ Sfide Rapide (1 ⭐ = +${STAR_BONUS_POINTS} pt)</h3>
@@ -2858,7 +3079,6 @@
               </div>
             </div>
 
-            <!-- 3. STORICO PREMI RISCATTATI & COPPE -->
             <div class="card">
               <div class="card-head">
                 <h3 class="card-title">📜 Albo d'Oro — Premi Riscattati &amp; Coppe</h3>
@@ -2882,7 +3102,6 @@
             </div>
           `;
 
-          // RESET PUNTI / STELLINE / COPPE
           document.getElementById("kidsResetPtsBtn").addEventListener("click", () => {
             g.points = 0;
             n.points = 0;
@@ -2907,7 +3126,6 @@
             toast("Coppe azzerate per entrambi.");
           });
 
-          // PREMIO CONDIVISO
           document.getElementById("kidsSharedRewardModalBtn").addEventListener("click", () => {
             openTouchAddModal({
               title: "🤝 Crea Premio Condiviso (Giorgia & Nicolò)",
@@ -2988,7 +3206,6 @@
             document.getElementById("claimSharedNicoloBtn").addEventListener("click", () => claimSharedFor("nicolo"));
           }
 
-          // CHIUDI GARA E ASSEGNA COPPA
           document.getElementById("kidsCloseRaceModalBtn").addEventListener("click", () => {
             const defaultWinner = leaderKey === "nicolo" ? "nicolo" : "giorgia";
             openTouchAddModal({
@@ -3304,9 +3521,6 @@
           });
         }
 
-        // ------------------------------------------------------------
-        // 2. SCHEDA RIEPILOGO OGGI
-        // ------------------------------------------------------------
         else if (mode === "riepilogo") {
           const now = new Date();
           const todayIso = isoDate(now);
@@ -3443,9 +3657,6 @@
           });
         }
 
-        // ------------------------------------------------------------
-        // 3. SCHEDA PASTI SETTIMANA
-        // ------------------------------------------------------------
         else if (mode === "pasti") {
           titleEl.textContent = "🍽️ Menù Settimanale — Colazione, Pranzo & Cena";
           subEl.textContent = "Modifica direttamente nei riquadri o usa i tasti rapidi • Salvataggio automatico";
@@ -3536,9 +3747,6 @@
           document.getElementById("sheetDupMealsBtn").addEventListener("click", duplicateMealsToNextWeek);
         }
 
-        // ------------------------------------------------------------
-        // 4. SCHEDA PULIZIE & PUNTI FAMIGLIA
-        // ------------------------------------------------------------
         else if (mode === "pulizie") {
           titleEl.textContent = "🧹 Pulizie & Punti Famiglia";
           subEl.textContent = "Spunta le attività completate per aggiornare l'istogramma di casa";
@@ -3681,9 +3889,6 @@
           });
         }
 
-        // ------------------------------------------------------------
-        // 5. SCHEDA SPESA, TASSE & SCADENZE
-        // ------------------------------------------------------------
         else if (mode === "spesa") {
           titleEl.textContent = "🛒 Lista Spesa, Tasse & Scadenze";
           subEl.textContent = "Gestione completa con cursori touch in € e pulsanti rapidi";
@@ -3822,9 +4027,6 @@
           });
         }
 
-        // ------------------------------------------------------------
-        // 6. SCHEDA NEWS ANSA A SCHERMO INTERO
-        // ------------------------------------------------------------
         else if (mode === "ansa") {
           titleEl.textContent = "📰 Ultime Notizie ANSA";
           subEl.textContent = "Aggiornamento feed RSS in tempo reale";
@@ -4180,6 +4382,24 @@
       document.getElementById("openAnsaBtn").addEventListener("click", async () => {
         if (!ansaCache.length) await loadAnsaNews();
         openPageSheet("ansa");
+      });
+
+      document.getElementById("backupOpenBtn").addEventListener("click", openBackupModal);
+      document.getElementById("closeBackupBtn").addEventListener("click", closeBackupModal);
+      document.getElementById("cancelBackupBtn").addEventListener("click", closeBackupModal);
+      document.getElementById("saveBackupFolderBtn").addEventListener("click", saveBackupToFolder);
+      document.getElementById("downloadBackupBtn").addEventListener("click", downloadBackupJson);
+      document.getElementById("pickBackupFileBtn").addEventListener("click", pickBackupFile);
+      document.getElementById("backupFileInput").addEventListener("change", async (e) => {
+        const f = e.target.files?.[0];
+        e.target.value = "";
+        if (!f) return;
+        try {
+          const text = await f.text();
+          applyImportedBackupText(text);
+        } catch (err) {
+          toast(`Impossibile leggere il file: ${err.message}`);
+        }
       });
 
       document.getElementById("googleAuthBtn").addEventListener("click", async () => {
