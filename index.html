@@ -2040,6 +2040,7 @@
             { id: "ch4", title: "Preparare zaino / vestiti per domani", pts: 2, star: 0, doneBy: [] }
           ],
           rewardsHistory: [],
+          goodActionsHistory: [],
           photos: [],
           photoIdx: 0,
           autoScroll: true,
@@ -2187,6 +2188,7 @@
             ? p.kidsChallenges
             : def.kidsChallenges,
           rewardsHistory: Array.isArray(p.rewardsHistory) ? p.rewardsHistory : [],
+          goodActionsHistory: Array.isArray(p.goodActionsHistory) ? p.goodActionsHistory : [],
           photos: Array.isArray(p.photos) ? p.photos : [],
           photoIdx: Number(p.photoIdx ?? p.photoIndex) || 0,
           autoScroll: typeof p.autoScroll === "boolean" ? p.autoScroll : true,
@@ -2280,6 +2282,7 @@
           sharedReward: state.sharedReward,
           kidsChallenges: state.kidsChallenges,
           rewardsHistory: state.rewardsHistory,
+          goodActionsHistory: state.goodActionsHistory || [],
           photos: state.photos,
           photoIdx: state.photoIdx,
           autoScroll: state.autoScroll,
@@ -3478,7 +3481,7 @@
                 </div>
 
                 <div class="kid-action-grid">
-                  <button class="btn btn-primary kid-fun-btn k-act-btn" data-kid="${kidKey}" data-act="pt1" type="button">+1 Punto</button>
+                  <button class="btn btn-primary kid-fun-btn k-act-btn" data-kid="${kidKey}" data-act="pt1" type="button">${kidKey === "giorgia" ? "👧🏻" : "👦🏻"} +1 Punto</button>
                   <button class="btn kid-fun-btn k-act-btn" data-kid="${kidKey}" data-act="pt-1" type="button">-1 Punto</button>
                   <button class="btn kid-fun-btn k-act-btn" data-kid="${kidKey}" data-act="star1" type="button" style="background:rgba(250,204,21,0.2); border-color:#facc15;">+1 ⭐ (+3pt)</button>
                   <button class="btn kid-fun-btn k-act-btn" data-kid="${kidKey}" data-act="star-1" type="button">-1 ⭐ Stellina</button>
@@ -3640,14 +3643,60 @@
                 ${state.kidsChallenges.map(ch => {
                   const totalGain = (ch.pts || 0) + (ch.star ? (ch.star * STAR_BONUS_POINTS) : 0);
                   return `
-                    <div class="item-row">
+                    <div class="item-row ch-row-edit" data-chid="${ch.id}" title="Clicca per modificare descrizione e punteggio" style="cursor:pointer;">
                       <div class="item-left">
-                        <span class="item-txt">${esc(ch.title)} (+${ch.pts}pt${ch.star ? ` +${ch.star}⭐ = +${totalGain}pt` : ""})</span>
+                        <span class="item-txt">✏️ ${esc(ch.title)} (+${ch.pts}pt${ch.star ? ` +${ch.star}⭐ = +${totalGain}pt` : ""})</span>
                       </div>
                       <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                        <button class="btn btn-xs btn-primary ch-award-btn" data-chid="${ch.id}" data-kid="giorgia" type="button" style="background:#0284c7;">⚡ +${totalGain}pt</button>
+                        <button class="btn btn-xs btn-primary ch-award-btn" data-chid="${ch.id}" data-kid="giorgia" type="button" style="background:#0284c7;">👧🏻 +${totalGain}pt</button>
                         <button class="btn btn-xs btn-primary ch-award-btn" data-chid="${ch.id}" data-kid="nicolo" type="button" style="background:#059669;">👦🏻 +${totalGain}pt</button>
+                        <button class="btn btn-xs ch-edit-btn" data-chid="${ch.id}" type="button">Modifica</button>
                         <button class="x-btn ch-del-btn" data-chid="${ch.id}" type="button">&times;</button>
+                      </div>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h3 class="card-title">🌟 Storico Buone Azioni per Bambino</h3>
+                <button class="btn btn-xs btn-danger" id="kClearActionsHistoryBtn" type="button">↺ Svuota Buone Azioni</button>
+              </div>
+              <div class="kids-podium-2">
+                ${["giorgia", "nicolo"].map(kKey => {
+                  const kObj = state.kids[kKey];
+                  const kidActions = (state.goodActionsHistory || []).filter(a => a.kidKey === kKey);
+                  const kidRedeemed = (state.rewardsHistory || []).filter(h => h.kidKey === kKey && !h.isCup);
+                  const iconKid = kKey === "giorgia" ? "👧🏻" : "👦🏻";
+                  return `
+                    <div class="card" style="padding:14px;">
+                      <div class="card-head" style="margin-bottom:8px;">
+                        <h4 style="margin:0; font-size:20px;">${iconKid} ${esc(kObj.name)}</h4>
+                        <span class="badge">${kidActions.length} ${kidActions.length === 1 ? "buona azione" : "buone azioni"}</span>
+                      </div>
+                      <div style="font-size:15px; font-weight:700; color:var(--text-soft); margin-bottom:10px;">
+                        🎁 Premi riscattati (${kidRedeemed.length}): ${
+                          kidRedeemed.length
+                            ? kidRedeemed.map(r => `${esc(r.text)} (${r.cost} pt, ${esc(r.dateStr)})`).join(" • ")
+                            : "nessuno"
+                        }
+                      </div>
+                      <div class="list-box" style="max-height:200px;">
+                        ${
+                          kidActions.length === 0
+                            ? `<div class="hint">Nessuna buona azione registrata finora.</div>`
+                            : kidActions.map(act => `
+                                <div class="item-row" style="padding:8px 12px;">
+                                  <div class="item-left">
+                                    <span class="tag">${act.source === "plus1" ? "+1" : "Sfida"}</span>
+                                    <span class="item-txt">${esc(act.reason)} (+${act.points} pt) • ${esc(act.dateStr)}</span>
+                                  </div>
+                                  <button class="x-btn k-del-act-hist" data-aid="${act.id}" type="button">&times;</button>
+                                </div>
+                              `).join("")
+                        }
                       </div>
                     </div>
                   `;
@@ -3946,7 +3995,39 @@
             btn.addEventListener("click", () => {
               const k = state.kids[btn.dataset.kid];
               const act = btn.dataset.act;
-              if (act === "pt1") k.points = (k.points || 0) + 1;
+              if (act === "pt1") {
+                openTouchAddModal({
+                  title: `${btn.dataset.kid === "giorgia" ? "👧🏻" : "👦🏻"} +1 Punto — ${k.name}`,
+                  html: `
+                    <div class="field full">
+                      <span class="lbl">Perché stai assegnando questo punto? (Buona azione)</span>
+                      <input class="input" id="tmGoodActionReason" type="text" placeholder="Es. Ha aiutato a sparecchiare, ha fatto i compiti..." />
+                    </div>
+                  `,
+                  onConfirm: (b) => {
+                    const reason = b.querySelector("#tmGoodActionReason").value.trim();
+                    if (!reason) {
+                      toast("Inserisci il motivo della buona azione.");
+                      return false;
+                    }
+                    k.points = (k.points || 0) + 1;
+                    if (!Array.isArray(state.goodActionsHistory)) state.goodActionsHistory = [];
+                    state.goodActionsHistory.unshift({
+                      id: uid(),
+                      kidKey: btn.dataset.kid,
+                      kidName: k.name,
+                      reason,
+                      points: 1,
+                      source: "plus1",
+                      dateStr: new Date().toLocaleDateString("it-IT")
+                    });
+                    save();
+                    openPageSheet("premi");
+                    toast(`+1 punto a ${k.name}: "${reason}"`);
+                  }
+                });
+                return;
+              }
               else if (act === "pt-1") k.points = Math.max(0, (k.points || 0) - 1);
               else if (act === "star1") {
                 k.stars = (k.stars || 0) + 1;
@@ -3955,7 +4036,7 @@
               }
               else if (act === "star-1") {
                 k.stars = Math.max(0, (k.stars || 0) - 1);
-                toast(`Stellina decrementata per ${k.name}.`);
+                toast("Stellina decrementata per " + k.name + ".");
               }
               else if (act === "cup1") {
                 k.cupsWon = (k.cupsWon || 0) + 1;
@@ -4012,8 +4093,80 @@
             });
           });
 
+          function openEditChallengeModal(ch) {
+            const curPts = Math.max(0, parseInt(ch.pts, 10) || 0);
+            openTouchAddModal({
+              title: "✏️ Modifica Sfida Rapida",
+              html: `
+                <div class="field full">
+                  <span class="lbl">Descrizione sfida</span>
+                  <input class="input" id="tmEditChTitle" type="text" value="${esc(ch.title)}" />
+                </div>
+                <div class="field full">
+                  <div class="slider-box">
+                    <div class="slider-row">
+                      <span>Punti base</span>
+                      <div style="display:flex; align-items:center; gap:6px;">
+                        <input class="input" id="tmEditChPtsNum" type="number" min="0" max="100" value="${curPts}" style="width:96px; min-height:40px; padding:4px 8px; font-size:18px; font-weight:900; text-align:center;" />
+                        <strong>pt</strong>
+                      </div>
+                    </div>
+                    <input class="touch-slider" id="tmEditChPtsSlider" type="range" min="0" max="30" value="${Math.min(30, curPts)}" />
+                  </div>
+                </div>
+                <div class="field full">
+                  <span class="lbl">Stellina bonus (+${STAR_BONUS_POINTS} pt)?</span>
+                  <select class="select" id="tmEditChStar">
+                    <option value="0" ${!ch.star ? "selected" : ""}>No, solo punti base</option>
+                    <option value="1" ${ch.star ? "selected" : ""}>Sì, +1 ⭐ (+${STAR_BONUS_POINTS} punti bonus)</option>
+                  </select>
+                </div>
+              `,
+              onMount: (b) => {
+                const num = b.querySelector("#tmEditChPtsNum");
+                const sl = b.querySelector("#tmEditChPtsSlider");
+                num.addEventListener("input", () => {
+                  sl.value = String(Math.min(30, Math.max(0, parseInt(num.value, 10) || 0)));
+                });
+                sl.addEventListener("input", () => { num.value = sl.value; });
+              },
+              onConfirm: (b) => {
+                const title = b.querySelector("#tmEditChTitle").value.trim();
+                const pts = Math.max(0, parseInt(b.querySelector("#tmEditChPtsNum").value, 10) || 0);
+                const star = parseInt(b.querySelector("#tmEditChStar").value, 10) || 0;
+                if (!title) {
+                  toast("Inserisci una descrizione per la sfida.");
+                  return false;
+                }
+                ch.title = title;
+                ch.pts = pts;
+                ch.star = star;
+                save();
+                openPageSheet("premi");
+                toast("Sfida rapida aggiornata!");
+              }
+            });
+          }
+
+          bodyEl.querySelectorAll(".ch-row-edit").forEach(row => {
+            row.addEventListener("click", (e) => {
+              if (e.target.closest("button")) return;
+              const ch = state.kidsChallenges.find(x => x.id === row.dataset.chid);
+              if (ch) openEditChallengeModal(ch);
+            });
+          });
+
+          bodyEl.querySelectorAll(".ch-edit-btn").forEach(btn => {
+            btn.addEventListener("click", (e) => {
+              e.stopPropagation();
+              const ch = state.kidsChallenges.find(x => x.id === btn.dataset.chid);
+              if (ch) openEditChallengeModal(ch);
+            });
+          });
+
           bodyEl.querySelectorAll(".ch-award-btn").forEach(btn => {
-            btn.addEventListener("click", () => {
+            btn.addEventListener("click", (e) => {
+              e.stopPropagation();
               const ch = state.kidsChallenges.find(x => x.id === btn.dataset.chid);
               const k = state.kids[btn.dataset.kid];
               if (!ch || !k) return;
@@ -4021,14 +4174,25 @@
               const totalGain = (ch.pts || 0) + (starCount * STAR_BONUS_POINTS);
               k.points = (k.points || 0) + totalGain;
               if (starCount > 0) k.stars = (k.stars || 0) + starCount;
+              if (!Array.isArray(state.goodActionsHistory)) state.goodActionsHistory = [];
+              state.goodActionsHistory.unshift({
+                id: uid(),
+                kidKey: btn.dataset.kid,
+                kidName: k.name,
+                reason: ch.title,
+                points: totalGain,
+                source: "challenge",
+                dateStr: new Date().toLocaleDateString("it-IT")
+              });
               save();
               openPageSheet("premi");
-              toast(`+${totalGain} punti per ${k.name}!`);
+              toast(`+${totalGain} punti per ${k.name}: "${ch.title}"`);
             });
           });
 
           bodyEl.querySelectorAll(".ch-del-btn").forEach(btn => {
-            btn.addEventListener("click", () => {
+            btn.addEventListener("click", (e) => {
+              e.stopPropagation();
               state.kidsChallenges = state.kidsChallenges.filter(x => x.id !== btn.dataset.chid);
               save();
               openPageSheet("premi");
@@ -4108,6 +4272,21 @@
               save();
               openPageSheet("premi");
             });
+          });
+
+          bodyEl.querySelectorAll(".k-del-act-hist").forEach(btn => {
+            btn.addEventListener("click", () => {
+              state.goodActionsHistory = (state.goodActionsHistory || []).filter(x => x.id !== btn.dataset.aid);
+              save();
+              openPageSheet("premi");
+            });
+          });
+
+          document.getElementById("kClearActionsHistoryBtn").addEventListener("click", () => {
+            state.goodActionsHistory = [];
+            save();
+            openPageSheet("premi");
+            toast("Storico buone azioni svuotato.");
           });
 
           bodyEl.querySelectorAll(".k-del-hist").forEach(btn => {
