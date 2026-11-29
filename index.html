@@ -3636,9 +3636,10 @@
 
             <div class="card">
               <div class="card-head">
-                <h3 class="card-title">⚡ Sfide Rapide (1 ⭐ = +${STAR_BONUS_POINTS} pt)</h3>
-                <button class="btn btn-xs btn-primary" id="addChallengeBtn" type="button">+ Nuova Sfida</button>
+                <h3 class="card-title">🌟 Buone Azioni Rapide (1 ⭐ = +${STAR_BONUS_POINTS} pt)</h3>
+                <button class="btn btn-xs btn-primary" id="addChallengeBtn" type="button">+ Nuova Azione Rapida</button>
               </div>
+
               <div class="list-box" style="max-height:240px;">
                 ${state.kidsChallenges.map(ch => {
                   const totalGain = (ch.pts || 0) + (ch.star ? (ch.star * STAR_BONUS_POINTS) : 0);
@@ -3688,13 +3689,14 @@
                           kidActions.length === 0
                             ? `<div class="hint">Nessuna buona azione registrata finora.</div>`
                             : kidActions.map(act => `
-                                <div class="item-row" style="padding:8px 12px;">
+                               <div class="item-row" style="padding:8px 12px;">
                                   <div class="item-left">
-                                    <span class="tag">${act.source === "plus1" ? "+1" : "Sfida"}</span>
-                                    <span class="item-txt">${esc(act.reason)} (+${act.points} pt) • ${esc(act.dateStr)}</span>
+                                    <span class="tag">+${act.points || 1} pt</span>
+                                    <span class="item-txt">${esc(act.reason)} • ${esc(act.dateStr)}</span>
                                   </div>
                                   <button class="x-btn k-del-act-hist" data-aid="${act.id}" type="button">&times;</button>
                                 </div>
+
                               `).join("")
                         }
                       </div>
