@@ -922,9 +922,9 @@
     }
 
     .kids-banner-sub {
-      font-size: 18px;
+      font-size: 17px;
       font-weight: 700;
-      opacity: 0.95;
+      opacity: 0.96;
       margin-top: 4px;
     }
 
@@ -980,6 +980,7 @@
       justify-content: center;
       box-shadow: 0 8px 18px rgba(0, 0, 0, 0.25);
       border: 4px solid #fff;
+      overflow: hidden;
     }
 
     .giorgia-card .kid-avatar-wrap {
@@ -1701,6 +1702,7 @@
 
       const MAIN_ACCOUNT = "francescomartorino@gmail.com";
       const CALENDAR_SCOPE = "https://www.googleapis.com/auth/calendar";
+      const STAR_BONUS_POINTS = 3;
 
       const DEFAULT_CALS = [
         { id: "Lavoro_Scuola", label: "Lavoro_Scuola", who: "Francesco", color: "#f59e0b", writable: true },
@@ -1776,8 +1778,8 @@
             }
           },
           kidsChallenges: [
-            { id: "ch1", title: "Lavare i denti mattina e sera", pts: 2, star: 1, doneBy: [] },
-            { id: "ch2", title: "Riordinare i giocattoli prima di cena", pts: 3, star: 1, doneBy: [] },
+            { id: "ch1", title: "Lavare i denti mattina e sera", pts: 2, star: 0, doneBy: [] },
+            { id: "ch2", title: "Riordinare i giocattoli prima di cena", pts: 2, star: 1, doneBy: [] },
             { id: "ch3", title: "Mangiare tutta la verdura senza capricci", pts: 2, star: 1, doneBy: [] },
             { id: "ch4", title: "Preparare zaino / vestiti per domani", pts: 2, star: 0, doneBy: [] }
           ],
@@ -1985,47 +1987,47 @@
         if (kidKey === "giorgia") {
           return `
             <svg viewBox="0 0 120 120" width="94" height="94" aria-hidden="true">
-              <!-- Long brown hair back -->
-              <path d="M24 58 C20 92, 34 108, 42 108 L78 108 C86 108, 100 92, 96 58 Z" fill="#5c3317"/>
-              <!-- Face -->
-              <circle cx="60" cy="62" r="29" fill="#fdd5b1"/>
-              <!-- Rosy cheeks -->
-              <ellipse cx="44" cy="69" rx="5" ry="3.2" fill="#f472b6" opacity="0.55"/>
-              <ellipse cx="76" cy="69" rx="5" ry="3.2" fill="#f472b6" opacity="0.55"/>
-              <!-- Eyes -->
-              <circle cx="49" cy="58" r="4.2" fill="#3b2314"/>
-              <circle cx="71" cy="58" r="4.2" fill="#3b2314"/>
-              <circle cx="50.5" cy="56.5" r="1.5" fill="#ffffff"/>
-              <circle cx="72.5" cy="56.5" r="1.5" fill="#ffffff"/>
-              <!-- Happy smile -->
-              <path d="M49 71 Q60 82 71 71" stroke="#be185d" stroke-width="3.5" fill="none" stroke-linecap="round"/>
-              <!-- Brown bangs -->
-              <path d="M31 56 C32 30, 88 30, 89 56 C80 44, 68 42, 60 48 C50 42, 38 44, 31 56 Z" fill="#6b3e26"/>
-              <!-- Cute pink bow -->
-              <polygon points="82,32 96,24 94,40" fill="#ec4899"/>
-              <polygon points="82,32 70,22 68,38" fill="#ec4899"/>
-              <circle cx="82" cy="32" r="4.5" fill="#fbcfe8"/>
+              <!-- Chioma castana lunga che parte dall'alto e scende morbida ai lati -->
+              <path d="M26 52 C26 24, 94 24, 94 52 C98 76, 95 96, 86 102 C80 105, 76 96, 76 86 L44 86 C44 96, 40 105, 34 102 C25 96, 22 76, 26 52 Z" fill="#5c3317"/>
+              <!-- Viso -->
+              <circle cx="60" cy="60" r="27" fill="#fdd5b1"/>
+              <!-- Guance rosate -->
+              <ellipse cx="45" cy="67" rx="4.8" ry="3" fill="#f472b6" opacity="0.55"/>
+              <ellipse cx="75" cy="67" rx="4.8" ry="3" fill="#f472b6" opacity="0.55"/>
+              <!-- Occhi -->
+              <circle cx="50" cy="57" r="4" fill="#3b2314"/>
+              <circle cx="70" cy="57" r="4" fill="#3b2314"/>
+              <circle cx="51.4" cy="55.6" r="1.4" fill="#ffffff"/>
+              <circle cx="71.4" cy="55.6" r="1.4" fill="#ffffff"/>
+              <!-- Sorriso -->
+              <path d="M50 69 Q60 79 70 69" stroke="#be185d" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+              <!-- Frangetta castana morbida -->
+              <path d="M33 53 C34 31, 86 31, 87 53 C79 43, 68 42, 60 47 C51 42, 40 43, 33 53 Z" fill="#6b3e26"/>
+              <!-- Fiocco rosa in alto a destra -->
+              <polygon points="81,31 95,23 93,39" fill="#ec4899"/>
+              <polygon points="81,31 69,21 67,37" fill="#ec4899"/>
+              <circle cx="81" cy="31" r="4.2" fill="#fbcfe8"/>
             </svg>
           `;
         }
         return `
           <svg viewBox="0 0 120 120" width="94" height="94" aria-hidden="true">
-            <!-- Ears -->
+            <!-- Orecchie -->
             <circle cx="30" cy="64" r="6.5" fill="#f7c89c"/>
             <circle cx="90" cy="64" r="6.5" fill="#f7c89c"/>
-            <!-- Face -->
+            <!-- Viso -->
             <circle cx="60" cy="64" r="29" fill="#fdd5b1"/>
-            <!-- Rosy cheeks -->
+            <!-- Guance rosate -->
             <ellipse cx="44" cy="71" rx="4.8" ry="3" fill="#fb7185" opacity="0.45"/>
             <ellipse cx="76" cy="71" rx="4.8" ry="3" fill="#fb7185" opacity="0.45"/>
-            <!-- Big expressive eyes -->
+            <!-- Occhi -->
             <circle cx="49" cy="60" r="4.4" fill="#3b2314"/>
             <circle cx="71" cy="60" r="4.4" fill="#3b2314"/>
             <circle cx="50.5" cy="58.5" r="1.6" fill="#ffffff"/>
             <circle cx="72.5" cy="58.5" r="1.6" fill="#ffffff"/>
-            <!-- Big joyful grin -->
+            <!-- Sorriso -->
             <path d="M48 72 Q60 84 72 72 Z" fill="#ffffff" stroke="#c2410c" stroke-width="2.5" stroke-linejoin="round"/>
-            <!-- Playful brown short hair with tuft -->
+            <!-- Capelli corti castani con ciuffo -->
             <path d="M30 57 C28 32, 54 22, 63 29 C69 20, 92 30, 90 57 C82 46, 68 45, 60 47 C48 45, 38 47, 30 57 Z" fill="#5c3317"/>
             <path d="M56 26 Q62 14 70 25" stroke="#5c3317" stroke-width="6" fill="none" stroke-linecap="round"/>
           </svg>
@@ -2631,7 +2633,7 @@
         const bodyEl = document.getElementById("pageSheetBody");
 
         // ------------------------------------------------------------
-        // 1. SCHEDA PREMI BAMBINI (CARTOONISH, AVATAR, ISTOGRAMMI, SFIDE, PREMI RISCATTI)
+        // 1. SCHEDA PREMI BAMBINI (1 STELLINA = +3 PUNTI BONUS)
         // ------------------------------------------------------------
         if (mode === "premi") {
           const g = state.kids.giorgia;
@@ -2639,19 +2641,19 @@
           const gBday = getKidBirthdayInfo("giorgia");
           const nBday = getKidBirthdayInfo("nicolo");
 
-          const gScoreRank = (g.points || 0) + (g.stars || 0) * 2 + (g.cupsWon || 0) * 5;
-          const nScoreRank = (n.points || 0) + (n.stars || 0) * 2 + (n.cupsWon || 0) * 5;
-          const leaderKey = gScoreRank > nScoreRank ? "giorgia" : nScoreRank > gScoreRank ? "nicolo" : "tie";
+          const gPts = g.points || 0;
+          const nPts = n.points || 0;
+          const leaderKey = gPts > nPts ? "giorgia" : nPts > gPts ? "nicolo" : "tie";
           const leaderText = leaderKey === "giorgia"
-            ? "👑 In testa: Giorgia!"
+            ? "👑 In testa ora: Giorgia!"
             : leaderKey === "nicolo"
-              ? "👑 In testa: Nicolò Santi!"
+              ? "👑 In testa ora: Nicolò Santi!"
               : "🤝 Parità perfetta in classifica!";
 
           titleEl.textContent = "🌟 Mondo Premi & Stelline — Giorgia & Nicolò";
-          subEl.textContent = `${leaderText} • Accumula punti liberamente e riscatta i premi quando vuoi`;
+          subEl.textContent = `${leaderText} • 1 ⭐ Stellina vale +${STAR_BONUS_POINTS} punti bonus • 🏆 Coppe vinte a fine gara • 🎁 Premi riscattati`;
 
-          const maxComparePts = Math.max(10, g.points || 0, n.points || 0, g.goal || 15, n.goal || 15);
+          const maxComparePts = Math.max(10, gPts, nPts, g.goal || 15, n.goal || 15);
           const rewardPresets = [
             { title: "Scelta cartone / film", cost: 5 },
             { title: "Gelato o dolcetto", cost: 8 },
@@ -2662,7 +2664,8 @@
 
           const renderKidCartoonCard = (kidKey, obj, bdayInfo, isLeader) => {
             const goalTarget = Math.max(1, obj.goal || 15);
-            const pctGoal = Math.min(100, Math.round(((obj.points || 0) / goalTarget) * 100));
+            const curPts = obj.points || 0;
+            const pctGoal = Math.min(100, Math.round((curPts / goalTarget) * 100));
             const starDisplay = (obj.stars || 0) > 0
               ? "⭐".repeat(Math.min(10, obj.stars)) + (obj.stars > 10 ? ` +${obj.stars - 10}` : "")
               : "Nessuna stellina ancora";
@@ -2678,7 +2681,7 @@
                     <div class="kid-bday-pill">${bdayInfo.countdown}</div>
                   </div>
                   <div class="kid-big-points-badge">
-                    <span class="kid-big-points-num">${obj.points || 0}</span>
+                    <span class="kid-big-points-num">${curPts}</span>
                     <span class="kid-big-points-lbl">Punti</span>
                   </div>
                 </div>
@@ -2686,12 +2689,12 @@
                 <!-- ISTOGRAMMA AVANZAMENTO VERSO OBIETTIVO / PREMIO -->
                 <div class="kid-histogram-panel">
                   <div class="kid-hist-header">
-                    <span>📊 Avanzamento Premio (${obj.points || 0} / ${goalTarget} pt)</span>
+                    <span>📊 Avanzamento Premio (${curPts} / ${goalTarget} pt)</span>
                     <span>${pctGoal}%</span>
                   </div>
                   <div class="kid-cartoon-bar-track">
                     <div class="kid-cartoon-bar-fill ${kidKey === "giorgia" ? "giorgia-bar" : "nicolo-bar"}" style="width:${Math.max(8, pctGoal)}%;">
-                      ${pctGoal >= 20 ? `${obj.points || 0} pt` : ""}
+                      ${pctGoal >= 20 ? `${curPts} pt` : ""}
                     </div>
                   </div>
                   <div style="font-size:20px; letter-spacing:2px; text-align:center; padding-top:2px;">
@@ -2699,19 +2702,19 @@
                   </div>
                 </div>
 
-                <!-- STELLINE, COPPE E PREMI RISCATTATI -->
+                <!-- TRE CONTATORI DISTINTI: STELLINE (+3 PT), COPPE VINTE, PREMI RISCATTATI -->
                 <div class="kid-trophies-strip">
-                  <div class="kid-stat-pill">
+                  <div class="kid-stat-pill" title="Ogni stellina vale +3 punti">
                     <div class="kid-stat-val">⭐ ${obj.stars || 0}</div>
-                    <div class="kid-stat-lbl">Stelline</div>
+                    <div class="kid-stat-lbl">Stelline (+3pt)</div>
                   </div>
-                  <div class="kid-stat-pill">
+                  <div class="kid-stat-pill" title="Trofei vinti chiudendo una gara">
                     <div class="kid-stat-val">🏆 ${obj.cupsWon || 0}</div>
-                    <div class="kid-stat-lbl">Coppe</div>
+                    <div class="kid-stat-lbl">Coppe Vinte</div>
                   </div>
-                  <div class="kid-stat-pill">
+                  <div class="kid-stat-pill" title="Premi personali già riscattati">
                     <div class="kid-stat-val">🎁 ${obj.redeemedCount || 0}</div>
-                    <div class="kid-stat-lbl">Riscattati</div>
+                    <div class="kid-stat-lbl">Premi Riscattati</div>
                   </div>
                 </div>
 
@@ -2720,7 +2723,7 @@
                   <button class="btn btn-primary kid-fun-btn k-act-btn" data-kid="${kidKey}" data-act="pt1" type="button">+1 Punto</button>
                   <button class="btn btn-primary kid-fun-btn k-act-btn" data-kid="${kidKey}" data-act="pt3" type="button">+3 Punti</button>
                   <button class="btn kid-fun-btn k-act-btn" data-kid="${kidKey}" data-act="pt-1" type="button">-1 Punto</button>
-                  <button class="btn kid-fun-btn k-act-btn" data-kid="${kidKey}" data-act="star1" type="button" style="background:rgba(250,204,21,0.2); border-color:#facc15;">+1 ⭐ Stella</button>
+                  <button class="btn kid-fun-btn k-act-btn" data-kid="${kidKey}" data-act="star1" type="button" style="background:rgba(250,204,21,0.2); border-color:#facc15;">+1 ⭐ (+3pt)</button>
                   <button class="btn kid-fun-btn k-act-btn" data-kid="${kidKey}" data-act="cup1" type="button" style="background:rgba(249,115,22,0.2); border-color:#f97316;">+1 🏆 Coppa</button>
                   <button class="btn kid-fun-btn k-act-btn" data-kid="${kidKey}" data-act="goal" type="button">🎯 Soglia (${goalTarget})</button>
                 </div>
@@ -2736,11 +2739,12 @@
           bodyEl.innerHTML = `
             <div class="kids-hero-banner">
               <div>
-                <h3 class="kids-banner-title">🎪 Gara delle Stelline &amp; Dei Premi</h3>
-                <div class="kids-banner-sub">${leaderText} • Tocca +1 Punto o completa le sfide per riempire le barre!</div>
+                <h3 class="kids-banner-title">🎪 Premi Personali &amp; Sfida Opzionale</h3>
+                <div class="kids-banner-sub">${leaderText} • 1 ⭐ Stellina assegna subito +${STAR_BONUS_POINTS} punti bonus • Ognuno riscatta i propri premi o chiudete una gara per la Coppa!</div>
               </div>
               <div style="display:flex; gap:10px; flex-wrap:wrap;">
-                <button class="btn" id="kidsNewRewardModalBtn" type="button" style="background:#fff; color:#1e1b4b; font-weight:900;">+ Crea Premio Personalizzato</button>
+                <button class="btn" id="kidsCloseRaceModalBtn" type="button" style="background:#facc15; color:#1e1b4b; font-weight:900; border:none;">🏆 Chiudi Gara e Assegna Coppa</button>
+                <button class="btn" id="kidsNewRewardModalBtn" type="button" style="background:#fff; color:#1e1b4b; font-weight:900;">+ Crea Premio Singolo</button>
                 <button class="btn btn-danger" id="kidsResetAllBtn" type="button" style="background:rgba(0,0,0,0.35); color:#fff; border-color:rgba(255,255,255,0.4);">↺ Azzera Punti</button>
               </div>
             </div>
@@ -2760,16 +2764,16 @@
                 </div>
                 <div class="big-v-hist">
                   <div class="v-bar-col">
-                    <span class="v-bar-val" style="color:#f472b6;">${g.points || 0} pt</span>
+                    <span class="v-bar-val" style="color:#f472b6;">${gPts} pt</span>
                     <div class="v-bar-tube">
-                      <div class="v-bar-liquid giorgia-bar" style="height:${Math.max(8, Math.round(((g.points || 0) / maxComparePts) * 100))}%;"></div>
+                      <div class="v-bar-liquid giorgia-bar" style="height:${Math.max(8, Math.round((gPts / maxComparePts) * 100))}%;"></div>
                     </div>
                     <span class="v-bar-lbl">👧🏻 Giorgia</span>
                   </div>
                   <div class="v-bar-col">
-                    <span class="v-bar-val" style="color:#34d399;">${n.points || 0} pt</span>
+                    <span class="v-bar-val" style="color:#34d399;">${nPts} pt</span>
                     <div class="v-bar-tube">
-                      <div class="v-bar-liquid nicolo-bar" style="height:${Math.max(8, Math.round(((n.points || 0) / maxComparePts) * 100))}%;"></div>
+                      <div class="v-bar-liquid nicolo-bar" style="height:${Math.max(8, Math.round((nPts / maxComparePts) * 100))}%;"></div>
                     </div>
                     <span class="v-bar-lbl">👦🏻 Nicolò</span>
                   </div>
@@ -2778,31 +2782,34 @@
 
               <div class="card">
                 <div class="card-head">
-                  <h3 class="card-title">⚡ Sfide Rapide (Assegna Punti Subito)</h3>
+                  <h3 class="card-title">⚡ Sfide Rapide (1 ⭐ = +${STAR_BONUS_POINTS} pt)</h3>
                   <button class="btn btn-xs btn-primary" id="addChallengeBtn" type="button">+ Nuova Sfida</button>
                 </div>
                 <div class="list-box" style="max-height:240px;">
-                  ${state.kidsChallenges.map(ch => `
-                    <div class="item-row">
-                      <div class="item-left">
-                        <span class="item-txt">${esc(ch.title)} (+${ch.pts}pt${ch.star ? " +1⭐" : ""})</span>
+                  ${state.kidsChallenges.map(ch => {
+                    const totalGain = (ch.pts || 0) + (ch.star ? (ch.star * STAR_BONUS_POINTS) : 0);
+                    return `
+                      <div class="item-row">
+                        <div class="item-left">
+                          <span class="item-txt">${esc(ch.title)} (+${ch.pts}pt${ch.star ? ` +${ch.star}⭐ = +${totalGain}pt` : ""})</span>
+                        </div>
+                        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                          <button class="btn btn-xs btn-primary ch-award-btn" data-chid="${ch.id}" data-kid="giorgia" type="button">👧🏻 +${totalGain}pt</button>
+                          <button class="btn btn-xs btn-primary ch-award-btn" data-chid="${ch.id}" data-kid="nicolo" type="button" style="background:#059669;">👦🏻 +${totalGain}pt</button>
+                          <button class="x-btn ch-del-btn" data-chid="${ch.id}" type="button">&times;</button>
+                        </div>
                       </div>
-                      <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                        <button class="btn btn-xs btn-primary ch-award-btn" data-chid="${ch.id}" data-kid="giorgia" type="button">👧🏻 +${ch.pts}</button>
-                        <button class="btn btn-xs btn-primary ch-award-btn" data-chid="${ch.id}" data-kid="nicolo" type="button" style="background:#059669;">👦🏻 +${ch.pts}</button>
-                        <button class="x-btn ch-del-btn" data-chid="${ch.id}" type="button">&times;</button>
-                      </div>
-                    </div>
-                  `).join("")}
+                    `;
+                  }).join("")}
                 </div>
               </div>
             </div>
 
-            <!-- CATALOGO PREMI RISCATTI (ANCHE STABILITI DOPO L'ACCUMULO!) -->
+            <!-- CATALOGO PREMI PERSONALI RISCATTI -->
             <div class="card">
               <div class="card-head">
-                <h3 class="card-title">🎁 Premi Riscattabili (Scegli l'entità e riscatta quando vuoi)</h3>
-                <span class="hint">Tocca un preset per aggiungerlo subito a entrambi o crea un premio su misura</span>
+                <h3 class="card-title">🎁 Premi Personali Riscattabili</h3>
+                <span class="hint">I premi appartengono al singolo figlio e si riscattano spendendo i suoi punti</span>
               </div>
               <div class="quick-chips-row" style="margin-bottom:14px;">
                 ${rewardPresets.map(rp => `
@@ -2815,7 +2822,7 @@
               <div class="list-box" style="max-height:280px;">
                 ${
                   allRewards.length === 0
-                    ? `<div class="empty-txt">Nessun premio ancora in lista. Potete comunque continuare ad accumulare punti e aggiungere il premio quando lo decidete!</div>`
+                    ? `<div class="empty-txt">Nessun premio ancora in lista. Potete comunque continuare ad accumulare punti e creare il premio per il singolo figlio quando lo decidete!</div>`
                     : allRewards.map(r => {
                         const kidObj = state.kids[r.kidKey];
                         const canRedeem = (kidObj.points || 0) >= r.cost;
@@ -2838,21 +2845,21 @@
               </div>
             </div>
 
-            <!-- STORICO PREMI RISCATTATI -->
+            <!-- STORICO PREMI RISCATTATI & COPPE -->
             <div class="card">
               <div class="card-head">
-                <h3 class="card-title">📜 Albo d'Oro — Premi Riscattati</h3>
+                <h3 class="card-title">📜 Albo d'Oro — Premi Riscattati &amp; Coppe</h3>
                 <button class="btn btn-xs btn-danger" id="kClearHistoryBtn" type="button">↺ Svuota Storico</button>
               </div>
               <div class="list-box" style="max-height:200px;">
                 ${
                   !(state.rewardsHistory && state.rewardsHistory.length)
-                    ? `<div class="hint">Nessun premio riscattato finora.</div>`
+                    ? `<div class="hint">Nessun premio riscattato o coppa registrata finora.</div>`
                     : state.rewardsHistory.map(h => `
                         <div class="item-row">
                           <div class="item-left">
                             <span class="tag">${esc(h.kidName)}</span>
-                            <span class="item-txt">🏆 ${esc(h.text)} (${h.cost} pt) • ${esc(h.dateStr)}</span>
+                            <span class="item-txt">${h.isCup ? "🏆 Coppa Vinta: " : "🎁 Premio: "}${esc(h.text)}${h.cost ? ` (${h.cost} pt)` : ""} • ${esc(h.dateStr)}</span>
                           </div>
                           <button class="x-btn k-del-hist" data-hid="${h.id}" type="button">&times;</button>
                         </div>
@@ -2862,6 +2869,78 @@
             </div>
           `;
 
+          // CHIUDI GARA E ASSEGNA COPPA AL VINCITORE (OPZIONALE)
+          document.getElementById("kidsCloseRaceModalBtn").addEventListener("click", () => {
+            const defaultWinner = leaderKey === "nicolo" ? "nicolo" : "giorgia";
+            openTouchAddModal({
+              title: "🏆 Chiudi Gara e Assegna Coppa",
+              html: `
+                <div class="field full">
+                  <span class="lbl">Punteggio attuale: Giorgia (${gPts} pt, ${g.stars || 0}⭐) vs Nicolò (${nPts} pt, ${n.stars || 0}⭐)</span>
+                </div>
+                <div class="field full">
+                  <span class="lbl">A chi assegni la Coppa 🏆?</span>
+                  <select class="select" id="tmRaceWinner">
+                    <option value="giorgia" ${defaultWinner === "giorgia" ? "selected" : ""}>👧🏻 Giorgia</option>
+                    <option value="nicolo" ${defaultWinner === "nicolo" ? "selected" : ""}>👦🏻 Nicolò Santi</option>
+                    <option value="both" ${leaderKey === "tie" ? "selected" : ""}>🤝 Parità! Coppa a entrambi</option>
+                  </select>
+                </div>
+                <div class="field full">
+                  <span class="lbl">Nome della gara / periodo (opzionale)</span>
+                  <input class="input" id="tmRaceLabel" type="text" value="Campione della Settimana" />
+                </div>
+                <div class="field full">
+                  <span class="lbl">Cosa fare con i punti accumulati?</span>
+                  <select class="select" id="tmRaceResetMode">
+                    <option value="keep">Mantieni i punti attuali (per continuare a riscattare i premi)</option>
+                    <option value="reset_pts">Azzera solo i punti per iniziare una nuova gara</option>
+                  </select>
+                </div>
+              `,
+              onConfirm: (b) => {
+                const winner = b.querySelector("#tmRaceWinner").value;
+                const raceLabel = b.querySelector("#tmRaceLabel").value.trim() || "Campione della Settimana";
+                const resetMode = b.querySelector("#tmRaceResetMode").value;
+                const todayStr = new Date().toLocaleDateString("it-IT");
+
+                if (winner === "giorgia" || winner === "both") {
+                  g.cupsWon = (g.cupsWon || 0) + 1;
+                  state.rewardsHistory.unshift({
+                    id: uid(),
+                    kidKey: "giorgia",
+                    kidName: g.name,
+                    text: raceLabel,
+                    cost: 0,
+                    isCup: true,
+                    dateStr: todayStr
+                  });
+                }
+                if (winner === "nicolo" || winner === "both") {
+                  n.cupsWon = (n.cupsWon || 0) + 1;
+                  state.rewardsHistory.unshift({
+                    id: uid(),
+                    kidKey: "nicolo",
+                    kidName: n.name,
+                    text: raceLabel,
+                    cost: 0,
+                    isCup: true,
+                    dateStr: todayStr
+                  });
+                }
+
+                if (resetMode === "reset_pts") {
+                  g.points = 0;
+                  n.points = 0;
+                }
+
+                save();
+                openPageSheet("premi");
+                toast("🏆 Coppa assegnata e registrata nell'Albo d'Oro!");
+              }
+            });
+          });
+
           bodyEl.querySelectorAll(".k-act-btn").forEach(btn => {
             btn.addEventListener("click", () => {
               const k = state.kids[btn.dataset.kid];
@@ -2869,7 +2948,11 @@
               if (act === "pt1") k.points = (k.points || 0) + 1;
               else if (act === "pt3") k.points = (k.points || 0) + 3;
               else if (act === "pt-1") k.points = Math.max(0, (k.points || 0) - 1);
-              else if (act === "star1") k.stars = (k.stars || 0) + 1;
+              else if (act === "star1") {
+                k.stars = (k.stars || 0) + 1;
+                k.points = (k.points || 0) + STAR_BONUS_POINTS;
+                toast(`⭐ Stellina per ${k.name}! +${STAR_BONUS_POINTS} punti bonus.`);
+              }
               else if (act === "cup1") k.cupsWon = (k.cupsWon || 0) + 1;
               else if (act === "goal") {
                 openTouchAddModal({
@@ -2905,11 +2988,13 @@
               const ch = state.kidsChallenges.find(x => x.id === btn.dataset.chid);
               const k = state.kids[btn.dataset.kid];
               if (!ch || !k) return;
-              k.points = (k.points || 0) + ch.pts;
-              if (ch.star) k.stars = (k.stars || 0) + ch.star;
+              const starCount = ch.star ? Number(ch.star) : 0;
+              const totalGain = (ch.pts || 0) + (starCount * STAR_BONUS_POINTS);
+              k.points = (k.points || 0) + totalGain;
+              if (starCount > 0) k.stars = (k.stars || 0) + starCount;
               save();
               openPageSheet("premi");
-              toast(`+${ch.pts} punti${ch.star ? " e +1⭐" : ""} per ${k.name}!`);
+              toast(`+${totalGain} punti${starCount > 0 ? ` (di cui +${starCount * STAR_BONUS_POINTS}pt da ${starCount}⭐)` : ""} per ${k.name}!`);
             });
           });
 
@@ -2931,9 +3016,16 @@
                 </div>
                 <div class="field full">
                   <div class="slider-box">
-                    <div class="slider-row"><span>Punti in palio</span><strong id="tmChPtsVal">2 pt</strong></div>
-                    <input class="touch-slider" id="tmChPtsSlider" type="range" min="1" max="15" value="2" />
+                    <div class="slider-row"><span>Punti base in palio</span><strong id="tmChPtsVal">2 pt</strong></div>
+                    <input class="touch-slider" id="tmChPtsSlider" type="range" min="0" max="15" value="2" />
                   </div>
+                </div>
+                <div class="field full">
+                  <span class="lbl">Aggiunge anche 1 Stellina bonus (+${STAR_BONUS_POINTS} pt)?</span>
+                  <select class="select" id="tmChStar">
+                    <option value="0">No, solo punti base</option>
+                    <option value="1">Sì, +1 ⭐ (+${STAR_BONUS_POINTS} punti bonus)</option>
+                  </select>
                 </div>
               `,
               onMount: (b) => {
@@ -2943,9 +3035,10 @@
               },
               onConfirm: (b) => {
                 const title = b.querySelector("#tmChTitle").value.trim();
-                const pts = parseInt(b.querySelector("#tmChPtsSlider").value, 10) || 2;
+                const pts = parseInt(b.querySelector("#tmChPtsSlider").value, 10) || 0;
+                const star = parseInt(b.querySelector("#tmChStar").value, 10) || 0;
                 if (!title) { toast("Inserisci il nome della sfida."); return false; }
-                state.kidsChallenges.unshift({ id: uid(), title, pts, star: 1, doneBy: [] });
+                state.kidsChallenges.unshift({ id: uid(), title, pts, star, doneBy: [] });
                 save();
                 openPageSheet("premi");
               }
@@ -2956,24 +3049,44 @@
             btn.addEventListener("click", () => {
               const title = btn.dataset.rtitle;
               const cost = parseInt(btn.dataset.rcost, 10) || 5;
-              state.kids.giorgia.rewards.unshift({ id: uid(), text: title, cost });
-              state.kids.nicolo.rewards.unshift({ id: uid(), text: title, cost });
-              save();
-              openPageSheet("premi");
-              toast(`Premio "${title}" (${cost} pt) aggiunto a Giorgia e Nicolò!`);
+              openTouchAddModal({
+                title: `🎁 Assegna "${title}" (${cost} pt)`,
+                html: `
+                  <div class="field full">
+                    <span class="lbl">Per chi è questo premio?</span>
+                    <select class="select" id="tmPresetWho">
+                      <option value="giorgia">👧🏻 Solo Giorgia</option>
+                      <option value="nicolo">👦🏻 Solo Nicolò Santi</option>
+                      <option value="both">👧🏻👦🏻 Entrambi (uno ciascuno)</option>
+                    </select>
+                  </div>
+                `,
+                onConfirm: (b) => {
+                  const who = b.querySelector("#tmPresetWho").value;
+                  if (who === "giorgia" || who === "both") {
+                    state.kids.giorgia.rewards.unshift({ id: uid(), text: title, cost });
+                  }
+                  if (who === "nicolo" || who === "both") {
+                    state.kids.nicolo.rewards.unshift({ id: uid(), text: title, cost });
+                  }
+                  save();
+                  openPageSheet("premi");
+                  toast(`Premio "${title}" aggiunto!`);
+                }
+              });
             });
           });
 
           document.getElementById("kidsNewRewardModalBtn").addEventListener("click", () => {
             openTouchAddModal({
-              title: "🎁 Crea Premio Personalizzato",
+              title: "🎁 Crea Premio per il Singolo Figlio",
               html: `
                 <div class="field full">
                   <span class="lbl">Per chi è il premio?</span>
                   <select class="select" id="tmNewRewWho">
-                    <option value="both">👧🏻👦🏻 Entrambi (Giorgia &amp; Nicolò)</option>
                     <option value="giorgia">👧🏻 Solo Giorgia</option>
                     <option value="nicolo">👦🏻 Solo Nicolò Santi</option>
+                    <option value="both">👧🏻👦🏻 Entrambi (uno ciascuno)</option>
                   </select>
                 </div>
                 <div class="field full">
@@ -3023,14 +3136,13 @@
               }
               kObj.points -= rew.cost;
               kObj.redeemedCount = (kObj.redeemedCount || 0) + 1;
-              kObj.stars = (kObj.stars || 0) + 1;
-              kObj.cupsWon = (kObj.cupsWon || 0) + 1;
               state.rewardsHistory.unshift({
                 id: uid(),
                 kidKey: btn.dataset.kid,
                 kidName: kObj.name,
                 text: rew.text,
                 cost: rew.cost,
+                isCup: false,
                 dateStr: new Date().toLocaleDateString("it-IT")
               });
               save();
@@ -3066,15 +3178,11 @@
           document.getElementById("kidsResetAllBtn").addEventListener("click", () => {
             state.kids.giorgia.points = 0;
             state.kids.giorgia.stars = 0;
-            state.kids.giorgia.cupsWon = 0;
-            state.kids.giorgia.redeemedCount = 0;
             state.kids.nicolo.points = 0;
             state.kids.nicolo.stars = 0;
-            state.kids.nicolo.cupsWon = 0;
-            state.kids.nicolo.redeemedCount = 0;
             save();
             openPageSheet("premi");
-            toast("Punti e stelline azzerati.");
+            toast("Punti e stelline azzerati (Coppe e Premi Riscattati conservati).");
           });
         }
 
