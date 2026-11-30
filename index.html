@@ -273,10 +273,118 @@
       box-shadow: 0 0 8px rgba(34, 197, 94, 0.7);
     }
 
+
+    .nav-tab.diff-tab {
+      background: linear-gradient(135deg, rgba(34, 197, 94, 0.2), rgba(234, 179, 8, 0.2));
+      border-color: rgba(34, 197, 94, 0.55);
+    }
+    .nav-tab.diff-tab.active {
+      background: linear-gradient(135deg, #16a34a, #ca8a04);
+      color: #fff;
+      border-color: transparent;
+    }
+
+    /* RACCOLTA DIFFERENZIATA STYLES */
+    .diff-hero-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 960px) {
+      .diff-hero-grid { grid-template-columns: 1fr; }
+    }
+    .diff-tonight-card {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.18), rgba(59, 130, 246, 0.14));
+      border: 2.5px solid #22c55e;
+      border-radius: 20px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .diff-tomorrow-card {
+      background: var(--bg-panel);
+      border: 2px solid var(--border-strong);
+      border-radius: 20px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .diff-bins-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .diff-bin-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 18px;
+      border-radius: 16px;
+      font-size: 20px;
+      font-weight: 900;
+      border: 2px solid rgba(255,255,255,0.22);
+      box-shadow: 0 6px 14px rgba(0,0,0,0.18);
+    }
+    .diff-bin-badge .bin-ico {
+      font-size: 32px;
+      line-height: 1;
+    }
+    .diff-bin-sm {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 800;
+      border: 1.5px solid rgba(255,255,255,0.18);
+    }
+    .bin-umido { background: #78350f; color: #fef3c7; border-color: #d97706 !important; }
+    .bin-carta { background: #1e3a8a; color: #dbeafe; border-color: #3b82f6 !important; }
+    .bin-plastica { background: #854d0e; color: #fef9c3; border-color: #eab308 !important; }
+    .bin-vetro { background: #14532d; color: #dcfce7; border-color: #22c55e !important; }
+    .bin-secco { background: #334155; color: #f1f5f9; border-color: #94a3b8 !important; }
+    .bin-pannolini { background: #581c87; color: #f3e8ff; border-color: #c084fc !important; }
+    .bin-riposo { background: rgba(148, 163, 184, 0.16); color: var(--text-soft); border-color: var(--border-strong) !important; }
+
+    .diff-week-table {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .diff-week-row {
+      display: grid;
+      grid-template-columns: 190px 1fr 1fr;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: var(--bg-panel-2);
+      border: 1.5px solid var(--border);
+    }
+    @media (max-width: 720px) {
+      .diff-week-row { grid-template-columns: 1fr; }
+    }
+    .diff-week-row.is-tomorrow-target {
+      border-color: #22c55e;
+      box-shadow: inset 0 0 0 2px rgba(34, 197, 94, 0.35);
+      background: rgba(34, 197, 94, 0.12);
+    }
+    .diff-week-row.is-today-row {
+      border-color: var(--accent);
+    }
+    .diff-info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px;
+    }
+
     /* MAIN SECTION NAVIGATION BAR */
     .nav-bar {
       display: grid;
-      grid-template-columns: repeat(6, minmax(0, 1fr));
+      grid-template-columns: repeat(7, minmax(0, 1fr));
       gap: 9px;
       background: var(--bg-panel);
       border: 1.5px solid var(--border);
@@ -1628,6 +1736,7 @@
       <button class="nav-tab today-tab" data-view="riepilogo" type="button">📊 Riepilogo Oggi</button>
       <button class="nav-tab kids-tab" data-view="premi" type="button">🌟 Premi Bambini</button>
       <button class="nav-tab" data-view="pasti" type="button">🍽️ Pasti Settimana</button>
+      <button class="nav-tab diff-tab" data-view="differenziata" type="button">♻️ Differenziata</button>
       <button class="nav-tab" data-view="pulizie" type="button">🧹 Pulizie &amp; Punti</button>
       <button class="nav-tab" data-view="spesa" type="button">🛒 Spesa &amp; Scadenze</button>
     </nav>
@@ -2012,6 +2121,54 @@
         { key: "sab", label: "Sabato" },
         { key: "dom", label: "Domenica" }
       ];
+
+      // CALENDARIO RACCOLTA DIFFERENZIATA - COMUNE DI FLORIDIA (UTENZE DOMESTICHE)
+      const WASTE_TYPES = {
+        umido: { label: "Umido Organico", icon: "🍎", cls: "bin-umido", mastello: "Mastello Marrone" },
+        carta: { label: "Carta e Cartone", icon: "📦", cls: "bin-carta", mastello: "Mastello Blu" },
+        plastica: { label: "Plastica e Alluminio", icon: "🧴", cls: "bin-plastica", mastello: "Mastello Giallo" },
+        vetro: { label: "Vetro", icon: "🍾", cls: "bin-vetro", mastello: "Mastello Verde" },
+        secco: { label: "Secco e Residuo", icon: "🗑️", cls: "bin-secco", mastello: "Mastello Grigio" },
+        pannolini: { label: "Pannolini, Pannoloni e Traverse", icon: "👶", cls: "bin-pannolini", mastello: "Sacchi separati ed ispezionabili" }
+      };
+
+      // Chiave = giorno di RACCOLTA (0=Dom, 1=Lun, ..., 6=Sab)
+      const FLORIDIA_WASTE_SCHEDULE = [
+        { dow: 0, key: "dom", label: "Domenica", bins: [], note: "Nessuna raccolta ordinaria (solo Centro Comunale 07:00–13:00)" },
+        { dow: 1, key: "lun", label: "Lunedì", bins: ["umido", "carta"] },
+        { dow: 2, key: "mar", label: "Martedì", bins: ["plastica", "vetro"] },
+        { dow: 3, key: "mer", label: "Mercoledì", bins: ["umido", "carta"] },
+        { dow: 4, key: "gio", label: "Giovedì", bins: ["plastica", "secco"] },
+        { dow: 5, key: "ven", label: "Venerdì", bins: ["umido", "carta"] },
+        { dow: 6, key: "sab", label: "Sabato", bins: ["plastica", "vetro"] }
+      ];
+
+      function getWastePlanForDate(dateObj) {
+        const dow = dateObj.getDay();
+        const found = FLORIDIA_WASTE_SCHEDULE.find(x => x.dow === dow) || FLORIDIA_WASTE_SCHEDULE[0];
+        return {
+          ...found,
+          dateFormatted: dateObj.toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long" })
+        };
+      }
+
+      function renderWasteBadge(typeKey, large = true) {
+        const wt = WASTE_TYPES[typeKey];
+        if (!wt) return "";
+        if (large) {
+          return `
+            <div class="diff-bin-badge ${wt.cls}">
+              <span class="bin-ico">${wt.icon}</span>
+              <div>
+                <div>${esc(wt.label)}</div>
+                <div style="font-size:13px; font-weight:700; opacity:0.9;">${esc(wt.mastello)}</div>
+              </div>
+            </div>
+          `;
+        }
+        return `<span class="diff-bin-sm ${wt.cls}">${wt.icon} ${esc(wt.label)}</span>`;
+      }
+
 
       // REWARD AVATARS CATALOGUE
       const REWARD_AVATARS = [
@@ -4908,6 +5065,17 @@
                 </div>
               </div>
 
+              <div class="card" style="grid-column: 1 / -1; border-color: #22c55e;">
+                <div class="card-head">
+                  <div>
+                    <h3 class="card-title">♻️ Cosa esporre STASERA (20:00 – 05:00) per domani</h3>
+                    <span class="hint" id="sumDiffSub"></span>
+                  </div>
+                  <button class="btn btn-xs btn-primary" id="sumOpenDiffBtn" type="button">Apri Tabella Completa</button>
+                </div>
+                <div id="sumDiffContent"></div>
+              </div>
+
               <div class="card">
                 <div class="card-head">
                   <h3 class="card-title">🌟 Punti Bambini &amp; Promemoria</h3>
@@ -4940,6 +5108,23 @@
             </div>
           `;
 
+          (() => {
+            const tomorrowDt = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+            const tomPlan = getWastePlanForDate(tomorrowDt);
+            const subEl = document.getElementById("sumDiffSub");
+            const boxEl = document.getElementById("sumDiffContent");
+            if (subEl) subEl.textContent = `Raccolta di domani (${tomPlan.dateFormatted}) — Comune di Floridia`;
+            if (boxEl) {
+              if (tomPlan.bins.length === 0) {
+                boxEl.innerHTML = `<div class="diff-bins-row"><div class="diff-bin-badge bin-riposo"><span class="bin-ico">😴</span><div><div>Stasera NON si espone nulla</div><div style="font-size:13px; font-weight:700;">Domani è ${esc(tomPlan.label)}: nessuna raccolta ordinaria</div></div></div></div>`;
+              } else {
+                boxEl.innerHTML = `<div class="diff-bins-row">${tomPlan.bins.map(b => renderWasteBadge(b, true)).join("")}</div>`;
+              }
+            }
+            const btnDiff = document.getElementById("sumOpenDiffBtn");
+            if (btnDiff) btnDiff.addEventListener("click", () => openPageSheet("differenziata"));
+          })();
+
           document.getElementById("sumOpenMealsBtn").addEventListener("click", () => openPageSheet("pasti"));
           document.getElementById("sumOpenKidsBtn").addEventListener("click", () => openPageSheet("premi"));
           bodyEl.querySelectorAll(".sum-clean-chk").forEach(chk => {
@@ -4952,6 +5137,158 @@
               }
             });
           });
+        }
+
+
+        else if (mode === "differenziata") {
+          const now = new Date();
+          const todayDt = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+          const tomorrowDt = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+
+          const todayPlan = getWastePlanForDate(todayDt);
+          const tomorrowPlan = getWastePlanForDate(tomorrowDt);
+
+          titleEl.textContent = "♻️ Raccolta Differenziata — Comune di Floridia";
+          subEl.textContent = "Utenze Domestiche • Esporre i mastelli dalle ore 20:00 della sera precedente alle ore 05:00 del giorno di raccolta";
+
+          const orderedWeek = [
+            FLORIDIA_WASTE_SCHEDULE[1], // Lun
+            FLORIDIA_WASTE_SCHEDULE[2], // Mar
+            FLORIDIA_WASTE_SCHEDULE[3], // Mer
+            FLORIDIA_WASTE_SCHEDULE[4], // Gio
+            FLORIDIA_WASTE_SCHEDULE[5], // Ven
+            FLORIDIA_WASTE_SCHEDULE[6], // Sab
+            FLORIDIA_WASTE_SCHEDULE[0]  // Dom
+          ];
+
+          bodyEl.innerHTML = `
+            <div class="diff-hero-grid">
+              <div class="diff-tonight-card">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+                  <span class="badge" style="background:rgba(34,197,94,0.25); color:#86efac; border-color:#22c55e; font-size:15px;">🌙 STASERA (20:00 – 05:00)</span>
+                  <span class="hint" style="font-weight:800;">Per domani: ${esc(tomorrowPlan.dateFormatted)}</span>
+                </div>
+                <h3 style="margin:0; font-size:26px; font-weight:900;">
+                  ${tomorrowPlan.bins.length === 0 ? "😴 Stasera non si espone nessun mastello!" : "👉 Cosa preparare e mettere fuori stasera:"}
+                </h3>
+                <div class="diff-bins-row">
+                  ${
+                    tomorrowPlan.bins.length === 0
+                      ? `<div class="diff-bin-badge bin-riposo"><span class="bin-ico">🛌</span><div><div>Riposo Raccolta</div><div style="font-size:14px; font-weight:700;">Domani (${esc(tomorrowPlan.label)}) non passa la raccolta porta a porta</div></div></div>`
+                      : tomorrowPlan.bins.map(b => renderWasteBadge(b, true)).join("")
+                  }
+                </div>
+                <div style="font-size:15px; font-weight:700; color:var(--text-soft); padding-top:4px; border-top:1px solid var(--border);">
+                  👶 <strong>Tutti i giorni:</strong> Pannolini, pannoloni e traverse (in sacchi separati ed ispezionabili).
+                </div>
+              </div>
+
+              <div class="diff-tomorrow-card">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+                  <span class="badge" style="font-size:15px;">☀️ RACCOLTA DI OGGI</span>
+                  <span class="hint" style="font-weight:800;">${esc(todayPlan.dateFormatted)}</span>
+                </div>
+                <h3 style="margin:0; font-size:22px; font-weight:900;">
+                  ${todayPlan.bins.length === 0 ? "Oggi nessuna raccolta porta a porta" : "Ritiro previsto oggi:"}
+                </h3>
+                <div class="diff-bins-row">
+                  ${
+                    todayPlan.bins.length === 0
+                      ? `<span class="diff-bin-sm bin-riposo">🚫 Nessun ritiro ordinario oggi</span>`
+                      : todayPlan.bins.map(b => renderWasteBadge(b, false)).join("")
+                  }
+                </div>
+                <div class="hint" style="font-size:14.5px; margin-top:auto;">
+                  ⏰ Ricorda di ritirare i mastelli svuotati dopo il passaggio degli operatori.
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3 class="card-title">📅 Calendario Settimanale Completo (Floridia)</h3>
+                  <span class="hint">La riga evidenziata in verde indica la raccolta di domani (da esporre stasera dalle 20:00)</span>
+                </div>
+              </div>
+
+              <div class="diff-week-table">
+                ${orderedWeek.map(day => {
+                  const isTomorrowTarget = day.dow === tomorrowDt.getDay();
+                  const isTodayRow = day.dow === todayDt.getDay();
+                  const prevDayName = ["Sabato", "Domenica", "Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì"][day.dow];
+                  return `
+                    <div class="diff-week-row ${isTomorrowTarget ? "is-tomorrow-target" : ""} ${isTodayRow ? "is-today-row" : ""}">
+                      <div>
+                        <div style="font-size:20px; font-weight:900; display:flex; align-items:center; gap:8px;">
+                          <span>${esc(day.label)}</span>
+                          ${isTomorrowTarget ? `<span class="tag" style="background:#22c55e; color:#052e16;">DOMANI</span>` : ""}
+                          ${isTodayRow ? `<span class="tag">OGGI</span>` : ""}
+                        </div>
+                        <div class="hint" style="font-size:13px;">Esporre ${esc(prevDayName)} sera</div>
+                      </div>
+                      <div>
+                        ${day.bins[0] ? renderWasteBadge(day.bins[0], false) : `<span class="diff-bin-sm bin-riposo">😴 Nessuna raccolta</span>`}
+                      </div>
+                      <div>
+                        ${day.bins[1] ? renderWasteBadge(day.bins[1], false) : (day.bins.length === 0 ? `<span class="hint" style="font-size:14px;">Centro Comunale aperto 07:00–13:00</span>` : "")}
+                      </div>
+                    </div>
+                  `;
+                }).join("")}
+
+                <div class="diff-week-row" style="border-color: rgba(192, 132, 252, 0.5); background: rgba(88, 28, 135, 0.14);">
+                  <div>
+                    <div style="font-size:19px; font-weight:900; color:#e9d5ff;">Tutti i giorni</div>
+                    <div class="hint" style="font-size:13px;">Esposizione quotidiana</div>
+                  </div>
+                  <div style="grid-column: span 2;">
+                    ${renderWasteBadge("pannolini", false)}
+                    <span class="hint" style="margin-left:10px; font-size:14px;">Vanno esposti in sacchi separati ed ispezionabili</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="diff-info-grid">
+              <div class="card">
+                <h3 class="card-title" style="font-size:20px; margin-bottom:10px;">🏭 Centro Comunale di Raccolta</h3>
+                <div class="hint" style="margin-bottom:10px;">Sito in <strong>C.da Vignarelli</strong> — Floridia</div>
+                <div class="list-box">
+                  <div class="item-row" style="padding:10px 14px;">
+                    <span class="item-txt">Lunedì – Venerdì</span>
+                    <strong>07:00–12:00 • 15:00–18:00</strong>
+                  </div>
+                  <div class="item-row" style="padding:10px 14px;">
+                    <span class="item-txt">Sabato</span>
+                    <strong>08:00–18:00 (continuato)</strong>
+                  </div>
+                  <div class="item-row" style="padding:10px 14px;">
+                    <span class="item-txt">Domenica</span>
+                    <strong>07:00–13:00</strong>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card">
+                <h3 class="card-title" style="font-size:20px; margin-bottom:10px;">📞 Contatti &amp; Info IGM Floridia</h3>
+                <div class="list-box">
+                  <div class="item-row" style="padding:10px 14px;">
+                    <span class="item-txt">☎️ Numero Verde (Lun–Ven 9–14)</span>
+                    <strong>800.700.999</strong>
+                  </div>
+                  <div class="item-row" style="padding:10px 14px;">
+                    <span class="item-txt">📱 Da Cellulare (Lun–Ven 9–14)</span>
+                    <strong>0931 769774</strong>
+                  </div>
+                  <div class="item-row" style="padding:10px 14px;">
+                    <span class="item-txt">✉️ Email (H24, 7gg su 7)</span>
+                    <strong style="font-size:15px;">floridia@raccolta-differenziata.it</strong>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
         }
 
         else if (mode === "pasti") {
