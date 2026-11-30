@@ -1598,7 +1598,7 @@
       <div class="week-nav">
         <span class="status-pill" id="googleStatusPill">
           <span class="dot" id="googleDot"></span>
-          <span id="googleStatusText">Google: francescomartorino@gmail.com</span>
+          <span id="googleStatusText">Google: ...</span>
         </span>
         <button class="btn btn-sm btn-primary" id="googleAuthBtn" type="button">Accedi</button>
         <button class="btn btn-sm" id="syncNowBtn" type="button">Sincronizza</button>
@@ -1863,6 +1863,11 @@
       </div>
 
       <div class="f-grid" style="margin-bottom:14px;">
+        <div class="field full">
+          <label class="lbl" for="setAccountEmail">Email Account Google (per questo dispositivo)</label>
+          <input class="input" id="setAccountEmail" type="email" inputmode="email" autocomplete="email" placeholder="Es. francescomartorino@gmail.com oppure hubmartorino@gmail.com" />
+          <span class="hint" style="font-size:13px;">Inserisci l'email Google collegata a questo dispositivo (con i calendari condivisi), oppure lascia vuoto per scegliere l'account al login.</span>
+        </div>
         <div class="field full">
           <label class="lbl" for="setClientId">Google Client ID</label>
           <input class="input" id="setClientId" type="text" placeholder="Inserisci Google Client ID..." />
@@ -2198,10 +2203,13 @@
           Array.isArray(p.calendars) ? p.calendars.map(x => [x.id, x]) : []
         );
         const clientId = (p.clientId || p.googleClientId || "").trim();
+        const account = typeof p.account === "string"
+          ? p.account.trim()
+          : (typeof p.googleAccount === "string" ? p.googleAccount.trim() : MAIN_ACCOUNT);
 
         return {
           ...def,
-          account: MAIN_ACCOUNT,
+          account,
           clientId,
           lastSync: preserveEvents ? (state?.lastSync || p.lastSync || "") : (p.lastSync || ""),
           theme: ["dark", "light", "sepia"].includes(p.theme) ? p.theme : "dark",
@@ -2306,9 +2314,14 @@
       let tokenExpiresAt = 0;
       let tokenClient = null;
       let pendingTokenCallback = null;
+      let connectedAccountEmail = "";
       let autoTimer = null;
       let currentActiveSheet = "calendario";
       let ansaCache = [];
+
+      function getActiveAccount() {
+        return typeof state?.account === "string" ? state.account.trim() : "";
+      }
 
       function save() {
         try {
@@ -2345,7 +2358,7 @@
         return {
           schema: "hub_famiglia_local_backup_v1",
           exportedAt: new Date().toISOString(),
-          account: state.account || MAIN_ACCOUNT,
+          account: typeof state.account === "string" ? state.account : MAIN_ACCOUNT,
           clientId: state.clientId || "",
           theme: state.theme,
           spanDays: state.spanDays,
@@ -2863,6 +2876,7 @@
 
       function ensureTokenClient() {
         const cid = (state.clientId || "").trim();
+        const acct = getActiveAccount();
         if (!cid) {
           toast("Inserisci prima il Google Client ID in Impostazioni.");
           openSettings();
@@ -2872,8 +2886,8 @@
           toast("Servizio Google in caricamento... riprova tra 1 secondo.");
           return null;
         }
-        if (!tokenClient || tokenClient._cid !== cid) {
-          tokenClient = window.google.accounts.oauth2.initTokenClient({
+        if (!tokenClient || tokenClient._cid !== cid || tokenClient._hint !== acct) {
+          const cfg = {
             client_id: cid,
             scope: CALENDAR_SCOPE,
             prompt: "",
@@ -2892,8 +2906,11 @@
               pendingTokenCallback = null;
               if (cb) cb(accessToken);
             }
-          });
+          };
+          if (acct) cfg.hint = acct;
+          tokenClient = window.google.accounts.oauth2.initTokenClient(cfg);
           tokenClient._cid = cid;
+          tokenClient._hint = acct;
         }
         return tokenClient;
       }
@@ -2910,11 +2927,13 @@
             return;
           }
           pendingTokenCallback = resolve;
+          const acct = getActiveAccount();
+          const tokenReq = {
+            prompt: interactive ? (acct ? "consent" : "select_account consent") : "none"
+          };
+          if (acct) tokenReq.hint = acct;
           try {
-            client.requestAccessToken({
-              prompt: interactive ? "consent" : "none",
-              hint: MAIN_ACCOUNT
-            });
+            client.requestAccessToken(tokenReq);
           } catch (_) {
             pendingTokenCallback = null;
             resolve(null);
@@ -2928,6 +2947,7 @@
         }
         accessToken = null;
         tokenExpiresAt = 0;
+        connectedAccountEmail = "";
         updateAuthUi();
         toast("Disconnesso da Google.");
       }
@@ -2937,15 +2957,16 @@
         const st = document.getElementById("googleStatusText");
         const btn = document.getElementById("googleAuthBtn");
         const connected = hasValidToken();
+        const acct = getActiveAccount();
 
         if (connected) {
           dot.classList.add("connected");
-          st.textContent = `Connesso • ${MAIN_ACCOUNT}`;
+          st.textContent = `Connesso • ${connectedAccountEmail || acct || "Google Calendar"}`;
           btn.textContent = "Esci";
           btn.classList.remove("btn-primary");
         } else {
           dot.classList.remove("connected");
-          st.textContent = `Google: ${MAIN_ACCOUNT}`;
+          st.textContent = `Google: ${acct || "Scegli account"}`;
           btn.textContent = "Accedi";
           btn.classList.add("btn-primary");
         }
@@ -3285,6 +3306,11 @@
         try {
           const listRes = await gcalFetch("/users/me/calendarList");
           const items = Array.isArray(listRes?.items) ? listRes.items : [];
+          const primaryCal = items.find(gCal => gCal.primary);
+          if (primaryCal && primaryCal.id) {
+            connectedAccountEmail = primaryCal.id;
+            updateAuthUi();
+          }
 
           state.calendars.forEach(c => { c.googleId = null; });
           for (const gCal of items) {
@@ -5599,6 +5625,7 @@
       let draftColors = {};
 
       function openSettings() {
+        document.getElementById("setAccountEmail").value = typeof state.account === "string" ? state.account : MAIN_ACCOUNT;
         document.getElementById("setClientId").value = state.clientId;
         draftColors = {};
         state.calendars.forEach(c => { draftColors[c.id] = c.color; });
@@ -6049,11 +6076,33 @@
       });
 
       document.getElementById("saveSettingsBtn").addEventListener("click", async () => {
-        state.account = MAIN_ACCOUNT;
-        state.clientId = document.getElementById("setClientId").value.trim();
+        const prevAccount = (state.account || "").trim().toLowerCase();
+        const prevClientId = (state.clientId || "").trim();
+        const nextAccount = document.getElementById("setAccountEmail").value.trim();
+        const nextClientId = document.getElementById("setClientId").value.trim();
+
+        if (nextAccount && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextAccount)) {
+          toast("Inserisci un indirizzo email Google valido (oppure lascia vuoto).");
+          return;
+        }
+
+        state.account = nextAccount;
+        state.clientId = nextClientId;
         state.calendars.forEach(c => {
           if (draftColors[c.id]) c.color = draftColors[c.id];
         });
+
+        const authChanged = prevAccount !== nextAccount.toLowerCase() || prevClientId !== nextClientId;
+        if (authChanged) {
+          if (accessToken && window.google && window.google.accounts && window.google.accounts.oauth2) {
+            try { window.google.accounts.oauth2.revoke(accessToken); } catch (_) {}
+          }
+          accessToken = null;
+          tokenExpiresAt = 0;
+          tokenClient = null;
+          connectedAccountEmail = "";
+        }
+
         save();
         closeSettings();
         renderAll();
