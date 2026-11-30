@@ -2099,14 +2099,14 @@
       const BIRTHDAY_GIFT_POINTS = 10;
 
       const DEFAULT_CALS = [
+        { id: "francescomartorino@gmail.com", label: "francescomartorino@gmail.com", chipLabel: "Francesco", who: "Francesco", color: "#6366f1", writable: true },
         { id: "Lavoro_Scuola", label: "Lavoro_Scuola", who: "Francesco", color: "#f59e0b", writable: true },
         { id: "Lavoro_turniOspedale", label: "Lavoro_turniOspedale", who: "Alessandra", color: "#ef4444", writable: true },
         { id: "Nicolò Santi", label: "Nicolò Santi", who: "Nicolò", color: "#10b981", writable: true },
-        { id: "martorinogiorgia@gmail.com", label: "martorinogiorgia@gmail.com", who: "Giorgia", color: "#38bdf8", writable: true },
-        { id: "alessandra.prestipino@gmail.com", label: "alessandra.prestipino@gmail.com", who: "Alessandra", color: "#f59e0b", writable: true },
+        { id: "martorinogiorgia@gmail.com", label: "martorinogiorgia@gmail.com", chipLabel: "Giorgia", who: "Giorgia", color: "#38bdf8", writable: true },
+        { id: "alessandra.prestipino@gmail.com", label: "alessandra.prestipino@gmail.com", chipLabel: "Alessandra", who: "Alessandra", color: "#f59e0b", writable: true },
         { id: "Pasti_Casa", label: "Pasti_Casa", who: "Pasti", color: "#22c55e", writable: true },
         { id: "Pulizie_Casa", label: "Pulizie_Casa", who: "Pulizie", color: "#14b8a6", writable: true },
-        { id: "Famiglia", label: "Famiglia", who: "Famiglia", color: "#6366f1", writable: true },
         { id: "Festività in Italia", label: "Festività in Italia", who: "Festività", color: "#06b6d4", writable: false }
       ];
 
@@ -2387,7 +2387,7 @@
           calView: p.calView === "hours" ? "hours" : "bubbles",
           weekOffset: Number(p.weekOffset) || 0,
           calendars: DEFAULT_CALS.map(c => {
-            const saved = mapSavedCal.get(c.id);
+            const saved = mapSavedCal.get(c.id) || (c.id === "francescomartorino@gmail.com" ? mapSavedCal.get("Famiglia") : null);
             const prevCal = preserveEvents && Array.isArray(state?.calendars)
               ? state.calendars.find(x => x.id === c.id)
               : null;
@@ -2467,7 +2467,9 @@
         try {
           const p = JSON.parse(raw);
           const merged = mergeLocalPayloadIntoState(p, false);
-          if (Array.isArray(p.events)) merged.events = p.events;
+          if (Array.isArray(p.events)) {
+            merged.events = p.events.map(ev => ev.calendarId === "Famiglia" ? { ...ev, calendarId: "francescomartorino@gmail.com" } : ev);
+          }
           return merged;
         } catch (_) {
           return def;
@@ -3161,7 +3163,7 @@
         for (const c of state.calendars) {
           if (c.googleId && c.googleId.toLowerCase() === gid) return c;
         }
-        if (gid === MAIN_ACCOUNT.toLowerCase() || summary === MAIN_ACCOUNT.toLowerCase()) return getCal("Famiglia");
+        if (gid === MAIN_ACCOUNT.toLowerCase() || summary === MAIN_ACCOUNT.toLowerCase()) return getCal("francescomartorino@gmail.com");
         if (gid === "martorinogiorgia@gmail.com" || summary.includes("giorgia")) return getCal("martorinogiorgia@gmail.com");
         if (gid === "alessandra.prestipino@gmail.com" || summary === "alessandra.prestipino@gmail.com") return getCal("alessandra.prestipino@gmail.com");
         if (summary.includes("lavoro_scuola") || summary.includes("scuola")) return getCal("Lavoro_Scuola");
@@ -3170,7 +3172,7 @@
         if (summary.includes("pasti") || summary.includes("menu")) return getCal("Pasti_Casa");
         if (summary.includes("puliz")) return getCal("Pulizie_Casa");
         if (summary.includes("festiv")) return getCal("Festività in Italia");
-        if (summary.includes("famiglia")) return getCal("Famiglia");
+        if (summary.includes("famiglia")) return getCal("francescomartorino@gmail.com");
         return null;
       }
 
@@ -3482,7 +3484,7 @@
             const matched = matchLocalCalendar(gCal);
             if (matched && !matched.googleId) matched.googleId = gCal.id;
           }
-          if (!getCal("Famiglia").googleId) getCal("Famiglia").googleId = "primary";
+          if (!getCal("francescomartorino@gmail.com").googleId) getCal("francescomartorino@gmail.com").googleId = "primary";
 
           const now = new Date();
           const timeMin = new Date(now.getFullYear(), now.getMonth() - 1, 1).toISOString();
@@ -3728,7 +3730,7 @@
         allChip.innerHTML = `<span class="chip-dot" style="background:#a5b4fc;"></span><span>Tutti</span>`;
         allChip.addEventListener("click", () => {
           const next = !allOn;
-          state.calendars.forEach(c => { c.visible = next || c.id === "Famiglia"; });
+          state.calendars.forEach(c => { c.visible = next || c.id === "francescomartorino@gmail.com"; });
           if (!state.calendars.some(c => c.visible)) state.calendars[0].visible = true;
           save();
           renderAll();
@@ -3739,7 +3741,7 @@
           const btn = document.createElement("button");
           btn.type = "button";
           btn.className = `chip ${cal.visible ? "active" : ""}`;
-          btn.innerHTML = `<span class="chip-dot" style="background:${cal.color};"></span><span>${esc(cal.label)}</span>`;
+          btn.innerHTML = `<span class="chip-dot" style="background:${cal.color};"></span><span>${esc(cal.chipLabel || cal.label)}</span>`;
           btn.addEventListener("click", () => {
             cal.visible = !cal.visible;
             if (!state.calendars.some(c => c.visible)) cal.visible = true;
@@ -5954,7 +5956,7 @@
           document.getElementById("evRepeatUntilInput").value = "";
           document.getElementById("evRepeatCountInput").value = "10";
           document.getElementById("evAlertSelect").value = "15";
-          fillEvCalSelect("Famiglia");
+          fillEvCalSelect("francescomartorino@gmail.com");
           delBtn.style.display = "none";
         }
 
