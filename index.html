@@ -83,6 +83,12 @@
       min-height: 100vh;
     }
 
+    html:fullscreen,
+    html:-webkit-full-screen {
+      background: var(--bg-app);
+      overflow-y: auto;
+    }
+
     button, input, select, textarea {
       font-family: inherit;
       color: inherit;
@@ -1606,6 +1612,7 @@
 
       <div class="top-right">
         <button class="btn btn-sm" id="themeBtn" type="button">Tema: Scuro</button>
+        <button class="btn btn-sm" id="fullscreenBtn" type="button" title="Attiva o esci da schermo intero">⛶ Fullscreen</button>
         <a class="btn btn-sm btn-yt" href="https://www.youtube.com" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">YouTube</a>
         <a class="btn btn-sm btn-live" href="https://gemini.google.com" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">Gemini Live</a>
         <button class="btn btn-sm btn-frame" id="frameOpenBtn" type="button">Cornice Foto</button>
@@ -1668,6 +1675,7 @@
           <span class="hint" id="pageSheetSubtitle">Vista dedicata a schermo intero</span>
         </div>
         <div class="week-nav" id="pageSheetActions">
+          <button class="btn" id="sheetFullscreenBtn" type="button" title="Attiva o esci da schermo intero">⛶ Fullscreen</button>
           <button class="btn btn-primary" id="closePageSheetBtn" type="button">📅 Torna al Calendario</button>
         </div>
       </div>
@@ -5678,6 +5686,51 @@
         applyTheme();
       }
 
+      // FULLSCREEN
+      function isFullscreenActive() {
+        return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      }
+
+      function updateFullscreenUi() {
+        const active = isFullscreenActive();
+        ["fullscreenBtn", "sheetFullscreenBtn"].forEach(id => {
+          const btn = document.getElementById(id);
+          if (!btn) return;
+          btn.textContent = active ? "✕ Esci Fullscreen" : "⛶ Fullscreen";
+          btn.classList.toggle("btn-danger", active);
+        });
+      }
+
+      async function toggleFullscreen() {
+        try {
+          if (isFullscreenActive()) {
+            if (document.exitFullscreen) {
+              await document.exitFullscreen();
+            } else if (document.webkitExitFullscreen) {
+              document.webkitExitFullscreen();
+            }
+          } else {
+            const root = document.documentElement;
+            if (root.requestFullscreen) {
+              try {
+                await root.requestFullscreen({ navigationUI: "hide" });
+              } catch (_) {
+                await root.requestFullscreen();
+              }
+            } else if (root.webkitRequestFullscreen) {
+              root.webkitRequestFullscreen();
+            } else {
+              toast("Schermo intero non supportato da questo browser.");
+              return;
+            }
+          }
+        } catch (_) {
+          toast("Impossibile cambiare modalità schermo intero.");
+        } finally {
+          updateFullscreenUi();
+        }
+      }
+
       // ANSA RSS
       const ANSA_FEEDS = [
         "https://www.ansa.it/sito/ansait_rss.xml",
@@ -6177,6 +6230,11 @@
       });
 
       document.getElementById("themeBtn").addEventListener("click", cycleTheme);
+      document.getElementById("fullscreenBtn").addEventListener("click", toggleFullscreen);
+      document.getElementById("sheetFullscreenBtn").addEventListener("click", toggleFullscreen);
+      document.addEventListener("fullscreenchange", updateFullscreenUi);
+      document.addEventListener("webkitfullscreenchange", updateFullscreenUi);
+      updateFullscreenUi();
 
       tickClock();
       setInterval(tickClock, 1000);
