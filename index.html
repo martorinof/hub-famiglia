@@ -591,26 +591,6 @@
       gap: 9px;
     }
 
-    /* Leggero sfondo rosso su Sabato e Domenica */
-    .day-box.weekend-day {
-      background: rgba(239, 68, 68, 0.085);
-      border-color: rgba(239, 68, 68, 0.28);
-    }
-    :root[data-theme="light"] .day-box.weekend-day {
-      background: rgba(239, 68, 68, 0.075);
-      border-color: rgba(220, 38, 38, 0.24);
-    }
-    :root[data-theme="sepia"] .day-box.weekend-day {
-      background: rgba(220, 38, 38, 0.11);
-      border-color: rgba(248, 113, 113, 0.28);
-    }
-    .day-box.weekend-day .day-lbl {
-      color: #fca5a5;
-    }
-    :root[data-theme="light"] .day-box.weekend-day .day-lbl {
-      color: #b91c1c;
-    }
-
     .day-box.today {
       border-color: var(--accent);
       box-shadow: inset 0 0 0 2px rgba(99, 102, 241, 0.45);
@@ -656,12 +636,6 @@
       flex-direction: column;
       gap: 3px;
       cursor: pointer;
-    }
-
-    .ev-bubble.multi-day-span {
-      border-top-width: 2px;
-      border-bottom-width: 2px;
-      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
     }
 
     .ev-bubble:hover { filter: brightness(1.08); }
@@ -719,21 +693,6 @@
       background: #11192b;
       font-size: 16px;
       padding: 10px 6px;
-    }
-
-    .hour-tbl th.weekend-col,
-    .hour-tbl td.weekend-col {
-      background: rgba(239, 68, 68, 0.085) !important;
-    }
-    :root[data-theme="light"] .hour-tbl th.weekend-col,
-    :root[data-theme="light"] .hour-tbl td.weekend-col {
-      background: rgba(239, 68, 68, 0.075) !important;
-    }
-    .hour-tbl th.weekend-col {
-      color: #fca5a5;
-    }
-    :root[data-theme="light"] .hour-tbl th.weekend-col {
-      color: #b91c1c;
     }
 
     .hr-lbl {
@@ -1909,16 +1868,11 @@
           </div>
 
           <div class="field">
-            <label class="lbl" for="evDateInput">Data inizio</label>
+            <label class="lbl" for="evDateInput">Data</label>
             <input class="input" id="evDateInput" type="date" required />
           </div>
 
           <div class="field">
-            <label class="lbl" for="evEndDateInput">Data fine (per eventi su più giorni)</label>
-            <input class="input" id="evEndDateInput" type="date" />
-          </div>
-
-          <div class="field full">
             <label class="lbl" for="evCalSelect">Calendario / Chi</label>
             <select class="select" id="evCalSelect"></select>
           </div>
@@ -2153,7 +2107,7 @@
         { id: "alessandra.prestipino@gmail.com", label: "alessandra.prestipino@gmail.com", chipLabel: "Alessandra", who: "Alessandra", color: "#f59e0b", writable: true },
         { id: "Pasti_Casa", label: "Pasti_Casa", who: "Pasti", color: "#22c55e", writable: true },
         { id: "Pulizie_Casa", label: "Pulizie_Casa", who: "Pulizie", color: "#14b8a6", writable: true },
-        { id: "Festività in Italia", label: "Festività in Italia", chipLabel: "Feste", who: "Festività", color: "#06b6d4", writable: false }
+        { id: "Festività in Italia", label: "Festività in Italia", who: "Festività", color: "#06b6d4", writable: false }
       ];
 
       const SWATCHES = ["#6366f1", "#10b981", "#f59e0b", "#38bdf8", "#facc15", "#06b6d4", "#8b5cf6", "#84cc16"];
@@ -3246,21 +3200,6 @@
         return isoDate(new Date(y, m - 1, d + deltaDays));
       }
 
-      function diffDaysIso(startIso, endIso) {
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(startIso || "") || !/^\d{4}-\d{2}-\d{2}$/.test(endIso || "")) return 0;
-        const [sy, sm, sd] = startIso.split("-").map(Number);
-        const [ey, em, ed] = endIso.split("-").map(Number);
-        const t1 = Date.UTC(sy, (sm || 1) - 1, sd || 1);
-        const t2 = Date.UTC(ey, (em || 1) - 1, ed || 1);
-        return Math.max(0, Math.round((t2 - t1) / 86400000));
-      }
-
-      function getEffectiveEndDate(ev) {
-        if (!ev || !ev.date) return "";
-        if (ev.endDate && ev.endDate >= ev.date) return ev.endDate;
-        return ev.date;
-      }
-
       function parseRruleUntilToIso(rawVal) {
         const v = String(rawVal || "").trim();
         if (!v) return "";
@@ -3361,39 +3300,6 @@
         return [`RRULE:${parts.join(";")}`];
       }
 
-      function expandMultiDaySingle(ev, rangeStartIso, rangeEndIso) {
-        if (!ev || !ev.date) return [];
-        const startIso = ev.date;
-        const endIso = getEffectiveEndDate(ev);
-        if (!endIso || endIso <= startIso) {
-          if (startIso >= rangeStartIso && startIso <= rangeEndIso) return [ev];
-          return [];
-        }
-        const totalDays = diffDaysIso(startIso, endIso) + 1;
-        const winStart = startIso > rangeStartIso ? startIso : rangeStartIso;
-        const winEnd = endIso < rangeEndIso ? endIso : rangeEndIso;
-        if (winStart > winEnd) return [];
-
-        const out = [];
-        const spanDaysCount = diffDaysIso(winStart, winEnd);
-        for (let i = 0; i <= spanDaysCount; i++) {
-          const curIso = addDaysIso(winStart, i);
-          const dayIdx = diffDaysIso(startIso, curIso) + 1;
-          out.push({
-            ...ev,
-            date: curIso,
-            _originDate: startIso,
-            _spanStartDate: startIso,
-            _spanEndDate: endIso,
-            _spanDayIndex: dayIdx,
-            _spanTotalDays: totalDays,
-            _isMultiDaySpan: true,
-            _masterEventId: ev._masterEventId || ev.id
-          });
-        }
-        return out;
-      }
-
       function expandLocalRecurringEvent(ev, rangeStartIso, rangeEndIso) {
         if (!ev || !ev.date || !ev.repeat || ev.repeat === "none") return [];
         if (ev.date > rangeEndIso) return [];
@@ -3401,7 +3307,6 @@
         const [sy, sm, sd] = ev.date.split("-").map(Number);
         if (!sy || !sm || !sd) return [];
 
-        const durationDays = diffDaysIso(ev.date, getEffectiveEndDate(ev));
         const interval = Math.max(1, parseInt(ev.repeatInterval, 10) || 1);
         const maxCount = ev.repeatEndMode === "count" ? Math.max(1, parseInt(ev.repeatCount, 10) || 1) : Infinity;
         const untilIso = (ev.repeatEndMode === "until" && ev.repeatUntil) ? ev.repeatUntil : "9999-12-31";
@@ -3445,20 +3350,13 @@
           if (occIso > hardEnd) break;
           generatedCount++;
 
-          const occEndIso = durationDays > 0 ? addDaysIso(occIso, durationDays) : occIso;
-          if (occEndIso >= rangeStartIso && occIso <= hardEnd) {
-            const baseOcc = {
+          if (occIso >= rangeStartIso && occIso <= hardEnd) {
+            results.push(occIso === ev.date ? ev : {
               ...ev,
               date: occIso,
-              endDate: occEndIso,
               _masterEventId: ev.id,
-              _isVirtualOccurrence: occIso !== ev.date
-            };
-            if (durationDays > 0) {
-              results.push(...expandMultiDaySingle(baseOcc, rangeStartIso, rangeEndIso));
-            } else if (occIso >= rangeStartIso && occIso <= rangeEndIso) {
-              results.push(occIso === ev.date ? ev : baseOcc);
-            }
+              _isVirtualOccurrence: true
+            });
           }
         }
         return results;
@@ -3471,17 +3369,8 @@
           const isLocalRecurring = !ev.googleEventId && !ev.recurringEventId && ev.repeat && ev.repeat !== "none";
           if (isLocalRecurring) {
             out.push(...expandLocalRecurringEvent(ev, startIso, endIso));
-          } else {
-            const evStart = ev.date;
-            const evEnd = getEffectiveEndDate(ev);
-            if (!evStart || !evEnd) return;
-            if (evEnd >= startIso && evStart <= endIso) {
-              if (evEnd > evStart) {
-                out.push(...expandMultiDaySingle(ev, startIso, endIso));
-              } else {
-                out.push(ev);
-              }
-            }
+          } else if (ev.date >= startIso && ev.date <= endIso) {
+            out.push(ev);
           }
         });
         return out.sort((a, b) => {
@@ -3502,42 +3391,22 @@
         const isAllDay = Boolean(startRaw && !startRaw.includes("T"));
 
         let dateStr = "";
-        let endDateStr = "";
         let startHm = "00:00";
         let endHm = "23:59";
 
         if (startRaw.includes("T")) {
           const sd = new Date(startRaw);
           dateStr = isoDate(sd);
-          endDateStr = dateStr;
           startHm = `${String(sd.getHours()).padStart(2, "0")}:${String(sd.getMinutes()).padStart(2, "0")}`;
         } else if (startRaw) {
           dateStr = startRaw.slice(0, 10);
-          endDateStr = dateStr;
           startHm = "Tutto il giorno";
         }
 
         if (endRaw.includes("T")) {
           const ed = new Date(endRaw);
-          endDateStr = isoDate(ed);
-          if (ed.getHours() === 0 && ed.getMinutes() === 0 && ed.getSeconds() === 0 && endDateStr > dateStr) {
-            const prevDay = new Date(ed.getFullYear(), ed.getMonth(), ed.getDate() - 1);
-            endDateStr = prevDay >= new Date(`${dateStr}T00:00:00`) ? isoDate(prevDay) : dateStr;
-            endHm = "23:59";
-          } else {
-            endHm = `${String(ed.getHours()).padStart(2, "0")}:${String(ed.getMinutes()).padStart(2, "0")}`;
-          }
+          endHm = `${String(ed.getHours()).padStart(2, "0")}:${String(ed.getMinutes()).padStart(2, "0")}`;
         } else if (endRaw) {
-          // Google all-day end.date is exclusive (e.g. 2026-08-10 for event ending 2026-08-09)
-          const rawEndIso = endRaw.slice(0, 10);
-          const [ey, em, ed] = rawEndIso.split("-").map(Number);
-          if (ey && em && ed) {
-            const inclusiveEnd = new Date(ey, em - 1, ed - 1);
-            const incIso = isoDate(inclusiveEnd);
-            endDateStr = incIso >= dateStr ? incIso : dateStr;
-          } else {
-            endDateStr = dateStr;
-          }
           endHm = "";
         }
 
@@ -3581,7 +3450,6 @@
           allDay: isAllDay,
           title: item.summary || "(Senza titolo)",
           date: dateStr,
-          endDate: endDateStr || dateStr,
           start: startHm,
           end: endHm,
           calendarId: localCal.id,
@@ -3691,21 +3559,18 @@
         let targetEventId = isSeriesEdit ? item.recurringEventId : item.googleEventId;
 
         const pushDate = item._pushDate || item.date;
-        const durationDays = diffDaysIso(item.date, getEffectiveEndDate(item));
-        const pushEndDate = addDaysIso(pushDate, durationDays) || pushDate;
         const isAllDay = Boolean(item.allDay || item.start === "Tutto il giorno");
         const isPatch = Boolean(isEdit && targetEventId);
 
         let startObj;
         let endObj;
         if (isAllDay) {
-          const exclusiveEndDay = addDaysIso(pushEndDate, 1) || addDaysIso(pushDate, 1) || pushDate;
+          const nextDay = addDaysIso(pushDate, 1) || pushDate;
           startObj = isPatch ? { date: pushDate, dateTime: null, timeZone: null } : { date: pushDate };
-          endObj = isPatch ? { date: exclusiveEndDay, dateTime: null, timeZone: null } : { date: exclusiveEndDay };
+          endObj = isPatch ? { date: nextDay, dateTime: null, timeZone: null } : { date: nextDay };
         } else {
           const tz = getUserTimeZone();
           const [y, m, d] = pushDate.split("-").map(Number);
-          const [ey, em, ed] = pushEndDate.split("-").map(Number);
           const [shRaw, smRaw] = (item.start || "09:00").split(":").map(Number);
           const [ehRaw, emRaw] = (item.end || "10:00").split(":").map(Number);
           const sh = Number.isFinite(shRaw) ? shRaw : 9;
@@ -3714,7 +3579,7 @@
           const em = Number.isFinite(emRaw) ? emRaw : 0;
 
           const startDt = new Date(y, (m || 1) - 1, d || 1, sh, sm, 0);
-          let endDt = new Date(ey, (em || 1) - 1, ed || 1, eh, em, 0);
+          let endDt = new Date(y, (m || 1) - 1, d || 1, eh, em, 0);
           if (endDt <= startDt) endDt = new Date(startDt.getTime() + 3600000);
 
           const startIso = toLocalRfc3339(startDt);
@@ -3848,8 +3713,7 @@
         for (let i = 0; i < span; i++) {
           const d = new Date(start);
           d.setDate(start.getDate() + i);
-          const dowNum = d.getDay();
-          out.push({ date: d, iso: isoDate(d), label: names[dowNum], dayNum: d.getDate(), isWeekend: dowNum === 0 || dowNum === 6 });
+          out.push({ date: d, iso: isoDate(d), label: names[d.getDay()], dayNum: d.getDate() });
         }
         return out;
       }
@@ -3925,10 +3789,6 @@
       }
 
       function formatSpan(ev) {
-        if (ev._isMultiDaySpan && ev._spanTotalDays > 1) {
-          const rangeTxt = `${formatItDate(ev._spanStartDate)} → ${formatItDate(ev._spanEndDate)}`;
-          return `${ev.start} • Giorno ${ev._spanDayIndex}/${ev._spanTotalDays} (${rangeTxt})`;
-        }
         if (!ev.end) return ev.start;
         return `${ev.start} – ${ev.end}`;
       }
@@ -3940,7 +3800,7 @@
 
         days.forEach(d => {
           const col = document.createElement("div");
-          col.className = `day-box ${d.isWeekend ? "weekend-day" : ""} ${d.iso === today ? "today" : ""}`;
+          col.className = `day-box ${d.iso === today ? "today" : ""}`;
           col.innerHTML = `
             <div class="day-top">
               <span class="day-lbl">${d.label}</span>
@@ -3963,13 +3823,9 @@
               const cal = getCal(ev.calendarId);
               const ro = !cal.writable || ev.calendarId === "Festività in Italia";
               const isRecurring = Boolean(ev.recurringEventId || (ev.repeat && ev.repeat !== "none"));
-              const isMulti = Boolean(ev._isMultiDaySpan && ev._spanTotalDays > 1);
               const b = document.createElement("div");
-              b.className = `ev-bubble ${ro ? "readonly" : ""} ${isMulti ? "multi-day-span" : ""}`;
+              b.className = `ev-bubble ${ro ? "readonly" : ""}`;
               b.style.borderLeftColor = cal.color;
-              if (isMulti) {
-                b.style.background = `linear-gradient(90deg, ${cal.color}26, rgba(12, 18, 32, 0.92))`;
-              }
               b.innerHTML = `
                 <div class="ev-time" style="color:${cal.color};">${esc(formatSpan(ev))}${isRecurring ? " 🔁" : ""}</div>
                 <div class="ev-title">${esc(ev.title)}</div>
@@ -4002,22 +3858,19 @@
 
         let htm = `<table class="hour-tbl"><thead><tr><th>Ora</th>`;
         days.forEach(d => {
-          const wkCls = d.isWeekend ? "weekend-col" : "";
-          const tdStyle = d.iso === today ? ' style="color:#a5b4fc;"' : "";
-          htm += `<th class="${wkCls}"${tdStyle}>${d.label} ${d.dayNum}</th>`;
+          htm += `<th${d.iso === today ? ' style="color:#a5b4fc;"' : ""}>${d.label} ${d.dayNum}</th>`;
         });
         htm += `</tr></thead><tbody>`;
 
         htm += `<tr><td class="hr-lbl">Giorno</td>`;
         days.forEach(d => {
           const allDayEvs = evs.filter(e => e.date === d.iso && !(e.start || "").includes(":"));
-          htm += `<td class="hr-cell ${d.isWeekend ? "weekend-col" : ""}">`;
+          htm += `<td class="hr-cell">`;
           allDayEvs.forEach(e => {
             const cal = getCal(e.calendarId);
             const ro = !cal.writable || e.calendarId === "Festività in Italia";
             const isRecurring = Boolean(e.recurringEventId || (e.repeat && e.repeat !== "none"));
-            const spanTag = (e._isMultiDaySpan && e._spanTotalDays > 1) ? `[${e._spanDayIndex}/${e._spanTotalDays}g] ` : "";
-            htm += `<button type="button" class="hr-pill" data-id="${esc(e._masterEventId || e.id)}" data-ro="${ro ? "1" : "0"}" style="border-left-color:${cal.color};">${isRecurring ? "🔁 " : ""}${spanTag}${esc(e.title)}</button>`;
+            htm += `<button type="button" class="hr-pill" data-id="${esc(e._masterEventId || e.id)}" data-ro="${ro ? "1" : "0"}" style="border-left-color:${cal.color};">${isRecurring ? "🔁 " : ""}${esc(e.title)}</button>`;
           });
           htm += `</td>`;
         });
@@ -4033,7 +3886,7 @@
               const startHr = parseInt(st.split(":")[0], 10);
               return startHr === hr;
             });
-            htm += `<td class="hr-cell ${d.isWeekend ? "weekend-col" : ""}">`;
+            htm += `<td class="hr-cell">`;
             cellEvs.forEach(e => {
               const cal = getCal(e.calendarId);
               const ro = !cal.writable || e.calendarId === "Festività in Italia";
@@ -5356,70 +5209,103 @@
             <div class="card">
               <div class="card-head">
                 <div>
-                  <h3 class="card-title">📅 Calendario Settimanale Completo (Floridia — Domestiche)</h3>
-                  <span class="hint">La riga evidenziata in verde indica il ritiro di domani (da esporre stasera dalle 20:00)</span>
+                  <h3 class="card-title">📅 Calendario Settimanale Completo (Floridia)</h3>
+                  <span class="hint">La riga evidenziata in verde indica la raccolta di domani (da esporre stasera dalle 20:00)</span>
                 </div>
               </div>
+
               <div class="diff-week-table">
-                ${orderedWeek.map(row => {
-                  const isTom = row.dow === tomorrowPlan.dow;
-                  const isTod = row.dow === todayPlan.dow;
-                  const cls = `diff-week-row ${isTom ? "is-tomorrow-target" : ""} ${isTod ? "is-today-row" : ""}`;
+                ${orderedWeek.map(day => {
+                  const isTomorrowTarget = day.dow === tomorrowDt.getDay();
+                  const isTodayRow = day.dow === todayDt.getDay();
+                  const prevDayName = ["Sabato", "Domenica", "Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì"][day.dow];
                   return `
-                    <div class="${cls}">
+                    <div class="diff-week-row ${isTomorrowTarget ? "is-tomorrow-target" : ""} ${isTodayRow ? "is-today-row" : ""}">
                       <div>
-                        <div style="font-size:19px; font-weight:900;">${esc(row.label)}</div>
-                        <div style="font-size:13px; font-weight:800; color:${isTom ? "#4ade80" : isTod ? "#a5b4fc" : "var(--muted)"};">
-                          ${isTom ? "⬅️ ESPONI STASERA (20:00–05:00)" : isTod ? "📍 Oggi" : "Sera prec. 20:00–05:00"}
+                        <div style="font-size:20px; font-weight:900; display:flex; align-items:center; gap:8px;">
+                          <span>${esc(day.label)}</span>
+                          ${isTomorrowTarget ? `<span class="tag" style="background:#22c55e; color:#052e16;">DOMANI</span>` : ""}
+                          ${isTodayRow ? `<span class="tag">OGGI</span>` : ""}
                         </div>
+                        <div class="hint" style="font-size:13px;">Esporre ${esc(prevDayName)} sera</div>
                       </div>
-                      <div class="diff-bins-row">
-                        ${
-                          row.bins.length === 0
-                            ? `<span class="diff-bin-sm bin-riposo">🚫 ${esc(row.note || "Nessuna raccolta ordinaria")}</span>`
-                            : row.bins.map(b => renderWasteBadge(b, false)).join("")
-                        }
+                      <div>
+                        ${day.bins[0] ? renderWasteBadge(day.bins[0], false) : `<span class="diff-bin-sm bin-riposo">😴 Nessuna raccolta</span>`}
                       </div>
-                      <div style="font-size:14.5px; font-weight:700; color:var(--text-soft);">
-                        👶 Pannolini, pannoloni e traverse: <strong>tutti i giorni</strong> (sacchi separati ispezionabili)
+                      <div>
+                        ${day.bins[1] ? renderWasteBadge(day.bins[1], false) : (day.bins.length === 0 ? `<span class="hint" style="font-size:14px;">Centro Comunale aperto 07:00–13:00</span>` : "")}
                       </div>
                     </div>
                   `;
                 }).join("")}
+
+                <div class="diff-week-row" style="border-color: rgba(192, 132, 252, 0.5); background: rgba(88, 28, 135, 0.14);">
+                  <div>
+                    <div style="font-size:19px; font-weight:900; color:#e9d5ff;">Tutti i giorni</div>
+                    <div class="hint" style="font-size:13px;">Esposizione quotidiana</div>
+                  </div>
+                  <div style="grid-column: span 2;">
+                    ${renderWasteBadge("pannolini", false)}
+                    <span class="hint" style="margin-left:10px; font-size:14px;">Vanno esposti in sacchi separati ed ispezionabili</span>
+                  </div>
+                </div>
               </div>
             </div>
 
             <div class="diff-info-grid">
               <div class="card">
-                <h3 class="card-title" style="font-size:20px; margin-bottom:10px;">🕒 Regole di Esposizione</h3>
-                <ul class="backup-summary-list" style="font-size:16px; gap:8px;">
-                  <li><strong>Orario esposizione:</strong> dalle <strong>20:00</strong> della sera precedente fino alle <strong>05:00</strong> del giorno del ritiro.</li>
-                  <li><strong>Mastelli:</strong> esporre in modo ben visibile su suolo pubblico davanti all'abitazione e ritirare dopo lo svuotamento.</li>
-                  <li><strong>Pannolini / Pannoloni / Traverse:</strong> conferibili <strong>tutti i giorni</strong> in sacchi separati ed ispezionabili.</li>
-                </ul>
+                <h3 class="card-title" style="font-size:20px; margin-bottom:10px;">🏭 Centro Comunale di Raccolta</h3>
+                <div class="hint" style="margin-bottom:10px;">Sito in <strong>C.da Vignarelli</strong> — Floridia</div>
+                <div class="list-box">
+                  <div class="item-row" style="padding:10px 14px;">
+                    <span class="item-txt">Lunedì – Venerdì</span>
+                    <strong>07:00–12:00 • 15:00–18:00</strong>
+                  </div>
+                  <div class="item-row" style="padding:10px 14px;">
+                    <span class="item-txt">Sabato</span>
+                    <strong>08:00–18:00 (continuato)</strong>
+                  </div>
+                  <div class="item-row" style="padding:10px 14px;">
+                    <span class="item-txt">Domenica</span>
+                    <strong>07:00–13:00</strong>
+                  </div>
+                </div>
               </div>
 
               <div class="card">
-                <h3 class="card-title" style="font-size:20px; margin-bottom:10px;">🏭 Centro Comunale di Raccolta (CCR)</h3>
-                <ul class="backup-summary-list" style="font-size:16px; gap:8px;">
-                  <li><strong>Orario apertura:</strong> dal lunedì alla domenica, dalle <strong>07:00 alle 13:00</strong>.</li>
-                  <li><strong>Utilità:</strong> ideale per ingombranti, RAEE, potature, sfalci, oli esausti e conferimenti extra in qualsiasi giorno della settimana.</li>
-                </ul>
+                <h3 class="card-title" style="font-size:20px; margin-bottom:10px;">📞 Contatti &amp; Info IGM Floridia</h3>
+                <div class="list-box">
+                  <div class="item-row" style="padding:10px 14px;">
+                    <span class="item-txt">☎️ Numero Verde (Lun–Ven 9–14)</span>
+                    <strong>800.700.999</strong>
+                  </div>
+                  <div class="item-row" style="padding:10px 14px;">
+                    <span class="item-txt">📱 Da Cellulare (Lun–Ven 9–14)</span>
+                    <strong>0931 769774</strong>
+                  </div>
+                  <div class="item-row" style="padding:10px 14px;">
+                    <span class="item-txt">✉️ Email (H24, 7gg su 7)</span>
+                    <strong style="font-size:15px;">floridia@raccolta-differenziata.it</strong>
+                  </div>
+                </div>
               </div>
             </div>
           `;
         }
 
-
         else if (mode === "pasti") {
-          const todayKey = todayMealDayKey();
-          titleEl.textContent = "🍽️ Pianificazione Pasti Settimana (7 Giorni)";
-          subEl.textContent = "Colazione, spuntino mattina, pranzo, spuntino pomeriggio e cena — salvataggio automatico istantaneo";
+          titleEl.textContent = "🍽️ Menù Settimanale — Colazione, Pranzo & Cena";
+          subEl.textContent = "Modifica direttamente nei riquadri o usa i tasti rapidi • Salvataggio automatico";
 
+          const mealPresets = ["Pasta al sugo", "Pollo & patate", "Minestrone", "Uova & verdure", "Pizza in casa", "Pesce al forno"];
           bodyEl.innerHTML = `
-            <div class="sheet-7grid">
-              ${WEEK_MEAL_DAYS.map(d => {
-                const m = {
+            <div style="display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap;">
+              <button class="btn btn-sm btn-primary" id="sheetDupMealsBtn" type="button">Duplica pasti su Calendario (+7 gg)</button>
+              <button class="btn btn-sm btn-danger" id="sheetResetAllMealsBtn" type="button">↺ Azzera Tutta la Settimana</button>
+            </div>
+            <div class="sheet-7grid">${
+                            WEEK_MEAL_DAYS.map(d => {
+                const slot = {
                   colazione: "",
                   spuntinoMattina: "",
                   pranzo: "",
@@ -5427,72 +5313,116 @@
                   cena: "",
                   ...(state.weeklyMeals[d.key] || {})
                 };
+                const isToday = d.key === todayMealDayKey();
                 return `
-                  <div class="sheet-day-card ${d.key === todayKey ? "is-today" : ""}">
+                  <div class="sheet-day-card ${isToday ? "is-today" : ""}" data-sday="${d.key}">
                     <div class="day-meal-hdr">
-                      <span>${d.label}</span>
-                      ${d.key === todayKey ? '<span class="badge">OGGI</span>' : ""}
+                      <span>${isToday ? "⭐ " : ""}${d.label}</span>
+                      <button class="btn btn-xs btn-danger sheet-clear-day" type="button">↺ Azzera</button>
                     </div>
                     <div class="meal-slot">
-                      <label class="meal-slot-lbl" for="meal_${d.key}_colazione">☀️ Colazione</label>
-                      <textarea class="meal-ta m-inp" id="meal_${d.key}_colazione" data-day="${d.key}" data-slot="colazione" placeholder="Colazione...">${esc(m.colazione)}</textarea>
+                      <span class="meal-slot-lbl">☀️ Colazione</span>
+                      <textarea class="meal-ta sheet-meal-ta" data-slot="colazione" rows="2" placeholder="Colazione...">${esc(slot.colazione)}</textarea>
                     </div>
                     <div class="meal-slot">
-                      <label class="meal-slot-lbl" for="meal_${d.key}_spuntinoMattina">🍎 Spuntino Mattina</label>
-                      <textarea class="meal-ta m-inp" id="meal_${d.key}_spuntinoMattina" data-day="${d.key}" data-slot="spuntinoMattina" placeholder="Spuntino mattina...">${esc(m.spuntinoMattina)}</textarea>
+                      <span class="meal-slot-lbl">🍎 Spuntino Mattina</span>
+                      <textarea class="meal-ta sheet-meal-ta" data-slot="spuntinoMattina" rows="2" placeholder="Spuntino mattina...">${esc(slot.spuntinoMattina)}</textarea>
                     </div>
                     <div class="meal-slot">
-                      <label class="meal-slot-lbl" for="meal_${d.key}_pranzo">🍝 Pranzo</label>
-                      <textarea class="meal-ta m-inp" id="meal_${d.key}_pranzo" data-day="${d.key}" data-slot="pranzo" placeholder="Pranzo...">${esc(m.pranzo)}</textarea>
+                      <span class="meal-slot-lbl">🍝 Pranzo</span>
+                      <textarea class="meal-ta sheet-meal-ta" data-slot="pranzo" rows="2" placeholder="Pranzo...">${esc(slot.pranzo)}</textarea>
                     </div>
                     <div class="meal-slot">
-                      <label class="meal-slot-lbl" for="meal_${d.key}_spuntinoPomeriggio">🍪 Spuntino Pomeriggio</label>
-                      <textarea class="meal-ta m-inp" id="meal_${d.key}_spuntinoPomeriggio" data-day="${d.key}" data-slot="spuntinoPomeriggio" placeholder="Spuntino pomeriggio...">${esc(m.spuntinoPomeriggio)}</textarea>
+                      <span class="meal-slot-lbl">🍪 Spuntino Pomeriggio</span>
+                      <textarea class="meal-ta sheet-meal-ta" data-slot="spuntinoPomeriggio" rows="2" placeholder="Spuntino pomeriggio...">${esc(slot.spuntinoPomeriggio)}</textarea>
                     </div>
                     <div class="meal-slot">
-                      <label class="meal-slot-lbl" for="meal_${d.key}_cena">🌙 Cena</label>
-                      <textarea class="meal-ta m-inp" id="meal_${d.key}_cena" data-day="${d.key}" data-slot="cena" placeholder="Cena...">${esc(m.cena)}</textarea>
+                      <span class="meal-slot-lbl">🌙 Cena</span>
+                      <textarea class="meal-ta sheet-meal-ta" data-slot="cena" rows="2" placeholder="Cena...">${esc(slot.cena)}</textarea>
+                    </div>
+                    <div class="quick-chips-row">
+                      ${mealPresets.slice(0, 3).map(mp => `<button class="quick-chip sheet-preset-btn" data-mp="${esc(mp)}" type="button">+ ${esc(mp)}</button>`).join("")}
                     </div>
                   </div>
                 `;
-              }).join("")}
-            </div>
+              }).join("")
+
+            }</div>
           `;
 
-
-          bodyEl.querySelectorAll(".m-inp").forEach(ta => {
+          const lastSlotByDay = {};
+          bodyEl.querySelectorAll(".sheet-meal-ta").forEach(ta => {
+            const markSlot = () => {
+              const dk = ta.closest("[data-sday]")?.dataset.sday;
+              const sk = ta.dataset.slot;
+              if (dk && sk) lastSlotByDay[dk] = sk;
+            };
+            ta.addEventListener("focus", markSlot);
+            ta.addEventListener("click", markSlot);
             ta.addEventListener("input", () => {
-              const day = ta.dataset.day;
-              const slot = ta.dataset.slot;
-              if (!state.weeklyMeals[day]) state.weeklyMeals[day] = { colazione: "", spuntinoMattina: "", pranzo: "", spuntinoPomeriggio: "", cena: "" };
-              state.weeklyMeals[day][slot] = ta.value;
+              const dk = ta.closest("[data-sday]").dataset.sday;
+              const sk = ta.dataset.slot;
+              lastSlotByDay[dk] = sk;
+              state.weeklyMeals[dk][sk] = ta.value;
               save();
             });
           });
+
+          bodyEl.querySelectorAll(".sheet-preset-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+              const card = btn.closest("[data-sday]");
+              const dk = card.dataset.sday;
+              const targetSlot = lastSlotByDay[dk] || "pranzo";
+              const cur = state.weeklyMeals[dk][targetSlot] || "";
+              state.weeklyMeals[dk][targetSlot] = cur ? `${cur}, ${btn.dataset.mp}` : btn.dataset.mp;
+              save();
+              openPageSheet("pasti");
+            });
+          });
+
+          bodyEl.querySelectorAll(".sheet-clear-day").forEach(btn => {
+            btn.addEventListener("click", () => {
+              const dk = btn.closest("[data-sday]").dataset.sday;
+			  state.weeklyMeals[dk] = { colazione: "", spuntinoMattina: "", pranzo: "", spuntinoPomeriggio: "", cena: "" };
+
+              save();
+              openPageSheet("pasti");
+            });
+          });
+
+          document.getElementById("sheetResetAllMealsBtn").addEventListener("click", () => {
+           WEEK_MEAL_DAYS.forEach(d => { state.weeklyMeals[d.key] = { colazione: "", spuntinoMattina: "", pranzo: "", spuntinoPomeriggio: "", cena: "" }; });
+
+            save();
+            openPageSheet("pasti");
+            toast("Menù settimanale azzerato.");
+          });
+
+          document.getElementById("sheetDupMealsBtn").addEventListener("click", duplicateMealsToNextWeek);
         }
 
         else if (mode === "pulizie") {
+          titleEl.textContent = "🧹 Pulizie & Punti Famiglia";
+          subEl.textContent = "Spunta le attività completate per aggiornare l'istogramma di casa";
           const totals = getAllFamilyTotals();
-          const maxPts = Math.max(10, ...Object.values(totals));
-          const todayKey = todayMealDayKey();
-
-          titleEl.textContent = "🧹 Pulizie Settimanali & Punti Famiglia";
-          subEl.textContent = "Spunta le attività completate per assegnare automaticamente i punti";
+          const maxPts = Math.max(1, ...Object.values(totals));
+          const cleanPresets = ["Riordinare camera", "Sparecchiare", "Lavastoviglie", "Passare aspirapolvere"];
 
           bodyEl.innerHTML = `
             <div class="card">
               <div class="card-head">
-                <h3 class="card-title">🏆 Classifica Punti Famiglia</h3>
-                <button class="btn btn-xs btn-danger" id="resetAllCleanBtn" type="button">Azzera Spunte &amp; Punti</button>
+                <h3 class="card-title">📊 Istogramma Punti Pulizie</h3>
+                <button class="btn btn-xs btn-danger" id="sheetResetCleanPtsBtn" type="button">↺ Azzera Spunte</button>
               </div>
               <div class="hist-bars">
-                ${Object.entries(totals).map(([who, pts]) => {
-                  const pct = Math.min(100, Math.round((pts / maxPts) * 100));
+                ${Object.entries(totals).map(([name, val]) => {
+                  const pct = Math.min(100, Math.round((val / maxPts) * 100));
+                  const icon = name === "Francesco" ? "👨🏻" : name === "Alessandra" ? "👩🏻" : name === "Giorgia" ? "⚡" : "👦🏻";
                   return `
                     <div class="hist-row">
-                      <strong>${esc(who)}</strong>
+                      <strong>${icon} ${esc(name)}</strong>
                       <div class="hist-track"><div class="hist-fill" style="width:${pct}%;"></div></div>
-                      <strong style="text-align:right;">${pts} pt</strong>
+                      <strong style="text-align:right;">${val} pt</strong>
                     </div>
                   `;
                 }).join("")}
@@ -5501,25 +5431,29 @@
 
             <div class="sheet-7grid">
               ${WEEK_MEAL_DAYS.map(d => {
-                const list = state.weeklyCleaning[d.key] || [];
+                const arr = state.weeklyCleaning[d.key] || [];
+                const isToday = d.key === todayMealDayKey();
                 return `
-                  <div class="sheet-day-card ${d.key === todayKey ? "is-today" : ""}">
+                  <div class="sheet-day-card ${isToday ? "is-today" : ""}" data-cday="${d.key}">
                     <div class="day-meal-hdr">
-                      <span>${d.label}</span>
-                      <button class="btn btn-xs btn-primary cl-add-day" data-day="${d.key}" type="button">+ Attività</button>
+                      <span>${isToday ? "⭐ " : ""}${d.label}</span>
+                      <button class="btn btn-xs btn-primary sheet-open-clean-modal" type="button">+ Attività</button>
                     </div>
-                    <div class="list-box" style="max-height:320px;">
+                    <div class="quick-chips-row">
+                      ${cleanPresets.slice(0, 2).map(cp => `<button class="quick-chip sheet-qclean" data-cp="${esc(cp)}" type="button">+ ${esc(cp)}</button>`).join("")}
+                    </div>
+                    <div class="list-box" style="max-height:240px;">
                       ${
-                        list.length === 0
-                          ? `<div class="empty-txt" style="padding:16px 6px;">Nessuna attività</div>`
-                          : list.map(item => `
+                        arr.length === 0
+                          ? `<div class="hint">Nessuna attività</div>`
+                          : arr.map(item => `
                               <div class="clean-task-item">
-                                <label class="item-left" style="cursor:pointer;">
-                                  <input type="checkbox" class="cl-chk" data-day="${d.key}" data-id="${item.id}" ${item.done ? "checked" : ""} />
+                                <div class="item-left">
+                                  <input type="checkbox" class="s-ctog" data-id="${item.id}" ${item.done ? "checked" : ""} />
                                   <span class="tag">${esc(item.member)}</span>
                                   <span class="item-txt ${item.done ? "done" : ""}">${esc(item.text)} (+${item.points}pt)</span>
-                                </label>
-                                <button class="x-btn cl-del" data-day="${d.key}" data-id="${item.id}" type="button">&times;</button>
+                                </div>
+                                <button class="x-btn s-cdel" data-id="${item.id}" type="button">&times;</button>
                               </div>
                             `).join("")
                       }
@@ -5530,128 +5464,130 @@
             </div>
           `;
 
-          bodyEl.querySelectorAll(".cl-add-day").forEach(btn => {
-            btn.addEventListener("click", () => {
-              const dayKey = btn.dataset.day;
-              const dayLabel = WEEK_MEAL_DAYS.find(x => x.key === dayKey)?.label || dayKey;
-              openTouchAddModal({
-                title: `🧹 Nuova Pulizia — ${dayLabel}`,
-                html: `
-                  <div class="field full">
-                    <span class="lbl">A chi assegni l'attività?</span>
-                    <select class="select" id="tmClWho">
-                      <option value="Francesco">Francesco</option>
-                      <option value="Alessandra">Alessandra</option>
-                      <option value="Giorgia">Giorgia</option>
-                      <option value="Nicolò">Nicolò</option>
-                    </select>
+          document.getElementById("sheetResetCleanPtsBtn").addEventListener("click", () => {
+            state.adultsPoints = { francesco: 0, alessandra: 0 };
+            WEEK_MEAL_DAYS.forEach(d => {
+              (state.weeklyCleaning[d.key] || []).forEach(it => { it.done = false; });
+            });
+            save();
+            openPageSheet("pulizie");
+            toast("Spunte pulizie azzerate.");
+          });
+
+          function openNewCleaningModal(dk, dLabel, presetText = "") {
+            openTouchAddModal({
+              title: `🧹 Nuova Pulizia — ${dLabel}`,
+              html: `
+                <div class="field full">
+                  <span class="lbl">Chi fa l'attività</span>
+                  <select class="select" id="tmCleanMember">
+                    <option value="Francesco">👨🏻 Francesco</option>
+                    <option value="Alessandra">👩🏻 Alessandra</option>
+                    <option value="Giorgia">⚡ Giorgia</option>
+                    <option value="Nicolò">👦🏻 Nicolò Santi</option>
+                  </select>
+                </div>
+                <div class="field full">
+                  <span class="lbl">Attività</span>
+                  <input class="input" id="tmCleanText" type="text" value="${esc(presetText)}" placeholder="Es. Riordinare camera, Lavastoviglie..." />
+                </div>
+                <div class="field full">
+                  <div class="slider-box">
+                    <div class="slider-row"><span>Punti Assegnati</span><strong id="tmCleanPtsVal">2 pt</strong></div>
+                    <input class="touch-slider" id="tmCleanPtsSlider" type="range" min="1" max="15" value="2" />
                   </div>
-                  <div class="field full">
-                    <span class="lbl">Attività da svolgere</span>
-                    <input class="input" id="tmClTxt" type="text" placeholder="Es. Passare aspirapolvere, Riordinare cucina..." />
-                  </div>
-                  <div class="field full">
-                    <div class="slider-box">
-                      <div class="slider-row"><span>Punti assegnati al completamento</span><strong id="tmClPtsVal">2 pt</strong></div>
-                      <input class="touch-slider" id="tmClPtsSlider" type="range" min="1" max="15" value="2" />
-                    </div>
-                  </div>
-                `,
-                onMount: (b) => {
-                  const sl = b.querySelector("#tmClPtsSlider");
-                  const lbl = b.querySelector("#tmClPtsVal");
-                  sl.addEventListener("input", () => { lbl.textContent = `${sl.value} pt`; });
-                },
-                onConfirm: (b) => {
-                  const member = b.querySelector("#tmClWho").value;
-                  const text = b.querySelector("#tmClTxt").value.trim();
-                  const points = parseInt(b.querySelector("#tmClPtsSlider").value, 10) || 1;
-                  if (!text) { toast("Inserisci l'attività di pulizia."); return false; }
-                  state.weeklyCleaning[dayKey].push({ id: uid(), member, text, points, done: false });
+                </div>
+              `,
+              onMount: (b) => {
+                const sl = b.querySelector("#tmCleanPtsSlider");
+                const lbl = b.querySelector("#tmCleanPtsVal");
+                sl.addEventListener("input", () => { lbl.textContent = `${sl.value} pt`; });
+              },
+              onConfirm: (b) => {
+                const member = b.querySelector("#tmCleanMember").value;
+                const text = b.querySelector("#tmCleanText").value.trim();
+                const points = parseInt(b.querySelector("#tmCleanPtsSlider").value, 10) || 1;
+                if (!text) { toast("Inserisci un'attività."); return false; }
+                if (!Array.isArray(state.weeklyCleaning[dk])) state.weeklyCleaning[dk] = [];
+                state.weeklyCleaning[dk].unshift({ id: uid(), member, text, points, done: false });
+                save();
+                openPageSheet("pulizie");
+              }
+            });
+          }
+
+          bodyEl.querySelectorAll("[data-cday]").forEach(card => {
+            const dk = card.dataset.cday;
+            const dLabel = WEEK_MEAL_DAYS.find(x => x.key === dk)?.label || dk;
+            card.querySelector(".sheet-open-clean-modal").addEventListener("click", () => openNewCleaningModal(dk, dLabel, ""));
+            card.querySelectorAll(".sheet-qclean").forEach(qb => {
+              qb.addEventListener("click", () => openNewCleaningModal(dk, dLabel, qb.dataset.cp || ""));
+            });
+            card.querySelectorAll(".s-ctog").forEach(chk => {
+              chk.addEventListener("change", () => {
+                const found = (state.weeklyCleaning[dk] || []).find(x => x.id === chk.dataset.id);
+                if (found) {
+                  found.done = chk.checked;
                   save();
                   openPageSheet("pulizie");
                 }
               });
             });
-          });
-
-          bodyEl.querySelectorAll(".cl-chk").forEach(chk => {
-            chk.addEventListener("change", () => {
-              const found = (state.weeklyCleaning[chk.dataset.day] || []).find(x => x.id === chk.dataset.id);
-              if (found) {
-                found.done = chk.checked;
+            card.querySelectorAll(".s-cdel").forEach(btn => {
+              btn.addEventListener("click", () => {
+                state.weeklyCleaning[dk] = (state.weeklyCleaning[dk] || []).filter(x => x.id !== btn.dataset.id);
                 save();
                 openPageSheet("pulizie");
-              }
+              });
             });
-          });
-
-          bodyEl.querySelectorAll(".cl-del").forEach(btn => {
-            btn.addEventListener("click", () => {
-              state.weeklyCleaning[btn.dataset.day] = (state.weeklyCleaning[btn.dataset.day] || []).filter(x => x.id !== btn.dataset.id);
-              save();
-              openPageSheet("pulizie");
-            });
-          });
-
-          document.getElementById("resetAllCleanBtn").addEventListener("click", () => {
-            WEEK_MEAL_DAYS.forEach(d => {
-              (state.weeklyCleaning[d.key] || []).forEach(x => { x.done = false; });
-            });
-            state.adultsPoints = { francesco: 0, alessandra: 0 };
-            save();
-            openPageSheet("pulizie");
-            toast("Spunte e punti azzerati.");
           });
         }
 
         else if (mode === "spesa") {
-          const totAll = state.tasks.reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
-          const totOpen = state.tasks.filter(t => !t.done).reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
-          const totDone = state.tasks.filter(t => t.done).reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
+          titleEl.textContent = "🛒 Lista Spesa, Tasse & Scadenze";
+          subEl.textContent = "Gestione completa con cursori touch in € e pulsanti rapidi";
 
-          titleEl.textContent = "🛒 Spesa, Scadenze & Promemoria";
-          subEl.textContent = "Gestione completa con importi, date di scadenza e totali";
+          const totalAll = state.tasks.reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
+          const totalPaid = state.tasks.filter(t => t.done).reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
+          const totalDue = Math.max(0, totalAll - totalPaid);
+          const quickItems = ["Latte", "Pane", "Frutta & Verdura", "Acqua", "TARI / Tassa", "Bolletta Luce"];
 
           bodyEl.innerHTML = `
             <div class="totals-strip">
-              <div class="tot-box">
-                <span class="tot-lbl">Totale Generale</span>
-                <span class="tot-val">€ ${totAll.toFixed(2)}</span>
-              </div>
-              <div class="tot-box">
-                <span class="tot-lbl">Da Pagare / Acquistare</span>
-                <span class="tot-val" style="color:#facc15;">€ ${totOpen.toFixed(2)}</span>
-              </div>
-              <div class="tot-box">
-                <span class="tot-lbl">Completato / Pagato</span>
-                <span class="tot-val" style="color:#4ade80;">€ ${totDone.toFixed(2)}</span>
-              </div>
+              <div class="tot-box"><span class="tot-lbl">Totale Generale</span><span class="tot-val">€ ${totalAll.toFixed(2)}</span></div>
+              <div class="tot-box"><span class="tot-lbl">Pagato / Fatto</span><span class="tot-val" style="color:#86efac;">€ ${totalPaid.toFixed(2)}</span></div>
+              <div class="tot-box"><span class="tot-lbl">Ancora da Spendere</span><span class="tot-val" style="color:#fde047;">€ ${totalDue.toFixed(2)}</span></div>
             </div>
 
             <div class="card">
               <div class="card-head">
-                <h3 class="card-title">Elenco Voci (${state.tasks.length})</h3>
+                <h3 class="card-title">Inserimento Rapido Touch</h3>
                 <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                  <button class="btn btn-sm btn-primary" id="spAddModalBtn" type="button">+ Nuova Voce</button>
-                  <button class="btn btn-sm" id="spClearDoneBtn" type="button">Rimuovi Completate</button>
+                  <button class="btn btn-sm btn-primary" id="sheetAddTouchTaskBtn" type="button">+ Nuova Voce (Cursore €)</button>
+                  <button class="btn btn-xs btn-danger" id="sheetClearTasksBtn" type="button">↺ Azzera Tutto</button>
                 </div>
               </div>
+              <div class="quick-chips-row">
+                ${quickItems.map(q => `<button class="quick-chip sheet-qtask" data-q="${esc(q)}" type="button">+ ${esc(q)}</button>`).join("")}
+              </div>
+            </div>
 
-              <div class="list-box" style="max-height:540px;">
+            <div class="card">
+              <div class="list-box" style="max-height:460px;">
                 ${
                   state.tasks.length === 0
-                    ? `<div class="empty-txt">Nessuna voce presente. Tocca "+ Nuova Voce" per aggiungere spesa o scadenze.</div>`
+                    ? `<div class="empty-txt">Nessuna voce presente. Usa i pulsanti rapidi o + Nuova Voce.</div>`
                     : state.tasks.map(t => `
                         <div class="item-row">
                           <div class="item-left">
-                            <input type="checkbox" class="sp-chk" data-id="${t.id}" ${t.done ? "checked" : ""} />
+                            <input type="checkbox" class="s-task-chk" data-id="${t.id}" ${t.done ? "checked" : ""} />
                             <span class="tag">${esc(t.type)}</span>
-                            <span class="item-txt ${t.done ? "done" : ""}">${esc(t.text)}${t.dueDate ? ` • Scad. ${esc(t.dueDate)}` : ""}</span>
+                            <span class="item-txt ${t.done ? "done" : ""}">${esc(t.text)}</span>
+                            ${t.dueDate ? `<span class="hint">(${esc(t.dueDate)})</span>` : ""}
                           </div>
-                          <div style="display:flex; align-items:center; gap:10px;">
+                          <div style="display:flex; gap:10px; align-items:center;">
                             <strong style="font-size:20px;">€ ${(Number(t.amount) || 0).toFixed(2)}</strong>
-                            <button class="x-btn sp-del" data-id="${t.id}" type="button">&times;</button>
+                            <button class="x-btn s-task-del" data-id="${t.id}" type="button">&times;</button>
                           </div>
                         </div>
                       `).join("")
@@ -5660,36 +5596,60 @@
             </div>
           `;
 
-          document.getElementById("spAddModalBtn").addEventListener("click", () => {
+          bodyEl.querySelectorAll(".sheet-qtask").forEach(qb => {
+            qb.addEventListener("click", () => {
+              const isTax = qb.dataset.q.includes("TARI") || qb.dataset.q.includes("Bolletta");
+              state.tasks.unshift({
+                id: uid(),
+                type: isTax ? "scadenza" : "spesa",
+                text: qb.dataset.q,
+                amount: isTax ? 60 : 5,
+                dueDate: "",
+                done: false
+              });
+              save();
+              openPageSheet("spesa");
+            });
+          });
+
+          document.getElementById("sheetAddTouchTaskBtn").addEventListener("click", () => {
             openTouchAddModal({
-              title: "🛒 Nuova Spesa o Scadenza",
+              title: "🛒 Nuova Voce Spesa / Scadenza",
               html: `
-                <div class="field">
+                <div class="field full">
                   <span class="lbl">Categoria</span>
-                  <select class="select" id="tmSpType">
+                  <select class="select" id="tmTaskType">
                     <option value="spesa">🛒 Spesa</option>
-                    <option value="scadenza">⏰ Scadenza</option>
-                    <option value="impegno">📌 Promemoria</option>
+                    <option value="scadenza">📅 Scadenza</option>
+                    <option value="tassa">💶 Tassa</option>
+                    <option value="impegno">📌 Impegno</option>
                   </select>
-                </div>
-                <div class="field">
-                  <span class="lbl">Importo (€)</span>
-                  <input class="input" id="tmSpAmt" type="number" step="0.01" min="0" placeholder="0.00" />
                 </div>
                 <div class="field full">
                   <span class="lbl">Descrizione</span>
-                  <input class="input" id="tmSpTxt" type="text" placeholder="Es. Latte, Bolletta luce, Revisione auto..." />
+                  <input class="input" id="tmTaskText" type="text" placeholder="Es. Latte, TARI, Bolletta..." />
                 </div>
                 <div class="field full">
-                  <span class="lbl">Data scadenza (opzionale)</span>
-                  <input class="input" id="tmSpDue" type="date" />
+                  <div class="slider-box">
+                    <div class="slider-row"><span>Importo Stimato</span><strong id="tmTaskAmtVal">€ 10</strong></div>
+                    <input class="touch-slider" id="tmTaskAmtSlider" type="range" min="0" max="500" step="5" value="10" />
+                  </div>
+                </div>
+                <div class="field full">
+                  <span class="lbl">Data Scadenza (opzionale)</span>
+                  <input class="input" id="tmTaskDate" type="date" />
                 </div>
               `,
+              onMount: (b) => {
+                const sl = b.querySelector("#tmTaskAmtSlider");
+                const lbl = b.querySelector("#tmTaskAmtVal");
+                sl.addEventListener("input", () => { lbl.textContent = `€ ${sl.value}`; });
+              },
               onConfirm: (b) => {
-                const type = b.querySelector("#tmSpType").value;
-                const amount = parseFloat(b.querySelector("#tmSpAmt").value) || 0;
-                const text = b.querySelector("#tmSpTxt").value.trim();
-                const dueDate = b.querySelector("#tmSpDue").value;
+                const type = b.querySelector("#tmTaskType").value;
+                const text = b.querySelector("#tmTaskText").value.trim();
+                const amount = parseFloat(b.querySelector("#tmTaskAmtSlider").value) || 0;
+                const dueDate = b.querySelector("#tmTaskDate").value || "";
                 if (!text) { toast("Inserisci una descrizione."); return false; }
                 state.tasks.unshift({ id: uid(), type, text, amount, dueDate, done: false });
                 save();
@@ -5698,14 +5658,14 @@
             });
           });
 
-          bodyEl.querySelectorAll(".sp-chk").forEach(chk => {
+          bodyEl.querySelectorAll(".s-task-chk").forEach(chk => {
             chk.addEventListener("change", () => {
               const found = state.tasks.find(x => x.id === chk.dataset.id);
               if (found) { found.done = chk.checked; save(); openPageSheet("spesa"); }
             });
           });
 
-          bodyEl.querySelectorAll(".sp-del").forEach(btn => {
+          bodyEl.querySelectorAll(".s-task-del").forEach(btn => {
             btn.addEventListener("click", () => {
               state.tasks = state.tasks.filter(x => x.id !== btn.dataset.id);
               save();
@@ -5713,56 +5673,127 @@
             });
           });
 
-          document.getElementById("spClearDoneBtn").addEventListener("click", () => {
-            state.tasks = state.tasks.filter(x => !x.done);
+          document.getElementById("sheetClearTasksBtn").addEventListener("click", () => {
+            state.tasks = [];
             save();
             openPageSheet("spesa");
+            toast("Tutte le voci azzerate.");
           });
         }
 
-        ov.scrollTop = 0;
+        else if (mode === "ansa") {
+          titleEl.textContent = "📰 Ultime Notizie ANSA";
+          subEl.textContent = "Aggiornamento feed RSS in tempo reale";
+          bodyEl.innerHTML = `
+            <div class="card">
+              <div class="card-head">
+                <h3 class="card-title">Notizie in Primo Piano</h3>
+                <button class="btn btn-sm btn-primary" id="sheetRefreshAnsaBtn" type="button">Aggiorna Notizie</button>
+              </div>
+              <div class="list-box" id="sheetAnsaBox" style="max-height:65vh;">
+                ${
+                  ansaCache.length === 0
+                    ? `<div class="empty-txt">Caricamento notizie ANSA in corso...</div>`
+                    : ansaCache.map(it => `
+                        <a class="item-row" href="${esc(it.link || "https://www.ansa.it")}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">
+                          <div class="item-left" style="flex-direction:column; align-items:flex-start; gap:4px;">
+                            <span class="item-txt">${esc(it.title)}</span>
+                            ${it.pubDate ? `<span class="hint" style="font-size:14px;">${esc(it.pubDate)}</span>` : ""}
+                          </div>
+                        </a>
+                      `).join("")
+                }
+              </div>
+            </div>
+          `;
+          document.getElementById("sheetRefreshAnsaBtn").addEventListener("click", async () => {
+            await loadAnsaNews();
+            openPageSheet("ansa");
+          });
+        }
+
         ov.classList.add("open");
       }
 
-      document.querySelectorAll(".nav-tab").forEach(btn => {
-        btn.addEventListener("click", () => {
-          openPageSheet(btn.dataset.view);
+      // PHOTOS & FRAME
+      function addPhotoFiles(files) {
+        if (!files || !files.length) return;
+        const imgs = Array.from(files).filter(f => f.type.startsWith("image/"));
+        if (!imgs.length) return;
+        let done = 0;
+        imgs.forEach(f => {
+          const r = new FileReader();
+          r.onload = ev => {
+            state.photos.push({ id: uid(), name: f.name, src: ev.target.result });
+            done++;
+            if (done === imgs.length) {
+              save();
+              renderPhotos();
+              toast(`Caricate ${done} foto.`);
+            }
+          };
+          r.readAsDataURL(f);
         });
-      });
-
-      // EVENT MODAL & RECURRENCE
-      const evModal = document.getElementById("eventModal");
-      const evAllDayInput = document.getElementById("evAllDayInput");
-      const evStartInput = document.getElementById("evStartInput");
-      const evEndInput = document.getElementById("evEndInput");
-      const evDateInput = document.getElementById("evDateInput");
-      const evEndDateInput = document.getElementById("evEndDateInput");
-      const evRepeatSelect = document.getElementById("evRepeatSelect");
-      const evRecurrenceBox = document.getElementById("evRecurrenceBox");
-      const evRepeatIntervalInput = document.getElementById("evRepeatIntervalInput");
-      const evIntervalUnit = document.getElementById("evIntervalUnit");
-      const evRepeatEndMode = document.getElementById("evRepeatEndMode");
-      const evRepeatUntilWrap = document.getElementById("evRepeatUntilWrap");
-      const evRepeatCountWrap = document.getElementById("evRepeatCountWrap");
-      const evRepeatUntilInput = document.getElementById("evRepeatUntilInput");
-      const evRepeatCountInput = document.getElementById("evRepeatCountInput");
-      const evRecurrenceSummary = document.getElementById("evRecurrenceSummary");
-      const evScopeWrap = document.getElementById("evScopeWrap");
-      const evRecurrenceScope = document.getElementById("evRecurrenceScope");
-      const evScopeHint = document.getElementById("evScopeHint");
-
-      let currentModalMasterEv = null;
-      let currentModalIsRecurring = false;
-
-      function syncAllDayInputs() {
-        const allDay = evAllDayInput.checked;
-        evStartInput.disabled = allDay;
-        evEndInput.disabled = allDay;
-        evStartInput.required = !allDay;
-        evEndInput.required = !allDay;
-        document.getElementById("evStartField").style.opacity = allDay ? "0.45" : "1";
-        document.getElementById("evEndField").style.opacity = allDay ? "0.45" : "1";
       }
+
+      function renderPhotos() {
+        const fStage = document.getElementById("frameStage");
+        const fCnt = document.getElementById("frameCountLbl");
+
+        if (!state.photos.length) {
+          fStage.innerHTML = `<div class="empty-txt">Carica una o più foto per avviare la cornice digitale.</div>`;
+          fCnt.textContent = "0 / 0";
+          return;
+        }
+
+        state.photoIdx = ((state.photoIdx % state.photos.length) + state.photos.length) % state.photos.length;
+        const cur = state.photos[state.photoIdx];
+        fStage.innerHTML = `<img src="${cur.src}" alt="${esc(cur.name)}" />`;
+        fCnt.textContent = `${state.photoIdx + 1} / ${state.photos.length} • ${cur.name}`;
+      }
+
+      function startAuto() {
+        stopAuto();
+        if (!state.autoScroll || state.photos.length <= 1) return;
+        autoTimer = setInterval(() => {
+          state.photoIdx = (state.photoIdx + 1) % state.photos.length;
+          renderPhotos();
+        }, state.scrollMs);
+      }
+
+      function stopAuto() {
+        if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+      }
+
+      function openFrame() {
+        document.getElementById("frameOverlay").classList.add("open");
+        document.getElementById("frameDelaySel").value = String(state.scrollMs);
+        document.getElementById("frameToggleAutoBtn").textContent = `Auto-Scroll: ${state.autoScroll ? "ON" : "OFF"}`;
+        renderPhotos();
+        startAuto();
+      }
+
+      function closeFrame() {
+        stopAuto();
+        document.getElementById("frameOverlay").classList.remove("open");
+      }
+
+      // EVENT MODAL
+      function fillEvCalSelect(selId) {
+        const sel = document.getElementById("evCalSelect");
+        const list = writableCals();
+        sel.innerHTML = "";
+        list.forEach(c => {
+          const opt = document.createElement("option");
+          opt.value = c.id;
+          opt.textContent = `${c.label} (${c.who})`;
+          sel.appendChild(opt);
+        });
+        if (selId && list.some(c => c.id === selId)) sel.value = selId;
+        else if (list.length) sel.value = list[0].id;
+      }
+
+      let editingEventMeta = { extraRruleParts: [], origRepeat: "none" };
 
       function formatItDate(isoStr) {
         if (!isoStr || !/^\d{4}-\d{2}-\d{2}$/.test(isoStr)) return isoStr || "";
@@ -5770,712 +5801,474 @@
         return `${d}/${m}/${y}`;
       }
 
-      function syncRecurrenceControls() {
-        const rep = evRepeatSelect.value;
-        const isRec = rep && rep !== "none";
-        evRecurrenceBox.style.display = isRec ? "block" : "none";
+      function defaultUntilForRepeat(startIso, repeat) {
+        const base = startIso && /^\d{4}-\d{2}-\d{2}$/.test(startIso) ? startIso : isoDate(new Date());
+        const [y, m, d] = base.split("-").map(Number);
+        if (repeat === "yearly") return isoDate(new Date(y + 3, m - 1, d));
+        if (repeat === "monthly") return isoDate(new Date(y, m + 5, d));
+        if (repeat === "daily") return isoDate(new Date(y, m - 1, d + 14));
+        return isoDate(new Date(y, m, d));
+      }
 
-        const unitMap = {
-          daily: "giorno/i",
-          weekly: "settimana/e",
-          monthly: "mese/i",
-          yearly: "anno/i"
-        };
-        evIntervalUnit.textContent = unitMap[rep] || "settimana/e";
+      function updateEvRecurrenceUi() {
+        const allDayChk = document.getElementById("evAllDayInput");
+        const startInp = document.getElementById("evStartInput");
+        const endInp = document.getElementById("evEndInput");
+        const startField = document.getElementById("evStartField");
+        const endField = document.getElementById("evEndField");
+        const allDay = Boolean(allDayChk?.checked);
 
-        const mode = evRepeatEndMode.value;
-        evRepeatUntilWrap.style.display = mode === "until" ? "flex" : "none";
-        evRepeatCountWrap.style.display = mode === "count" ? "flex" : "none";
-
-        if (mode === "until" && !evRepeatUntilInput.value && evDateInput.value) {
-          evRepeatUntilInput.value = evDateInput.value;
+        if (startInp && endInp) {
+          startInp.disabled = allDay;
+          endInp.disabled = allDay;
+          startInp.required = !allDay;
+          endInp.required = !allDay;
         }
+        if (startField) startField.style.opacity = allDay ? "0.45" : "1";
+        if (endField) endField.style.opacity = allDay ? "0.45" : "1";
 
-        if (!isRec) {
-          evRecurrenceSummary.textContent = "";
+        const recurringId = document.getElementById("evRecurringIdInput")?.value || "";
+        const isSeriesInstance = Boolean(recurringId);
+        const scopeSel = document.getElementById("evRecurrenceScope");
+        const scopeWrap = document.getElementById("evScopeWrap");
+        const scopeHint = document.getElementById("evScopeHint");
+        const scope = isSeriesInstance ? (scopeSel?.value || "series") : "single";
+
+        if (scopeWrap) scopeWrap.style.display = isSeriesInstance ? "" : "none";
+
+        const repSel = document.getElementById("evRepeatSelect");
+        const recBox = document.getElementById("evRecurrenceBox");
+        const endModeSel = document.getElementById("evRepeatEndMode");
+        const untilWrap = document.getElementById("evRepeatUntilWrap");
+        const countWrap = document.getElementById("evRepeatCountWrap");
+        const untilInp = document.getElementById("evRepeatUntilInput");
+        const countInp = document.getElementById("evRepeatCountInput");
+        const intervalInp = document.getElementById("evRepeatIntervalInput");
+        const unitLbl = document.getElementById("evIntervalUnit");
+        const summaryEl = document.getElementById("evRecurrenceSummary");
+        const dateInp = document.getElementById("evDateInput");
+        const openedDate = document.getElementById("evOpenedDateInput")?.value || "";
+        const masterDate = document.getElementById("evMasterDateInput")?.value || "";
+
+        if (isSeriesInstance && scope === "single") {
+          if (repSel) repSel.disabled = true;
+          if (recBox) recBox.style.display = "none";
+          if (scopeHint) {
+            scopeHint.textContent = `Modificherà o eliminerà solo questa occorrenza (${formatItDate(openedDate)}). Per cambiare la ricorrenza seleziona "Tutta la serie ricorrente".`;
+          }
           return;
         }
 
-        const interval = Math.max(1, parseInt(evRepeatIntervalInput.value, 10) || 1);
-        const freqNames = {
-          daily: interval === 1 ? "ogni giorno" : `ogni ${interval} giorni`,
-          weekly: interval === 1 ? "ogni settimana" : `ogni ${interval} settimane`,
-          monthly: interval === 1 ? "ogni mese" : `ogni ${interval} mesi`,
-          yearly: interval === 1 ? "ogni anno" : `ogni ${interval} anni`
+        if (repSel) repSel.disabled = false;
+        if (isSeriesInstance && scopeHint) {
+          scopeHint.textContent = `Aggiornerà o eliminerà l'intera serie su Google Calendar${masterDate ? ` (inizio serie: ${formatItDate(masterDate)})` : ""}.`;
+        }
+
+        const rep = repSel?.value || "none";
+        if (rep === "none") {
+          if (recBox) recBox.style.display = "none";
+          if (summaryEl) summaryEl.textContent = "";
+          return;
+        }
+
+        if (recBox) recBox.style.display = "";
+        const interval = Math.max(1, parseInt(intervalInp?.value, 10) || 1);
+        const unitMap = {
+          daily: interval === 1 ? "giorno" : "giorni",
+          weekly: interval === 1 ? "settimana" : "settimane",
+          monthly: interval === 1 ? "mese" : "mesi",
+          yearly: interval === 1 ? "anno" : "anni"
         };
+        if (unitLbl) unitLbl.textContent = unitMap[rep] || "";
 
-        let endTxt = "senza data di fine";
-        if (mode === "until") {
-          endTxt = evRepeatUntilInput.value ? `fino al ${formatItDate(evRepeatUntilInput.value)}` : "fino a data da scegliere";
-        } else if (mode === "count") {
-          const cnt = Math.max(1, parseInt(evRepeatCountInput.value, 10) || 1);
-          endTxt = `per ${cnt} ${cnt === 1 ? "ripetizione" : "ripetizioni"}`;
+        const endMode = endModeSel?.value || "never";
+        if (untilWrap) untilWrap.style.display = endMode === "until" ? "" : "none";
+        if (countWrap) countWrap.style.display = endMode === "count" ? "" : "none";
+
+        if (endMode === "until" && untilInp && !untilInp.value) {
+          untilInp.value = defaultUntilForRepeat(dateInp?.value, rep);
         }
 
-        const startTxt = evDateInput.value ? `dal ${formatItDate(evDateInput.value)} ` : "";
-        evRecurrenceSummary.textContent = `Riepilogo: ${startTxt}si ripete ${freqNames[rep]} (${endTxt}).`;
-      }
-
-      function applyOccurrenceToForm(evObj, fallbackDate = "") {
-        const isAllDay = Boolean(evObj.allDay || evObj.start === "Tutto il giorno");
-        evAllDayInput.checked = isAllDay;
-        syncAllDayInputs();
-
-        const startD = evObj.date || fallbackDate || isoDate(new Date());
-        evDateInput.value = startD;
-        const effEnd = getEffectiveEndDate(evObj);
-        evEndDateInput.value = (effEnd && effEnd >= startD) ? effEnd : startD;
-
-        if (isAllDay) {
-          evStartInput.value = "09:00";
-          evEndInput.value = "10:00";
-        } else {
-          evStartInput.value = (evObj.start && evObj.start.includes(":")) ? evObj.start : "09:00";
-          evEndInput.value = (evObj.end && evObj.end.includes(":")) ? evObj.end : "10:00";
-        }
-
-        document.getElementById("evTitleInput").value = evObj.title || "";
-        document.getElementById("evCalSelect").value = evObj.calendarId || "francescomartorino@gmail.com";
-        document.getElementById("evNotesInput").value = evObj.notes || "";
-        document.getElementById("evAlertSelect").value = evObj.alertMinutes || "none";
-      }
-
-      function applySeriesToForm(evObj, fallbackDate = "") {
-        applyOccurrenceToForm(evObj, fallbackDate);
-        if (evObj.masterDate) {
-          evDateInput.value = evObj.masterDate;
-          const dur = diffDaysIso(evObj.date, getEffectiveEndDate(evObj));
-          evEndDateInput.value = addDaysIso(evObj.masterDate, dur) || evObj.masterDate;
-        }
-        evRepeatSelect.value = evObj.repeat && evObj.repeat !== "none" ? evObj.repeat : "none";
-        evRepeatIntervalInput.value = String(Math.max(1, parseInt(evObj.repeatInterval, 10) || 1));
-        evRepeatEndMode.value = ["never", "until", "count"].includes(evObj.repeatEndMode) ? evObj.repeatEndMode : "never";
-        evRepeatUntilInput.value = evObj.repeatUntil || "";
-        evRepeatCountInput.value = String(Math.max(1, parseInt(evObj.repeatCount, 10) || 10));
-        syncRecurrenceControls();
-      }
-
-      evAllDayInput.addEventListener("change", syncAllDayInputs);
-      evRepeatSelect.addEventListener("change", syncRecurrenceControls);
-      evRepeatIntervalInput.addEventListener("input", syncRecurrenceControls);
-      evRepeatEndMode.addEventListener("change", syncRecurrenceControls);
-      evRepeatUntilInput.addEventListener("input", syncRecurrenceControls);
-      evRepeatCountInput.addEventListener("input", syncRecurrenceControls);
-      evDateInput.addEventListener("change", () => {
-        if (evEndDateInput.value && evEndDateInput.value < evDateInput.value) {
-          evEndDateInput.value = evDateInput.value;
-        }
-        syncRecurrenceControls();
-      });
-
-      evRecurrenceScope.addEventListener("change", () => {
-        if (!currentModalMasterEv) return;
-        const openedIso = document.getElementById("evOpenedDateInput").value || currentModalMasterEv.date;
-        if (evRecurrenceScope.value === "single") {
-          evScopeHint.textContent = "Modificherai solo l'occorrenza del " + formatItDate(openedIso) + ".";
-          applyOccurrenceToForm(currentModalMasterEv, openedIso);
-          evRepeatSelect.value = "none";
-          syncRecurrenceControls();
-        } else {
-          evScopeHint.textContent = "Modificherai l'intera serie ricorrente.";
-          applySeriesToForm(currentModalMasterEv, openedIso);
-        }
-      });
-
-      function openEvModal(ev = null, prefillDate = "") {
-        const sel = document.getElementById("evCalSelect");
-        sel.innerHTML = "";
-        writableCals().forEach(c => {
-          const opt = document.createElement("option");
-          opt.value = c.id;
-          opt.textContent = c.label;
-          sel.appendChild(opt);
-        });
-
-        currentModalMasterEv = ev || null;
-        currentModalIsRecurring = Boolean(ev && (ev.recurringEventId || (ev.repeat && ev.repeat !== "none")));
-
-        document.getElementById("eventModalTitle").textContent = ev ? "Modifica Impegno" : "Nuovo Impegno";
-        document.getElementById("evIdInput").value = ev ? ev.id : "";
-        document.getElementById("evRecurringIdInput").value = ev?.recurringEventId || "";
-        document.getElementById("evOpenedDateInput").value = ev?.date || prefillDate || isoDate(new Date());
-        document.getElementById("evMasterDateInput").value = ev?.masterDate || ev?.date || "";
-        document.getElementById("delEvBtn").style.display = ev ? "inline-flex" : "none";
-
-        if (currentModalIsRecurring) {
-          evScopeWrap.style.display = "block";
-          evRecurrenceScope.value = "series";
-          evScopeHint.textContent = "Modificherai l'intera serie ricorrente.";
-          applySeriesToForm(ev, ev.date || prefillDate);
-        } else {
-          evScopeWrap.style.display = "none";
-          evRecurrenceScope.value = "single";
-          if (ev) {
-            applyOccurrenceToForm(ev, prefillDate);
-            evRepeatSelect.value = ev.repeat && ev.repeat !== "none" ? ev.repeat : "none";
-            evRepeatIntervalInput.value = String(Math.max(1, parseInt(ev.repeatInterval, 10) || 1));
-            evRepeatEndMode.value = ["never", "until", "count"].includes(ev.repeatEndMode) ? ev.repeatEndMode : "never";
-            evRepeatUntilInput.value = ev.repeatUntil || "";
-            evRepeatCountInput.value = String(Math.max(1, parseInt(ev.repeatCount, 10) || 10));
-          } else {
-            const startD = prefillDate || isoDate(new Date());
-            evAllDayInput.checked = false;
-            syncAllDayInputs();
-            document.getElementById("evTitleInput").value = "";
-            evDateInput.value = startD;
-            evEndDateInput.value = startD;
-            evStartInput.value = "09:00";
-            evEndInput.value = "10:00";
-            document.getElementById("evCalSelect").value = writableCals()[0]?.id || "francescomartorino@gmail.com";
-            document.getElementById("evNotesInput").value = "";
-            document.getElementById("evAlertSelect").value = "none";
-            evRepeatSelect.value = "none";
-            evRepeatIntervalInput.value = "1";
-            evRepeatEndMode.value = "never";
-            evRepeatUntilInput.value = startD;
-            evRepeatCountInput.value = "10";
+        if (summaryEl) {
+          const everyPart = interval === 1
+            ? `ogni ${unitMap[rep]}`
+            : `ogni ${interval} ${unitMap[rep]}`;
+          let endPart = "senza fine";
+          if (endMode === "until" && untilInp?.value) {
+            endPart = `fino al ${formatItDate(untilInp.value)}`;
+          } else if (endMode === "count") {
+            const cnt = Math.max(1, parseInt(countInp?.value, 10) || 1);
+            endPart = `per ${cnt} ${cnt === 1 ? "volta" : "volte"}`;
           }
-          syncRecurrenceControls();
+          const extraNote = (editingEventMeta.extraRruleParts?.length && rep === editingEventMeta.origRepeat)
+            ? ` • Regola Google avanzata preservata (${editingEventMeta.extraRruleParts.join("; ")})`
+            : "";
+          summaryEl.textContent = `Riepilogo: si ripete ${everyPart}, ${endPart}${extraNote}.`;
+        }
+      }
+
+      function openEvModal(ev) {
+        const modal = document.getElementById("eventModal");
+        const delBtn = document.getElementById("delEvBtn");
+        if (ev) {
+          const isAllDay = Boolean(ev.allDay || ev.start === "Tutto il giorno");
+          editingEventMeta = {
+            extraRruleParts: Array.isArray(ev.extraRruleParts) ? [...ev.extraRruleParts] : [],
+            origRepeat: ev.repeat || "none"
+          };
+          document.getElementById("eventModalTitle").textContent = "Modifica Impegno";
+          document.getElementById("evIdInput").value = ev.id;
+          document.getElementById("evRecurringIdInput").value = ev.recurringEventId || "";
+          document.getElementById("evOpenedDateInput").value = ev.date || "";
+          document.getElementById("evMasterDateInput").value = ev.masterDate || ev.date || "";
+          document.getElementById("evRecurrenceScope").value = "series";
+          document.getElementById("evTitleInput").value = ev.title;
+          document.getElementById("evDateInput").value = ev.date;
+          document.getElementById("evAllDayInput").checked = isAllDay;
+          document.getElementById("evStartInput").value = ev.start && ev.start.includes(":") ? ev.start : "09:00";
+          document.getElementById("evEndInput").value = ev.end && ev.end.includes(":") ? ev.end : "10:00";
+          document.getElementById("evNotesInput").value = ev.notes || "";
+          document.getElementById("evRepeatSelect").value = ev.repeat || "none";
+          document.getElementById("evRepeatIntervalInput").value = String(Math.max(1, parseInt(ev.repeatInterval, 10) || 1));
+          document.getElementById("evRepeatEndMode").value = ev.repeatEndMode || "never";
+          document.getElementById("evRepeatUntilInput").value = ev.repeatUntil || "";
+          document.getElementById("evRepeatCountInput").value = String(Math.max(1, parseInt(ev.repeatCount, 10) || 10));
+          document.getElementById("evAlertSelect").value = ev.alertMinutes ?? "none";
+          fillEvCalSelect(ev.calendarId);
+          delBtn.style.display = "inline-flex";
+        } else {
+          editingEventMeta = { extraRruleParts: [], origRepeat: "none" };
+          document.getElementById("eventModalTitle").textContent = "Nuovo Impegno";
+          document.getElementById("evIdInput").value = "";
+          document.getElementById("evRecurringIdInput").value = "";
+          document.getElementById("evOpenedDateInput").value = "";
+          document.getElementById("evMasterDateInput").value = "";
+          document.getElementById("evRecurrenceScope").value = "series";
+          document.getElementById("evTitleInput").value = "";
+          document.getElementById("evDateInput").value = isoDate(new Date());
+          document.getElementById("evAllDayInput").checked = false;
+          document.getElementById("evStartInput").value = "09:00";
+          document.getElementById("evEndInput").value = "10:00";
+          document.getElementById("evNotesInput").value = "";
+          document.getElementById("evRepeatSelect").value = "none";
+          document.getElementById("evRepeatIntervalInput").value = "1";
+          document.getElementById("evRepeatEndMode").value = "never";
+          document.getElementById("evRepeatUntilInput").value = "";
+          document.getElementById("evRepeatCountInput").value = "10";
+          document.getElementById("evAlertSelect").value = "15";
+          fillEvCalSelect("francescomartorino@gmail.com");
+          delBtn.style.display = "none";
         }
 
-        evModal.classList.add("open");
-        document.getElementById("evTitleInput").focus();
+        updateEvRecurrenceUi();
+        modal.classList.add("open");
       }
 
       function closeEvModal() {
-        currentModalMasterEv = null;
-        currentModalIsRecurring = false;
-        evScopeWrap.style.display = "none";
-        evModal.classList.remove("open");
+        document.getElementById("eventModal").classList.remove("open");
       }
 
-      document.getElementById("newEvBtn").addEventListener("click", () => openEvModal(null));
-      document.getElementById("closeEventModalBtn").addEventListener("click", closeEvModal);
-      document.getElementById("cancelEvBtn").addEventListener("click", closeEvModal);
+      // SETTINGS MODAL
+      let draftColors = {};
 
-      document.getElementById("eventForm").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const existingId = document.getElementById("evIdInput").value;
-        const existing = existingId ? state.events.find(x => x.id === existingId) : null;
-        const calId = document.getElementById("evCalSelect").value;
-        const cal = getCal(calId);
-        const allDay = evAllDayInput.checked;
-        const repeatVal = evRepeatSelect.value;
-        const repeatInterval = Math.max(1, parseInt(evRepeatIntervalInput.value, 10) || 1);
-        const repeatEndMode = ["never", "until", "count"].includes(evRepeatEndMode.value) ? evRepeatEndMode.value : "never";
-        const repeatUntil = repeatEndMode === "until" ? (evRepeatUntilInput.value || "") : "";
-        const repeatCount = repeatEndMode === "count" ? Math.max(1, parseInt(evRepeatCountInput.value, 10) || 1) : null;
+      function openSettings() {
+        document.getElementById("setAccountEmail").value = typeof state.account === "string" ? state.account : MAIN_ACCOUNT;
+        document.getElementById("setClientId").value = state.clientId;
+        draftColors = {};
+        state.calendars.forEach(c => { draftColors[c.id] = c.color; });
+        paintCalColorList();
+        document.getElementById("settingsModal").classList.add("open");
+      }
 
-        const scopeVal = currentModalIsRecurring ? evRecurrenceScope.value : "single";
-        const isSingleOccurrenceEdit = Boolean(existing && currentModalIsRecurring && scopeVal === "single");
-
-        const startDateVal = evDateInput.value;
-        let endDateVal = evEndDateInput.value || startDateVal;
-        if (endDateVal < startDateVal) endDateVal = startDateVal;
-
-        const item = {
-          id: isSingleOccurrenceEdit ? uid() : (existing ? existing.id : uid()),
-          googleEventId: isSingleOccurrenceEdit ? null : (existing?.googleEventId || null),
-          googleCalendarId: existing?.googleCalendarId || null,
-          recurringEventId: isSingleOccurrenceEdit ? null : (existing?.recurringEventId || null),
-          masterDate: isSingleOccurrenceEdit ? startDateVal : (existing?.masterDate || startDateVal),
-          recurrence: isSingleOccurrenceEdit ? null : (existing?.recurrence || null),
-          extraRruleParts: isSingleOccurrenceEdit ? [] : (existing?.extraRruleParts || []),
-          allDay,
-          title: document.getElementById("evTitleInput").value.trim(),
-          date: startDateVal,
-          endDate: endDateVal,
-          start: allDay ? "Tutto il giorno" : evStartInput.value,
-          end: allDay ? "" : evEndInput.value,
-          calendarId: calId,
-          who: cal.who,
-          notes: document.getElementById("evNotesInput").value.trim(),
-          repeat: isSingleOccurrenceEdit ? "none" : repeatVal,
-          repeatInterval: isSingleOccurrenceEdit ? 1 : repeatInterval,
-          repeatEndMode: isSingleOccurrenceEdit ? "never" : repeatEndMode,
-          repeatUntil: isSingleOccurrenceEdit ? "" : repeatUntil,
-          repeatCount: isSingleOccurrenceEdit ? null : repeatCount,
-          alertMinutes: document.getElementById("evAlertSelect").value
-        };
-        if (!item.title || !item.date) return;
-
-        const origRepeat = existing?.repeat || "none";
-        const extraMeta = {
-          extraRruleParts: existing?.extraRruleParts || [],
-          origRepeat
-        };
-
-        if (isSingleOccurrenceEdit) {
-          state.events.push(item);
-          save();
-          closeEvModal();
-          renderAll();
-          if (hasValidToken()) {
-            await pushEventToGoogle(item, false, "single", extraMeta);
-            toast("Occorrenza salvata su Google Calendar.");
-          } else {
-            toast("Occorrenza salvata in locale.");
-          }
-          return;
-        }
-
-        if (existing) {
-          const idx = state.events.findIndex(x => x.id === existing.id);
-          if (idx >= 0) state.events[idx] = item;
-        } else {
-          state.events.push(item);
-        }
-        save();
-        closeEvModal();
-        renderAll();
-
-        if (hasValidToken()) {
-          await pushEventToGoogle(item, Boolean(existing), scopeVal, extraMeta);
-          if (scopeVal === "series" && existing?.recurringEventId) {
-            await syncCalendarsFromGoogle(false, true);
-            toast("Serie ricorrente aggiornata su Google Calendar.");
-          } else {
-            toast(existing ? "Aggiornato su Google Calendar." : "Creato su Google Calendar.");
-          }
-        } else {
-          toast(existing ? "Impegno aggiornato in locale." : "Impegno salvato in locale.");
-        }
-      });
-
-      document.getElementById("delEvBtn").addEventListener("click", async () => {
-        const id = document.getElementById("evIdInput").value;
-        const target = state.events.find(x => x.id === id);
-        if (!target) return;
-
-        const delScope = (currentModalIsRecurring && evRecurrenceScope.value === "series") ? "series" : "single";
-
-        if (delScope === "series" && target.recurringEventId) {
-          state.events = state.events.filter(x => x.recurringEventId !== target.recurringEventId && x.id !== target.id);
-        } else {
-          state.events = state.events.filter(x => x.id !== id);
-        }
-        save();
-        closeEvModal();
-        renderAll();
-
-        if (hasValidToken() && target.googleEventId) {
-          await deleteEventFromGoogle(target, delScope);
-          if (delScope === "series" && target.recurringEventId) {
-            await syncCalendarsFromGoogle(false, true);
-          }
-          toast("Eliminato da Google Calendar.");
-        } else {
-          toast("Impegno eliminato.");
-        }
-      });
-
-      // SETTINGS
-      const settingsModal = document.getElementById("settingsModal");
-
-      function renderCalColorRows() {
+      function paintCalColorList() {
         const box = document.getElementById("calColorList");
         box.innerHTML = "";
         state.calendars.forEach(c => {
+          const curColor = draftColors[c.id] || c.color;
           const row = document.createElement("div");
           row.className = "cal-color-row";
+          const swatches = SWATCHES.map(hx =>
+            `<button type="button" class="swatch" data-c="${hx}" style="background:${hx};"></button>`
+          ).join("");
           row.innerHTML = `
-            <div><strong>${esc(c.label)}</strong> <span class="hint">(${esc(c.who)})</span></div>
-            <div class="swatches">
-              ${SWATCHES.map(hex => `<button type="button" class="swatch" data-id="${esc(c.id)}" data-hex="${hex}" style="background:${hex};"></button>`).join("")}
-              <input type="color" data-id="${esc(c.id)}" value="${c.color}" />
-            </div>
+            <div><strong>${esc(c.label)}</strong></div>
+            <div class="swatches">${swatches}<input type="color" value="${curColor}" /></div>
           `;
+          const inp = row.querySelector("input[type='color']");
+          inp.addEventListener("input", e => { draftColors[c.id] = e.target.value; });
+          row.querySelectorAll(".swatch").forEach(s => {
+            s.addEventListener("click", () => { draftColors[c.id] = s.dataset.c; inp.value = s.dataset.c; });
+          });
           box.appendChild(row);
         });
-
-        box.querySelectorAll(".swatch").forEach(btn => {
-          btn.addEventListener("click", () => {
-            const c = getCal(btn.dataset.id);
-            c.color = btn.dataset.hex;
-            renderCalColorRows();
-          });
-        });
-
-        box.querySelectorAll('input[type="color"]').forEach(inp => {
-          inp.addEventListener("input", () => {
-            getCal(inp.dataset.id).color = inp.value;
-          });
-        });
       }
 
-      function openSettings() {
-        document.getElementById("setAccountEmail").value = getActiveAccount();
-        document.getElementById("setClientId").value = state.clientId || "";
-        renderCalColorRows();
-        settingsModal.classList.add("open");
+      function closeSettings() {
+        document.getElementById("settingsModal").classList.remove("open");
       }
 
-      function closeSettings() { settingsModal.classList.remove("open"); }
+      // THEME
+      const THEME_ORDER = ["dark", "light", "sepia"];
+      const THEME_LABELS = { dark: "Scuro", light: "Chiaro", sepia: "Seppia" };
 
-      document.getElementById("settingsOpenBtn").addEventListener("click", openSettings);
-      document.getElementById("closeSettingsBtn").addEventListener("click", closeSettings);
-      document.getElementById("cancelSettingsBtn").addEventListener("click", closeSettings);
-
-      document.getElementById("resetCalColorsBtn").addEventListener("click", () => {
-        DEFAULT_CALS.forEach(dc => {
-          const cur = getCal(dc.id);
-          if (cur) cur.color = dc.color;
-        });
-        renderCalColorRows();
-      });
-
-      document.getElementById("saveSettingsBtn").addEventListener("click", () => {
-        const prevAccount = getActiveAccount();
-        const nextAccount = document.getElementById("setAccountEmail").value.trim();
-        const nextClientId = document.getElementById("setClientId").value.trim();
-        if (nextAccount && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextAccount)) {
-          toast("Inserisci un indirizzo email Google valido oppure lascialo vuoto.");
-          return;
-        }
-        state.account = nextAccount;
-        state.clientId = nextClientId;
-        if (prevAccount !== nextAccount && accessToken) {
-          accessToken = null;
-          tokenExpiresAt = 0;
-          connectedAccountEmail = "";
-        }
-        tokenClient = null;
-        save();
-        updateAuthUi();
-        renderAll();
-        closeSettings();
-        toast("Impostazioni salvate.");
-      });
-
-      // THEME & FULLSCREEN
       function applyTheme() {
-        document.documentElement.setAttribute("data-theme", state.theme);
-        const label = state.theme === "dark" ? "Scuro" : state.theme === "light" ? "Chiaro" : "Seppia";
-        document.getElementById("themeBtn").textContent = `Tema: ${label}`;
+        const t = THEME_LABELS[state.theme] ? state.theme : "dark";
+        document.documentElement.setAttribute("data-theme", t);
+        const btn = document.getElementById("themeBtn");
+        if (btn) btn.textContent = `Tema: ${THEME_LABELS[t]}`;
       }
 
-      document.getElementById("themeBtn").addEventListener("click", () => {
-        state.theme = state.theme === "dark" ? "light" : state.theme === "light" ? "sepia" : "dark";
-        applyTheme();
+      function cycleTheme() {
+        const idx = THEME_ORDER.indexOf(state.theme);
+        state.theme = THEME_ORDER[(idx + 1) % THEME_ORDER.length];
         save();
-      });
+        applyTheme();
+      }
 
-      function isAnyFullscreen() {
+      // FULLSCREEN
+      function isFullscreenActive() {
         return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
       }
 
-      function updateFullscreenButtons() {
-        const active = isAnyFullscreen();
-        const txt = active ? "🗗 Esci Fullscreen" : "⛶ Fullscreen";
-        const b1 = document.getElementById("fullscreenBtn");
-        const b2 = document.getElementById("sheetFullscreenBtn");
-        if (b1) b1.textContent = txt;
-        if (b2) b2.textContent = txt;
+      function updateFullscreenUi() {
+        const active = isFullscreenActive();
+        ["fullscreenBtn", "sheetFullscreenBtn"].forEach(id => {
+          const btn = document.getElementById(id);
+          if (!btn) return;
+          btn.textContent = active ? "✕ Esci Fullscreen" : "⛶ Fullscreen";
+          btn.classList.toggle("btn-danger", active);
+        });
       }
 
-      async function toggleFullscreenMode() {
+      async function toggleFullscreen() {
         try {
-          if (isAnyFullscreen()) {
-            if (document.exitFullscreen) await document.exitFullscreen();
-            else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+          if (isFullscreenActive()) {
+            if (document.exitFullscreen) {
+              await document.exitFullscreen();
+            } else if (document.webkitExitFullscreen) {
+              document.webkitExitFullscreen();
+            }
           } else {
-            const target = document.documentElement;
-            if (target.requestFullscreen) await target.requestFullscreen();
-            else if (target.webkitRequestFullscreen) target.webkitRequestFullscreen();
+            const root = document.documentElement;
+            if (root.requestFullscreen) {
+              try {
+                await root.requestFullscreen({ navigationUI: "hide" });
+              } catch (_) {
+                await root.requestFullscreen();
+              }
+            } else if (root.webkitRequestFullscreen) {
+              root.webkitRequestFullscreen();
+            } else {
+              toast("Schermo intero non supportato da questo browser.");
+              return;
+            }
           }
         } catch (_) {
-          toast("Schermo intero non supportato o bloccato dal browser.");
+          toast("Impossibile cambiare modalità schermo intero.");
+        } finally {
+          updateFullscreenUi();
         }
       }
 
-      document.getElementById("fullscreenBtn").addEventListener("click", toggleFullscreenMode);
-      document.getElementById("sheetFullscreenBtn").addEventListener("click", toggleFullscreenMode);
-      document.addEventListener("fullscreenchange", updateFullscreenButtons);
-      document.addEventListener("webkitfullscreenchange", updateFullscreenButtons);
+      // ANSA RSS
+      const ANSA_FEEDS = [
+        "https://www.ansa.it/sito/ansait_rss.xml",
+        "https://www.ansa.it/sito/notizie/cronaca/cronaca_rss.xml"
+      ];
 
-      // WEATHER (OPEN-METEO)
-      const weatherModal = document.getElementById("weatherModal");
+      function parseRssXml(xmlText) {
+        const doc = new DOMParser().parseFromString(xmlText, "text/xml");
+        const nodes = Array.from(doc.querySelectorAll("item"));
+        return nodes.map(n => ({
+          title: (n.querySelector("title")?.textContent || "").trim(),
+          link: (n.querySelector("link")?.textContent || "").trim(),
+          pubDate: (n.querySelector("pubDate")?.textContent || "").trim()
+        })).filter(x => x.title);
+      }
+
+      async function loadAnsaNews() {
+        for (const feedUrl of ANSA_FEEDS) {
+          try {
+            const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(feedUrl)}`;
+            const res = await fetch(proxyUrl);
+            if (!res.ok) continue;
+            const txt = await res.text();
+            const parsed = parseRssXml(txt);
+            if (parsed.length > 0) {
+              ansaCache = parsed.slice(0, 15);
+              return;
+            }
+          } catch (_) {}
+        }
+      }
+
+      // WEATHER
+      function weatherMeta(code, windSpeed = 0) {
+        if (Number.isFinite(windSpeed) && windSpeed >= 35) return { icon: "💨", desc: "Ventoso" };
+        if (code === 0) return { icon: "☀️", desc: "Sereno" };
+        if ([1, 2].includes(code)) return { icon: "⛅", desc: "Poco nuvoloso" };
+        if (code === 3) return { icon: "☁️", desc: "Nuvoloso" };
+        if ([45, 48].includes(code)) return { icon: "🌫️", desc: "Nebbia" };
+        if ([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return { icon: "🌧️", desc: "Pioggia" };
+        if ([71, 73, 75, 77, 85, 86].includes(code)) return { icon: "🌨️", desc: "Neve" };
+        if ([95, 96, 99].includes(code)) return { icon: "⛈️", desc: "Temporale" };
+        return { icon: "🌤️", desc: "Variabile" };
+      }
+
+      function updateWeatherButton(text) {
+        const btn = document.getElementById("weatherBtn");
+        if (btn) btn.textContent = text;
+      }
 
       async function loadWeather() {
         const w = state.weather || { city: "Floridia", lat: 37.0819, lon: 15.1517 };
-        const btn = document.getElementById("weatherBtn");
-        btn.textContent = `Meteo ${w.city}: ...`;
+        updateWeatherButton(`${w.city}: ...`);
         try {
-          const url = `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(w.lat)}&longitude=${encodeURIComponent(w.lon)}&current=temperature_2m,weather_code&timezone=auto`;
+          const url = `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(w.lat)}&longitude=${encodeURIComponent(w.lon)}&current=temperature_2m,weather_code,wind_speed_10m&timezone=Europe%2FRome`;
           const res = await fetch(url);
-          if (!res.ok) throw new Error("Meteo non disponibile");
+          if (!res.ok) throw new Error("meteo");
           const data = await res.json();
-          const t = Math.round(data?.current?.temperature_2m);
+          const temp = Math.round(data?.current?.temperature_2m);
           const code = Number(data?.current?.weather_code);
-          const ico = code === 0 ? "☀️" : code <= 3 ? "⛅" : code <= 67 ? "🌧️" : code <= 77 ? "❄️" : "⛈️";
-          btn.textContent = `${ico} ${w.city}: ${Number.isFinite(t) ? `${t}°` : "--°"}`;
+          const wind = Number(data?.current?.wind_speed_10m);
+          const meta = weatherMeta(code, wind);
+          if (Number.isFinite(temp)) {
+            const windTag = Number.isFinite(wind) && wind >= 35 ? ` • ${Math.round(wind)} km/h` : "";
+            updateWeatherButton(`${meta.icon} ${w.city}: ${temp}° • ${meta.desc}${windTag}`);
+          } else {
+            updateWeatherButton(`🌤️ ${w.city}: --°`);
+          }
         } catch (_) {
-          btn.textContent = `Meteo ${w.city}: --°`;
+          updateWeatherButton(`🌤️ ${w.city}: --°`);
         }
       }
 
-      document.getElementById("weatherBtn").addEventListener("click", () => {
+      function openWeatherModal() {
         const w = state.weather || { city: "Floridia", lat: 37.0819, lon: 15.1517 };
         document.getElementById("weatherCityInput").value = w.city;
         document.getElementById("weatherLatInput").value = w.lat;
         document.getElementById("weatherLonInput").value = w.lon;
-        weatherModal.classList.add("open");
-      });
-
-      document.getElementById("closeWeatherBtn").addEventListener("click", () => weatherModal.classList.remove("open"));
-      document.getElementById("cancelWeatherBtn").addEventListener("click", () => weatherModal.classList.remove("open"));
-      document.getElementById("weatherDefaultBtn").addEventListener("click", () => {
-        document.getElementById("weatherCityInput").value = "Floridia";
-        document.getElementById("weatherLatInput").value = "37.0819";
-        document.getElementById("weatherLonInput").value = "15.1517";
-      });
-
-      document.getElementById("saveWeatherBtn").addEventListener("click", async () => {
-        const city = document.getElementById("weatherCityInput").value.trim();
-        let lat = parseFloat(document.getElementById("weatherLatInput").value);
-        let lon = parseFloat(document.getElementById("weatherLonInput").value);
-
-        if (city && (!Number.isFinite(lat) || !Number.isFinite(lon))) {
-          try {
-            const gRes = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=it`);
-            const gData = await gRes.json();
-            const place = gData?.results?.[0];
-            if (place) {
-              lat = place.latitude;
-              lon = place.longitude;
-            }
-          } catch (_) {}
-        }
-
-        state.weather = {
-          city: city || "Floridia",
-          lat: Number.isFinite(lat) ? lat : 37.0819,
-          lon: Number.isFinite(lon) ? lon : 15.1517
-        };
-        save();
-        weatherModal.classList.remove("open");
-        loadWeather();
-        toast(`Località meteo impostata su ${state.weather.city}.`);
-      });
-
-      // ANSA NEWS MODAL (RSS via allorigins)
-      async function fetchAnsaNews() {
-        if (ansaCache.length > 0) return ansaCache;
-        const rssUrl = "https://www.ansa.it/sito/ansait_rss.xml";
-        let xmlText = "";
-        try {
-          const proxyRes = await fetch(`https://api.allorigins.win/raw?url=${encodeURIComponent(rssUrl)}`);
-          if (proxyRes.ok) xmlText = await proxyRes.text();
-        } catch (_) {}
-
-        if (!xmlText) {
-          try {
-            const jRes = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(rssUrl)}`);
-            if (jRes.ok) {
-              const jData = await jRes.json();
-              xmlText = jData?.contents || "";
-            }
-          } catch (_) {}
-        }
-
-        if (!xmlText) throw new Error("Impossibile recuperare il feed ANSA al momento.");
-
-        const doc = new DOMParser().parseFromString(xmlText, "application/xml");
-        const items = [...doc.querySelectorAll("item")].slice(0, 12);
-        ansaCache = items.map(it => ({
-          title: (it.querySelector("title")?.textContent || "").trim(),
-          link: (it.querySelector("link")?.textContent || "https://www.ansa.it").trim(),
-          pubDate: (it.querySelector("pubDate")?.textContent || "").trim()
-        })).filter(x => x.title);
-
-        return ansaCache;
+        document.getElementById("weatherModal").classList.add("open");
       }
 
-      document.getElementById("openAnsaBtn").addEventListener("click", async () => {
-        openTouchAddModal({
-          title: "📰 Ultime Notizie ANSA",
-          html: `
-            <div class="field full" id="ansaModalBody">
-              <div class="empty-txt">Caricamento notizie ANSA in corso...</div>
-            </div>
-          `,
-          onMount: async (b) => {
-            const box = b.querySelector("#ansaModalBody");
-            try {
-              const news = await fetchAnsaNews();
-              if (!news.length) {
-                box.innerHTML = `<div class="empty-txt">Nessuna notizia disponibile al momento.</div>`;
-                return;
-              }
-              box.innerHTML = `
-                <div class="list-box" style="max-height:420px;">
-                  ${news.map(n => `
-                    <div class="item-row">
-                      <div class="item-left" style="flex-direction:column; align-items:flex-start; gap:4px;">
-                        <a href="${esc(n.link)}" target="_blank" rel="noopener noreferrer" style="color:var(--text); font-weight:800; font-size:18px; text-decoration:none;">${esc(n.title)}</a>
-                        ${n.pubDate ? `<span class="hint" style="font-size:13px;">${esc(n.pubDate)}</span>` : ""}
-                      </div>
-                      <a class="btn btn-xs" href="${esc(n.link)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">Apri &rarr;</a>
-                    </div>
-                  `).join("")}
-                </div>
-              `;
-            } catch (err) {
-              box.innerHTML = `<div class="empty-txt">${esc(err.message)}</div>`;
-            }
-          },
-          onConfirm: () => true
-        });
-      });
+      function closeWeatherModal() {
+        document.getElementById("weatherModal").classList.remove("open");
+      }
 
-      // PHOTO FRAME
-      const frameOverlay = document.getElementById("frameOverlay");
+      async function duplicateMealsToNextWeek() {
+        const mealsCal = getCal("Pasti_Casa");
+        if (!mealsCal) return;
 
-      function renderFramePhoto() {
-        const stage = document.getElementById("frameStage");
-        const lbl = document.getElementById("frameCountLbl");
-        if (!state.photos.length) {
-          lbl.textContent = "0 / 0";
-          stage.innerHTML = `<div class="empty-txt">Carica una o più foto per avviare la cornice digitale.</div>`;
+        const srcDays = periodDays(state.weekOffset, 7);
+        const startIso = srcDays[0].iso;
+        const endIso = srcDays[srcDays.length - 1].iso;
+
+        const mealEvs = state.events.filter(
+          ev => ev.calendarId === mealsCal.id && ev.date >= startIso && ev.date <= endIso
+        );
+
+        if (mealEvs.length === 0) {
+          toast("Nessun evento pasto trovato in calendario da duplicare.");
           return;
         }
-        state.photoIdx = ((state.photoIdx % state.photos.length) + state.photos.length) % state.photos.length;
-        lbl.textContent = `${state.photoIdx + 1} / ${state.photos.length}`;
-        stage.innerHTML = `<img src="${state.photos[state.photoIdx]}" alt="Foto di famiglia" />`;
-      }
 
-      function restartAutoScroll() {
-        clearInterval(autoTimer);
-        if (frameOverlay.classList.contains("open") && state.autoScroll && state.photos.length > 1) {
-          autoTimer = setInterval(() => {
-            state.photoIdx = (state.photoIdx + 1) % state.photos.length;
-            renderFramePhoto();
-          }, state.scrollMs);
-        }
-      }
+        let createdCount = 0;
+        for (const ev of mealEvs) {
+          const [y, m, d] = ev.date.split("-").map(Number);
+          const nextDt = new Date(y, (m || 1) - 1, (d || 1) + 7);
+          const nextIso = isoDate(nextDt);
 
-      document.getElementById("frameOpenBtn").addEventListener("click", () => {
-        frameOverlay.classList.add("open");
-        document.getElementById("frameDelaySel").value = String(state.scrollMs);
-        document.getElementById("frameToggleAutoBtn").textContent = `Auto-Scroll: ${state.autoScroll ? "ON" : "OFF"}`;
-        renderFramePhoto();
-        restartAutoScroll();
-      });
+          const alreadyExists = state.events.some(
+            x => x.calendarId === mealsCal.id && x.date === nextIso && x.title === ev.title && x.start === ev.start
+          );
+          if (alreadyExists) continue;
 
-      document.getElementById("frameCloseBtn").addEventListener("click", () => {
-        frameOverlay.classList.remove("open");
-        clearInterval(autoTimer);
-      });
-
-      document.getElementById("framePrevBtn").addEventListener("click", () => {
-        if (!state.photos.length) return;
-        state.photoIdx = (state.photoIdx - 1 + state.photos.length) % state.photos.length;
-        renderFramePhoto();
-        restartAutoScroll();
-      });
-
-      document.getElementById("frameNextBtn").addEventListener("click", () => {
-        if (!state.photos.length) return;
-        state.photoIdx = (state.photoIdx + 1) % state.photos.length;
-        renderFramePhoto();
-        restartAutoScroll();
-      });
-
-      document.getElementById("frameToggleAutoBtn").addEventListener("click", (e) => {
-        state.autoScroll = !state.autoScroll;
-        e.target.textContent = `Auto-Scroll: ${state.autoScroll ? "ON" : "OFF"}`;
-        save();
-        restartAutoScroll();
-      });
-
-      document.getElementById("frameDelaySel").addEventListener("change", (e) => {
-        state.scrollMs = Number(e.target.value) || 8000;
-        save();
-        restartAutoScroll();
-      });
-
-      document.getElementById("frameFileInput").addEventListener("change", (e) => {
-        const files = [...(e.target.files || [])];
-        if (!files.length) return;
-        let loaded = 0;
-        files.forEach(file => {
-          const reader = new FileReader();
-          reader.onload = ev => {
-            state.photos.push(ev.target.result);
-            loaded++;
-            if (loaded === files.length) {
-              state.photoIdx = state.photos.length - loaded;
-              save();
-              renderFramePhoto();
-              restartAutoScroll();
-              toast(`Caricate ${loaded} foto.`);
-            }
+          const newItem = {
+            id: uid(),
+            googleEventId: null,
+            googleCalendarId: mealsCal.googleId || mealsCal.id,
+            title: ev.title,
+            date: nextIso,
+            start: ev.start,
+            end: ev.end,
+            calendarId: mealsCal.id,
+            who: mealsCal.who,
+            notes: ev.notes || ""
           };
-          reader.readAsDataURL(file);
-        });
-        e.target.value = "";
-      });
+          state.events.push(newItem);
+          createdCount++;
+          await pushEventToGoogle(newItem, false);
+        }
 
-      document.getElementById("clearPhotosBtn").addEventListener("click", () => {
-        state.photos = [];
-        state.photoIdx = 0;
-        clearInterval(autoTimer);
         save();
-        renderFramePhoto();
-      });
+        renderCalendar();
+        toast(createdCount > 0 ? `Duplicati ${createdCount} pasti nella settimana successiva.` : "I pasti risultano già duplicati.");
+      }
 
-      // KIDS PHOTO UPLOAD LISTENERS
+      // RENDER ALL
+      function renderAll() {
+        applyTheme();
+        updateAuthUi();
+        if (state.lastSync) {
+          document.getElementById("syncStamp").textContent = `Ultima sync: ${state.lastSync}`;
+        }
+        renderChips();
+        renderCalendar();
+      }
+
+      // LISTENERS
       document.getElementById("kidPhotoInputGiorgia").addEventListener("change", (e) => {
         const f = e.target.files?.[0];
+        e.target.value = "";
         if (f) handleKidPhotoUpload("giorgia", f);
-        e.target.value = "";
-      });
-      document.getElementById("kidPhotoInputNicolo").addEventListener("change", (e) => {
-        const f = e.target.files?.[0];
-        if (f) handleKidPhotoUpload("nicolo", f);
-        e.target.value = "";
       });
 
-      // LOCAL BACKUP MODAL LISTENERS
+      document.getElementById("kidPhotoInputNicolo").addEventListener("change", (e) => {
+        const f = e.target.files?.[0];
+        e.target.value = "";
+        if (f) handleKidPhotoUpload("nicolo", f);
+      });
+
+      document.querySelectorAll(".nav-tab").forEach(btn => {
+        btn.addEventListener("click", () => {
+          openPageSheet(btn.dataset.view);
+        });
+      });
+
+      document.getElementById("openAnsaBtn").addEventListener("click", async () => {
+        if (!ansaCache.length) await loadAnsaNews();
+        openPageSheet("ansa");
+      });
+
       document.getElementById("backupOpenBtn").addEventListener("click", openBackupModal);
       document.getElementById("closeBackupBtn").addEventListener("click", closeBackupModal);
       document.getElementById("cancelBackupBtn").addEventListener("click", closeBackupModal);
-      document.getElementById("downloadBackupBtn").addEventListener("click", downloadBackupJson);
       document.getElementById("saveBackupFolderBtn").addEventListener("click", saveBackupToFolder);
+      document.getElementById("downloadBackupBtn").addEventListener("click", downloadBackupJson);
       document.getElementById("pickBackupFileBtn").addEventListener("click", pickBackupFile);
       document.getElementById("backupFileInput").addEventListener("change", async (e) => {
-        const file = e.target.files?.[0];
+        const f = e.target.files?.[0];
         e.target.value = "";
-        if (!file) return;
+        if (!f) return;
         try {
-          const text = await file.text();
+          const text = await f.text();
           applyImportedBackupText(text);
         } catch (err) {
-          toast(`Errore lettura file backup: ${err.message}`);
+          toast(`Impossibile leggere il file: ${err.message}`);
         }
       });
 
-      // TOP CONTROLS
       document.getElementById("googleAuthBtn").addEventListener("click", async () => {
         if (hasValidToken()) {
           signOutGoogle();
           return;
         }
-        const tok = await requestGoogleToken(true);
-        if (tok) {
-          await syncCalendarsFromGoogle(false, false);
-        }
+        await syncCalendarsFromGoogle(true);
       });
 
-      document.getElementById("syncNowBtn").addEventListener("click", () => syncCalendarsFromGoogle(true, false));
-
-      document.getElementById("prevWkBtn").addEventListener("click", () => { state.weekOffset -= 1; save(); renderCalendar(); });
-      document.getElementById("todayWkBtn").addEventListener("click", () => { state.weekOffset = 0; save(); renderCalendar(); });
-      document.getElementById("nextWkBtn").addEventListener("click", () => { state.weekOffset += 1; save(); renderCalendar(); });
-
-      document.getElementById("span1Btn").addEventListener("click", () => { state.spanDays = 1; state.weekOffset = 0; save(); renderCalendar(); });
-      document.getElementById("span3Btn").addEventListener("click", () => { state.spanDays = 3; state.weekOffset = 0; save(); renderCalendar(); });
-      document.getElementById("span7Btn").addEventListener("click", () => { state.spanDays = 7; state.weekOffset = 0; save(); renderCalendar(); });
+      document.getElementById("prevWkBtn").addEventListener("click", () => { state.weekOffset--; renderCalendar(); });
+      document.getElementById("todayWkBtn").addEventListener("click", () => { state.weekOffset = 0; renderCalendar(); });
+      document.getElementById("nextWkBtn").addEventListener("click", () => { state.weekOffset++; renderCalendar(); });
 
       document.getElementById("viewModeBtn").addEventListener("click", () => {
         state.calView = state.calView === "bubbles" ? "hours" : "bubbles";
@@ -6483,47 +6276,340 @@
         renderCalendar();
       });
 
-      document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape") {
-          closeEvModal();
-          closeSettings();
-          closeBackupModal();
-          weatherModal.classList.remove("open");
-          document.getElementById("touchAddModal").classList.remove("open");
-          frameOverlay.classList.remove("open");
-          clearInterval(autoTimer);
-        }
+      document.getElementById("newEvBtn").addEventListener("click", () => openEvModal(null));
+      document.getElementById("closeEventModalBtn").addEventListener("click", closeEvModal);
+      document.getElementById("cancelEvBtn").addEventListener("click", closeEvModal);
+
+      ["evAllDayInput", "evRecurrenceScope", "evRepeatSelect", "evRepeatEndMode", "evRepeatIntervalInput", "evRepeatUntilInput", "evRepeatCountInput", "evDateInput"].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener("change", updateEvRecurrenceUi);
+        el.addEventListener("input", updateEvRecurrenceUi);
       });
 
-      function renderAll() {
-        updateAuthUi();
-        renderChips();
-        renderCalendar();
-        document.getElementById("syncStamp").textContent = state.lastSync
-          ? `Ultima sincronizzazione: ${state.lastSync}`
-          : "Non ancora sincronizzato";
-      }
+      document.getElementById("eventForm").addEventListener("submit", async e => {
+        e.preventDefault();
+        const calId = document.getElementById("evCalSelect").value;
+        const cal = getCal(calId);
+        if (!cal || !cal.writable || cal.id === "Festività in Italia") {
+          toast("Festività in Italia è in sola lettura.");
+          return;
+        }
+        const editId = document.getElementById("evIdInput").value;
+        const existing = editId ? state.events.find(x => x.id === editId) : null;
+        const isSeriesInstance = Boolean(existing?.recurringEventId);
+        const scope = isSeriesInstance ? (document.getElementById("evRecurrenceScope")?.value || "series") : "single";
 
-      // INIT
-      applyTheme();
-      updateFullscreenButtons();
+        const allDay = Boolean(document.getElementById("evAllDayInput")?.checked);
+        const formDate = document.getElementById("evDateInput").value;
+        const startVal = allDay ? "Tutto il giorno" : document.getElementById("evStartInput").value;
+        const endVal = allDay ? "" : document.getElementById("evEndInput").value;
+
+        let repeat = document.getElementById("evRepeatSelect")?.value || "none";
+        let repeatInterval = Math.max(1, parseInt(document.getElementById("evRepeatIntervalInput")?.value, 10) || 1);
+        let repeatEndMode = document.getElementById("evRepeatEndMode")?.value || "never";
+        let repeatUntil = document.getElementById("evRepeatUntilInput")?.value || "";
+        let repeatCount = Math.max(1, parseInt(document.getElementById("evRepeatCountInput")?.value, 10) || 1);
+
+        const pushDate = (isSeriesInstance && scope === "series" && formDate === existing.date)
+          ? (existing.masterDate || formDate)
+          : formDate;
+
+        if (isSeriesInstance && scope === "single") {
+          repeat = "none";
+          repeatInterval = 1;
+          repeatEndMode = "never";
+          repeatUntil = "";
+          repeatCount = null;
+        } else if (repeat !== "none") {
+          if (repeatEndMode === "until") {
+            if (!repeatUntil) {
+              toast("Seleziona la data di fine ricorrenza.");
+              return;
+            }
+            if (repeatUntil < pushDate) {
+              toast("La data di fine ricorrenza deve essere successiva o uguale alla data iniziale.");
+              return;
+            }
+            repeatCount = null;
+          } else if (repeatEndMode === "count") {
+            if (!Number.isFinite(repeatCount) || repeatCount < 1) {
+              toast("Inserisci un numero di ricorrenze valido (almeno 1).");
+              return;
+            }
+            repeatUntil = "";
+          } else {
+            repeatUntil = "";
+            repeatCount = null;
+          }
+        } else {
+          repeatInterval = 1;
+          repeatEndMode = "never";
+          repeatUntil = "";
+          repeatCount = null;
+        }
+
+        const item = {
+          id: editId || uid(),
+          googleEventId: existing?.googleEventId || null,
+          googleCalendarId: existing?.googleCalendarId || null,
+          recurringEventId: existing?.recurringEventId || null,
+          masterDate: (isSeriesInstance && scope === "series") ? pushDate : formDate,
+          title: document.getElementById("evTitleInput").value.trim(),
+          date: formDate,
+          allDay,
+          start: startVal,
+          end: endVal,
+          calendarId: cal.id,
+          who: cal.who,
+          notes: document.getElementById("evNotesInput").value.trim(),
+          repeat,
+          repeatInterval,
+          repeatEndMode,
+          repeatUntil,
+          repeatCount,
+          extraRruleParts: (repeat === editingEventMeta.origRepeat) ? editingEventMeta.extraRruleParts : [],
+          alertMinutes: document.getElementById("evAlertSelect")?.value || "none"
+        };
+
+        if (!item.title || !item.date) return;
+
+        if (editId) {
+          if (isSeriesInstance && scope === "series") {
+            state.events = state.events.map(x => {
+              if (x.recurringEventId !== existing.recurringEventId) return x;
+              return {
+                ...x,
+                title: item.title,
+                allDay: item.allDay,
+                start: item.start,
+                end: item.end,
+                calendarId: item.calendarId,
+                who: item.who,
+                notes: item.notes,
+                repeat: item.repeat,
+                repeatInterval: item.repeatInterval,
+                repeatEndMode: item.repeatEndMode,
+                repeatUntil: item.repeatUntil,
+                repeatCount: item.repeatCount,
+                masterDate: pushDate,
+                alertMinutes: item.alertMinutes
+              };
+            });
+          } else {
+            state.events = state.events.map(x => x.id === editId ? item : x);
+          }
+        } else {
+          state.events.push(item);
+        }
+
+        save();
+        closeEvModal();
+        renderCalendar();
+        if (document.getElementById("pageSheetOverlay").classList.contains("open")) {
+          openPageSheet(currentActiveSheet);
+        }
+
+        const pushPayloadItem = { ...item, _pushDate: pushDate };
+        const pushed = await pushEventToGoogle(pushPayloadItem, Boolean(editId), scope, editingEventMeta);
+        if (pushed) {
+          item.googleEventId = pushPayloadItem.googleEventId;
+          item.googleCalendarId = pushPayloadItem.googleCalendarId;
+          item.recurringEventId = pushPayloadItem.recurringEventId;
+          save();
+        }
+
+        const needsResync = hasValidToken() && pushed && (
+          item.repeat !== "none" ||
+          (isSeriesInstance && scope === "series") ||
+          Boolean(editingEventMeta.origRepeat && editingEventMeta.origRepeat !== "none")
+        );
+        if (needsResync) {
+          await syncCalendarsFromGoogle(false, true);
+        }
+
+        toast(editId ? "Impegno aggiornato." : "Impegno salvato.");
+      });
+
+      document.getElementById("delEvBtn").addEventListener("click", async () => {
+        const id = document.getElementById("evIdInput").value;
+        if (!id) return;
+        const target = state.events.find(x => x.id === id);
+        const isSeriesInstance = Boolean(target?.recurringEventId);
+        const scope = isSeriesInstance ? (document.getElementById("evRecurrenceScope")?.value || "series") : "single";
+
+        if (isSeriesInstance && scope === "series") {
+          state.events = state.events.filter(x => x.recurringEventId !== target.recurringEventId && x.id !== id);
+        } else {
+          state.events = state.events.filter(x => x.id !== id);
+        }
+
+        save();
+        closeEvModal();
+        renderCalendar();
+        if (document.getElementById("pageSheetOverlay").classList.contains("open")) {
+          openPageSheet(currentActiveSheet);
+        }
+
+        const deleted = await deleteEventFromGoogle(target, scope);
+        if (deleted && hasValidToken() && isSeriesInstance && scope === "series") {
+          await syncCalendarsFromGoogle(false, true);
+        }
+        toast(isSeriesInstance && scope === "series" ? "Serie ricorrente eliminata." : "Impegno eliminato.");
+      });
+
+      document.getElementById("settingsOpenBtn").addEventListener("click", openSettings);
+      document.getElementById("closeSettingsBtn").addEventListener("click", closeSettings);
+      document.getElementById("cancelSettingsBtn").addEventListener("click", closeSettings);
+
+      document.getElementById("resetCalColorsBtn").addEventListener("click", () => {
+        DEFAULT_CALS.forEach(def => { draftColors[def.id] = def.color; });
+        paintCalColorList();
+      });
+
+      document.getElementById("saveSettingsBtn").addEventListener("click", async () => {
+        const prevAccount = (state.account || "").trim().toLowerCase();
+        const prevClientId = (state.clientId || "").trim();
+        const nextAccount = document.getElementById("setAccountEmail").value.trim();
+        const nextClientId = document.getElementById("setClientId").value.trim();
+
+        if (nextAccount && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextAccount)) {
+          toast("Inserisci un indirizzo email Google valido (oppure lascia vuoto).");
+          return;
+        }
+
+        state.account = nextAccount;
+        state.clientId = nextClientId;
+        state.calendars.forEach(c => {
+          if (draftColors[c.id]) c.color = draftColors[c.id];
+        });
+
+        const authChanged = prevAccount !== nextAccount.toLowerCase() || prevClientId !== nextClientId;
+        if (authChanged) {
+          if (accessToken && window.google && window.google.accounts && window.google.accounts.oauth2) {
+            try { window.google.accounts.oauth2.revoke(accessToken); } catch (_) {}
+          }
+          accessToken = null;
+          tokenExpiresAt = 0;
+          tokenClient = null;
+          connectedAccountEmail = "";
+        }
+
+        save();
+        closeSettings();
+        renderAll();
+        toast("Impostazioni salvate.");
+        if (state.clientId) await syncCalendarsFromGoogle(true);
+      });
+
+      document.getElementById("syncNowBtn").addEventListener("click", async () => {
+        await syncCalendarsFromGoogle(true);
+      });
+
+      document.getElementById("frameFileInput").addEventListener("change", e => { addPhotoFiles(e.target.files); e.target.value = ""; });
+      document.getElementById("frameOpenBtn").addEventListener("click", openFrame);
+      document.getElementById("frameCloseBtn").addEventListener("click", closeFrame);
+      document.getElementById("framePrevBtn").addEventListener("click", () => { if (state.photos.length) { state.photoIdx--; save(); renderPhotos(); } });
+      document.getElementById("frameNextBtn").addEventListener("click", () => { if (state.photos.length) { state.photoIdx++; save(); renderPhotos(); } });
+      document.getElementById("frameToggleAutoBtn").addEventListener("click", () => {
+        state.autoScroll = !state.autoScroll;
+        document.getElementById("frameToggleAutoBtn").textContent = `Auto-Scroll: ${state.autoScroll ? "ON" : "OFF"}`;
+        save();
+        startAuto();
+      });
+      document.getElementById("frameDelaySel").addEventListener("change", e => {
+        state.scrollMs = parseInt(e.target.value, 10) || 8000;
+        save();
+        startAuto();
+      });
+      document.getElementById("clearPhotosBtn").addEventListener("click", () => {
+        state.photos = [];
+        state.photoIdx = 0;
+        save();
+        renderPhotos();
+        toast("Foto rimosse.");
+      });
+
+      document.getElementById("span1Btn").addEventListener("click", () => { state.spanDays = 1; state.weekOffset = 0; save(); renderCalendar(); });
+      document.getElementById("span3Btn").addEventListener("click", () => { state.spanDays = 3; state.weekOffset = 0; save(); renderCalendar(); });
+      document.getElementById("span7Btn").addEventListener("click", () => { state.spanDays = 7; state.weekOffset = 0; save(); renderCalendar(); });
+
+      document.getElementById("weatherBtn").addEventListener("click", openWeatherModal);
+      document.getElementById("closeWeatherBtn").addEventListener("click", closeWeatherModal);
+      document.getElementById("cancelWeatherBtn").addEventListener("click", closeWeatherModal);
+      document.getElementById("weatherDefaultBtn").addEventListener("click", () => {
+        document.getElementById("weatherCityInput").value = "Floridia";
+        document.getElementById("weatherLatInput").value = "37.0819";
+        document.getElementById("weatherLonInput").value = "15.1517";
+      });
+      document.getElementById("saveWeatherBtn").addEventListener("click", async () => {
+        const city = document.getElementById("weatherCityInput").value.trim() || "Floridia";
+        let lat = parseFloat(document.getElementById("weatherLatInput").value);
+        let lon = parseFloat(document.getElementById("weatherLonInput").value);
+        if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+          try {
+            const gRes = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=it`);
+            const gData = await gRes.json();
+            const first = gData?.results?.[0];
+            if (first) {
+              lat = first.latitude;
+              lon = first.longitude;
+            }
+          } catch (_) {}
+        }
+        state.weather = {
+          city,
+          lat: Number.isFinite(lat) ? lat : 37.0819,
+          lon: Number.isFinite(lon) ? lon : 15.1517
+        };
+        save();
+        closeWeatherModal();
+        loadWeather();
+        toast(`Meteo impostato su ${state.weather.city}.`);
+      });
+
+      document.getElementById("themeBtn").addEventListener("click", cycleTheme);
+      document.getElementById("fullscreenBtn").addEventListener("click", toggleFullscreen);
+      document.getElementById("sheetFullscreenBtn").addEventListener("click", toggleFullscreen);
+      document.addEventListener("fullscreenchange", updateFullscreenUi);
+      document.addEventListener("webkitfullscreenchange", updateFullscreenUi);
+      updateFullscreenUi();
+
       tickClock();
       setInterval(tickClock, 1000);
+      const firedAlerts = new Set();
+      setInterval(() => {
+        const now = new Date();
+        const todayStr = isoDate(now);
+        const nowMin = now.getHours() * 60 + now.getMinutes();
+        getEventsInRange(todayStr, todayStr).forEach(ev => {
+          if (ev.date !== todayStr || !ev.start || !ev.start.includes(":") || ev.alertMinutes === "none") return;
+          const [hh, mm] = ev.start.split(":").map(Number);
+          if (!Number.isFinite(hh) || !Number.isFinite(mm)) return;
+          const evMin = hh * 60 + mm;
+          const offset = Number(ev.alertMinutes) || 0;
+          const triggerMin = evMin - offset;
+          const key = `${ev.id}_${todayStr}_${triggerMin}`;
+          if (nowMin >= triggerMin && nowMin <= triggerMin + 1 && !firedAlerts.has(key)) {
+            firedAlerts.add(key);
+            openTouchAddModal({
+              title: `⏰ Avviso: ${ev.title}`,
+              html: `<div class="field full"><div class="hint">Orario: <strong>${esc(ev.start)}</strong>${ev.notes ? `<br>${esc(ev.notes)}` : ""}</div></div>`,
+              onConfirm: () => true
+            });
+          }
+        });
+      }, 15000);
+
       renderAll();
       loadWeather();
-      setInterval(loadWeather, 15 * 60 * 1000);
+      loadAnsaNews();
 
-      if (state.clientId) {
-        setTimeout(() => {
-          requestGoogleToken(false).then(tok => {
-            if (tok) syncCalendarsFromGoogle(false, true);
-          });
-        }, 800);
-      }
-
-      setInterval(() => {
-        if (hasValidToken()) syncCalendarsFromGoogle(false, true);
-      }, 10 * 60 * 1000);
+      window.addEventListener("load", () => {
+        if (state.clientId) {
+          setTimeout(() => { syncCalendarsFromGoogle(false); }, 600);
+        }
+      });
     })();
   </script>
 </body>
