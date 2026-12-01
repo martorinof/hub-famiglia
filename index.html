@@ -591,10 +591,43 @@
       gap: 9px;
     }
 
+    .day-box.weekend {
+      background: linear-gradient(180deg, rgba(239, 68, 68, 0.14) 0%, rgba(239, 68, 68, 0.06) 100%), var(--bg-panel-2);
+      border-color: rgba(239, 68, 68, 0.34);
+    }
+
+    :root[data-theme="light"] .day-box.weekend {
+      background: linear-gradient(180deg, rgba(239, 68, 68, 0.11) 0%, rgba(239, 68, 68, 0.04) 100%), var(--bg-panel-2);
+      border-color: rgba(220, 38, 38, 0.30);
+    }
+
+    .day-box.weekend .day-lbl {
+      color: #fca5a5;
+    }
+
+    :root[data-theme="light"] .day-box.weekend .day-lbl {
+      color: #dc2626;
+    }
+
+    .hour-tbl th.weekend-col {
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+    }
+
+    :root[data-theme="light"] .hour-tbl th.weekend-col {
+      background: rgba(239, 68, 68, 0.14);
+      color: #b91c1c;
+    }
+
+    .hour-tbl td.weekend-col {
+      background: rgba(239, 68, 68, 0.08);
+    }
+
     .day-box.today {
       border-color: var(--accent);
       box-shadow: inset 0 0 0 2px rgba(99, 102, 241, 0.45);
     }
+
 
     .day-top {
       display: flex;
@@ -1868,14 +1901,20 @@
           </div>
 
           <div class="field">
-            <label class="lbl" for="evDateInput">Data</label>
+            <label class="lbl" for="evDateInput">Data Inizio</label>
             <input class="input" id="evDateInput" type="date" required />
           </div>
 
           <div class="field">
+            <label class="lbl" for="evEndDateInput">Data Fine</label>
+            <input class="input" id="evEndDateInput" type="date" required />
+          </div>
+
+          <div class="field full">
             <label class="lbl" for="evCalSelect">Calendario / Chi</label>
             <select class="select" id="evCalSelect"></select>
           </div>
+
 
           <div class="field full">
             <label class="clean-task-item" style="cursor:pointer; width:100%; padding:8px 12px;">
@@ -2100,14 +2139,15 @@
 
       const DEFAULT_CALS = [
         { id: "francescomartorino@gmail.com", label: "francescomartorino@gmail.com", chipLabel: "Francesco", who: "Francesco", color: "#6366f1", writable: true },
-        { id: "Lavoro_Scuola", label: "Lavoro_Scuola", who: "Francesco", color: "#f59e0b", writable: true },
-        { id: "Lavoro_turniOspedale", label: "Lavoro_turniOspedale", who: "Alessandra", color: "#ef4444", writable: true },
+        { id: "Lavoro_Scuola", label: "Lavoro_Scuola", chipLabel: "Scuola", who: "Francesco", color: "#f59e0b", writable: true },
+        { id: "Lavoro_turniOspedale", label: "Lavoro_turniOspedale", chipLabel: "turniOspedale", who: "Alessandra", color: "#ef4444", writable: true },
         { id: "Nicolò Santi", label: "Nicolò Santi", who: "Nicolò", color: "#10b981", writable: true },
         { id: "martorinogiorgia@gmail.com", label: "martorinogiorgia@gmail.com", chipLabel: "Giorgia", who: "Giorgia", color: "#38bdf8", writable: true },
         { id: "alessandra.prestipino@gmail.com", label: "alessandra.prestipino@gmail.com", chipLabel: "Alessandra", who: "Alessandra", color: "#f59e0b", writable: true },
         { id: "Pasti_Casa", label: "Pasti_Casa", who: "Pasti", color: "#22c55e", writable: true },
         { id: "Pulizie_Casa", label: "Pulizie_Casa", who: "Pulizie", color: "#14b8a6", writable: true },
-        { id: "Festività in Italia", label: "Festività in Italia", who: "Festività", color: "#06b6d4", writable: false }
+        { id: "Festività in Italia", label: "Festività in Italia", chipLabel: "Feste", who: "Festività", color: "#06b6d4", writable: false }
+
       ];
 
       const SWATCHES = ["#6366f1", "#10b981", "#f59e0b", "#38bdf8", "#facc15", "#06b6d4", "#8b5cf6", "#84cc16"];
@@ -3362,15 +3402,54 @@
         return results;
       }
 
+            function diffDaysIso(startIso, endIso) {
+        const [sy, sm, sd] = String(startIso || "").split("-").map(Number);
+        const [ey, em, ed] = String(endIso || "").split("-").map(Number);
+        if (!sy || !sm || !sd || !ey || !em || !ed) return 0;
+        return Math.round((new Date(ey, em - 1, ed) - new Date(sy, sm - 1, sd)) / 86400000);
+      }
+
+      function expandMultiDayInstance(ev, rangeStartIso, rangeEndIso) {
+        const evStart = ev.date;
+        const evEnd = (ev.endDate && ev.endDate >= evStart) ? ev.endDate : evStart;
+        if (evEnd <= evStart) {
+          return (evStart >= rangeStartIso && evStart <= rangeEndIso) ? [ev] : [];
+        }
+        if (evEnd < rangeStartIso || evStart > rangeEndIso) return [];
+
+        const totalDays = diffDaysIso(evStart, evEnd) + 1;
+        const loopStart = evStart > rangeStartIso ? evStart : rangeStartIso;
+        const loopEnd = evEnd < rangeEndIso ? evEnd : rangeEndIso;
+        const spanLabel = `${formatItDate(evStart).slice(0, 5)} → ${formatItDate(evEnd).slice(0, 5)}`;
+
+        const out = [];
+        let cur = loopStart;
+        while (cur && cur <= loopEnd) {
+          const dayIndex = diffDaysIso(evStart, cur) + 1;
+          out.push({
+            ...ev,
+            date: cur,
+            _masterEventId: ev._masterEventId || ev.id,
+            _isMultiDayPart: true,
+            _multiDayIndex: dayIndex,
+            _multiDayTotal: totalDays,
+            _multiDaySpanLabel: spanLabel
+          });
+          cur = addDaysIso(cur, 1);
+        }
+        return out;
+      }
+
       function getEventsInRange(startIso, endIso, visibleCalSet = null) {
         const out = [];
         (state.events || []).forEach(ev => {
           if (visibleCalSet && !visibleCalSet.has(ev.calendarId)) return;
           const isLocalRecurring = !ev.googleEventId && !ev.recurringEventId && ev.repeat && ev.repeat !== "none";
           if (isLocalRecurring) {
-            out.push(...expandLocalRecurringEvent(ev, startIso, endIso));
-          } else if (ev.date >= startIso && ev.date <= endIso) {
-            out.push(ev);
+            const occs = expandLocalRecurringEvent(ev, startIso, endIso);
+            occs.forEach(occ => out.push(...expandMultiDayInstance(occ, startIso, endIso)));
+          } else {
+            out.push(...expandMultiDayInstance(ev, startIso, endIso));
           }
         });
         return out.sort((a, b) => {
@@ -3385,12 +3464,14 @@
         });
       }
 
+
       function mapGoogleEvent(item, localCal, masterEvent = null) {
         const startRaw = item.start?.dateTime || item.start?.date || "";
         const endRaw = item.end?.dateTime || item.end?.date || "";
         const isAllDay = Boolean(startRaw && !startRaw.includes("T"));
 
-        let dateStr = "";
+                let dateStr = "";
+        let endDateStr = "";
         let startHm = "00:00";
         let endHm = "23:59";
 
@@ -3405,10 +3486,18 @@
 
         if (endRaw.includes("T")) {
           const ed = new Date(endRaw);
+          endDateStr = isoDate(ed);
+          if (ed.getHours() === 0 && ed.getMinutes() === 0 && endDateStr > dateStr) {
+            endDateStr = addDaysIso(endDateStr, -1) || endDateStr;
+          }
           endHm = `${String(ed.getHours()).padStart(2, "0")}:${String(ed.getMinutes()).padStart(2, "0")}`;
         } else if (endRaw) {
+          const rawEndIso = endRaw.slice(0, 10);
+          const inclusiveEnd = addDaysIso(rawEndIso, -1) || rawEndIso;
+          endDateStr = inclusiveEnd >= dateStr ? inclusiveEnd : dateStr;
           endHm = "";
         }
+
 
         const recSource = masterEvent?.recurrence || item.recurrence || [];
         const recParsed = parseGoogleRecurrence(recSource);
@@ -3450,6 +3539,7 @@
           allDay: isAllDay,
           title: item.summary || "(Senza titolo)",
           date: dateStr,
+          endDate: endDateStr || dateStr,
           start: startHm,
           end: endHm,
           calendarId: localCal.id,
@@ -3564,13 +3654,16 @@
 
         let startObj;
         let endObj;
+        const rawEndDate = (item.endDate && item.endDate >= pushDate) ? item.endDate : pushDate;
+
         if (isAllDay) {
-          const nextDay = addDaysIso(pushDate, 1) || pushDate;
+          const nextDay = addDaysIso(rawEndDate, 1) || pushDate;
           startObj = isPatch ? { date: pushDate, dateTime: null, timeZone: null } : { date: pushDate };
           endObj = isPatch ? { date: nextDay, dateTime: null, timeZone: null } : { date: nextDay };
         } else {
           const tz = getUserTimeZone();
           const [y, m, d] = pushDate.split("-").map(Number);
+          const [ey, emon, ed] = rawEndDate.split("-").map(Number);
           const [shRaw, smRaw] = (item.start || "09:00").split(":").map(Number);
           const [ehRaw, emRaw] = (item.end || "10:00").split(":").map(Number);
           const sh = Number.isFinite(shRaw) ? shRaw : 9;
@@ -3579,8 +3672,9 @@
           const em = Number.isFinite(emRaw) ? emRaw : 0;
 
           const startDt = new Date(y, (m || 1) - 1, d || 1, sh, sm, 0);
-          let endDt = new Date(y, (m || 1) - 1, d || 1, eh, em, 0);
+          let endDt = new Date(ey || y, ((emon || m) || 1) - 1, ed || d || 1, eh, em, 0);
           if (endDt <= startDt) endDt = new Date(startDt.getTime() + 3600000);
+
 
           const startIso = toLocalRfc3339(startDt);
           const endIso = toLocalRfc3339(endDt);
@@ -3793,14 +3887,23 @@
         return `${ev.start} – ${ev.end}`;
       }
 
+            function formatSpan(ev) {
+        const base = !ev.end ? ev.start : `${ev.start} – ${ev.end}`;
+        if (ev._isMultiDayPart && ev._multiDayTotal > 1) {
+          return `${base} • Giorno ${ev._multiDayIndex}/${ev._multiDayTotal} (${ev._multiDaySpanLabel})`;
+        }
+        return base;
+      }
+
       function renderBubbleView(canvas, days, evs, today) {
         const wrap = document.createElement("div");
         wrap.className = "week-bubbles";
         wrap.style.setProperty("--cols", String(days.length));
 
         days.forEach(d => {
+          const isWeekend = d.date.getDay() === 0 || d.date.getDay() === 6;
           const col = document.createElement("div");
-          col.className = `day-box ${d.iso === today ? "today" : ""}`;
+          col.className = `day-box ${isWeekend ? "weekend" : ""} ${d.iso === today ? "today" : ""}`;
           col.innerHTML = `
             <div class="day-top">
               <span class="day-lbl">${d.label}</span>
@@ -3809,9 +3912,10 @@
           `;
 
           const rawDayEvs = evs.filter(e => e.date === d.iso);
-          const allDayEvs = rawDayEvs.filter(e => !(e.start || "").includes(":"));
-          const timedEvs = rawDayEvs.filter(e => (e.start || "").includes(":"));
+          const allDayEvs = rawDayEvs.filter(e => !(e.start || "").includes(":") || e._isMultiDayPart);
+          const timedEvs = rawDayEvs.filter(e => (e.start || "").includes(":") && !e._isMultiDayPart);
           const dayEvs = [...allDayEvs, ...timedEvs];
+
 
           if (dayEvs.length === 0) {
             const emp = document.createElement("div");
@@ -3856,21 +3960,24 @@
         const wrap = document.createElement("div");
         wrap.className = "hour-wrap";
 
-        let htm = `<table class="hour-tbl"><thead><tr><th>Ora</th>`;
+    let htm = `<table class="hour-tbl"><thead><tr><th>Ora</th>`;
         days.forEach(d => {
-          htm += `<th${d.iso === today ? ' style="color:#a5b4fc;"' : ""}>${d.label} ${d.dayNum}</th>`;
+          const isWknd = d.date.getDay() === 0 || d.date.getDay() === 6;
+          htm += `<th class="${isWknd ? "weekend-col" : ""}"${d.iso === today ? ' style="color:#a5b4fc;"' : ""}>${d.label} ${d.dayNum}</th>`;
         });
         htm += `</tr></thead><tbody>`;
 
         htm += `<tr><td class="hr-lbl">Giorno</td>`;
         days.forEach(d => {
-          const allDayEvs = evs.filter(e => e.date === d.iso && !(e.start || "").includes(":"));
-          htm += `<td class="hr-cell">`;
+          const isWknd = d.date.getDay() === 0 || d.date.getDay() === 6;
+          const allDayEvs = evs.filter(e => e.date === d.iso && (!(e.start || "").includes(":") || e._isMultiDayPart));
+          htm += `<td class="hr-cell ${isWknd ? "weekend-col" : ""}">`;
           allDayEvs.forEach(e => {
             const cal = getCal(e.calendarId);
             const ro = !cal.writable || e.calendarId === "Festività in Italia";
             const isRecurring = Boolean(e.recurringEventId || (e.repeat && e.repeat !== "none"));
-            htm += `<button type="button" class="hr-pill" data-id="${esc(e._masterEventId || e.id)}" data-ro="${ro ? "1" : "0"}" style="border-left-color:${cal.color};">${isRecurring ? "🔁 " : ""}${esc(e.title)}</button>`;
+            const mdTag = (e._isMultiDayPart && e._multiDayTotal > 1) ? ` (${e._multiDayIndex}/${e._multiDayTotal})` : "";
+            htm += `<button type="button" class="hr-pill" data-id="${esc(e._masterEventId || e.id)}" data-ro="${ro ? "1" : "0"}" style="border-left-color:${cal.color};">${isRecurring ? "🔁 " : ""}${esc(e.title)}${mdTag}</button>`;
           });
           htm += `</td>`;
         });
@@ -3879,14 +3986,16 @@
         for (let hr = 6; hr <= 23; hr++) {
           htm += `<tr><td class="hr-lbl">${String(hr).padStart(2, "0")}:00</td>`;
           days.forEach(d => {
+            const isWknd = d.date.getDay() === 0 || d.date.getDay() === 6;
             const cellEvs = evs.filter(e => {
-              if (e.date !== d.iso) return false;
+              if (e.date !== d.iso || e._isMultiDayPart) return false;
               const st = e.start || "";
               if (!st.includes(":")) return false;
               const startHr = parseInt(st.split(":")[0], 10);
               return startHr === hr;
             });
-            htm += `<td class="hr-cell">`;
+            htm += `<td class="hr-cell ${isWknd ? "weekend-col" : ""}">`;
+
             cellEvs.forEach(e => {
               const cal = getCal(e.calendarId);
               const ro = !cal.writable || e.calendarId === "Festività in Italia";
@@ -5922,9 +6031,11 @@
           document.getElementById("evOpenedDateInput").value = ev.date || "";
           document.getElementById("evMasterDateInput").value = ev.masterDate || ev.date || "";
           document.getElementById("evRecurrenceScope").value = "series";
-          document.getElementById("evTitleInput").value = ev.title;
-          document.getElementById("evDateInput").value = ev.date;
-          document.getElementById("evAllDayInput").checked = isAllDay;
+          document.getElementById("evTitleInput").value = "";
+          document.getElementById("evDateInput").value = isoDate(new Date());
+          document.getElementById("evEndDateInput").value = isoDate(new Date());
+          document.getElementById("evAllDayInput").checked = false;
+
           document.getElementById("evStartInput").value = ev.start && ev.start.includes(":") ? ev.start : "09:00";
           document.getElementById("evEndInput").value = ev.end && ev.end.includes(":") ? ev.end : "10:00";
           document.getElementById("evNotesInput").value = ev.notes || "";
@@ -6300,10 +6411,13 @@
         const isSeriesInstance = Boolean(existing?.recurringEventId);
         const scope = isSeriesInstance ? (document.getElementById("evRecurrenceScope")?.value || "series") : "single";
 
-        const allDay = Boolean(document.getElementById("evAllDayInput")?.checked);
-        const formDate = document.getElementById("evDateInput").value;
-        const startVal = allDay ? "Tutto il giorno" : document.getElementById("evStartInput").value;
-        const endVal = allDay ? "" : document.getElementById("evEndInput").value;
+       const allDay = Boolean(document.getElementById("evAllDayInput")?.checked);
+       const formDate = document.getElementById("evDateInput").value;
+       const rawFormEndDate = document.getElementById("evEndDateInput").value;
+       const formEndDate = (rawFormEndDate && rawFormEndDate >= formDate) ? rawFormEndDate : formDate;
+       const startVal = allDay ? "Tutto il giorno" : document.getElementById("evStartInput").value;
+       const endVal = allDay ? "" : document.getElementById("evEndInput").value;
+
 
         let repeat = document.getElementById("evRepeatSelect")?.value || "none";
         let repeatInterval = Math.max(1, parseInt(document.getElementById("evRepeatIntervalInput")?.value, 10) || 1);
@@ -6357,6 +6471,7 @@
           masterDate: (isSeriesInstance && scope === "series") ? pushDate : formDate,
           title: document.getElementById("evTitleInput").value.trim(),
           date: formDate,
+          endDate: formEndDate,
           allDay,
           start: startVal,
           end: endVal,
