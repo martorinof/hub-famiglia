@@ -1727,8 +1727,233 @@
       opacity: 1;
       transform: translateY(0);
     }
+
+    /* FULLCALENDAR THEME INTEGRATION */
+    .fc-shell {
+      width: 100%;
+    }
+    .fc {
+      --fc-border-color: var(--border);
+      --fc-page-bg-color: transparent;
+      --fc-neutral-bg-color: var(--bg-panel-2);
+      --fc-list-event-hover-bg-color: var(--bg-panel-2);
+      --fc-today-bg-color: rgba(99, 102, 241, 0.14);
+      --fc-now-indicator-color: #f43f5e;
+      color: var(--text);
+      font-family: inherit;
+    }
+    .fc .fc-toolbar {
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px !important;
+    }
+    .fc .fc-toolbar-title {
+      font-size: 20px;
+      font-weight: 800;
+      text-transform: capitalize;
+      color: var(--text);
+    }
+    .fc .fc-button {
+      background: var(--bg-panel-2);
+      border: 1.5px solid var(--border);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 14px;
+      min-height: 40px;
+      padding: 6px 12px;
+      border-radius: 10px;
+      box-shadow: none !important;
+      text-transform: capitalize;
+    }
+    .fc .fc-button:hover {
+      border-color: var(--border-strong);
+      background: var(--bg-input);
+      color: var(--text);
+    }
+    .fc .fc-button-primary:not(:disabled).fc-button-active,
+    .fc .fc-button-primary:not(:disabled):active {
+      background: linear-gradient(135deg, #6366f1, #4f46e5);
+      border-color: transparent;
+      color: #fff;
+    }
+    .fc .fc-col-header-cell-cushion {
+      padding: 8px 4px;
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text);
+      text-decoration: none;
+    }
+    .fc .fc-daygrid-day-number {
+      font-weight: 800;
+      font-size: 14px;
+      padding: 6px 8px;
+      color: var(--text);
+      text-decoration: none;
+    }
+    .fc .fc-day-sat,
+    .fc .fc-day-sun {
+      background: rgba(148, 163, 184, 0.04);
+    }
+    .fc .fc-event {
+      border-radius: 8px;
+      padding: 2px 5px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      border-width: 0 0 0 4px;
+    }
+    .fc .fc-daygrid-event-dot {
+      display: none;
+    }
+    .fc .fc-list-day-cushion {
+      background: var(--bg-panel-2) !important;
+    }
+    .fc .fc-list-event-title,
+    .fc .fc-list-event-time {
+      color: var(--text);
+    }
+    .fc-embed-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .fc-embed-note {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: var(--bg-panel-2);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .fc-embed-frame {
+      width: 100%;
+      min-height: 620px;
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      background: #ffffff;
+    }
+
+    /* GEMINI ASSISTANT MODAL */
+    .gemini-modal-card {
+      max-width: 780px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 90vh;
+    }
+    .gemini-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: var(--bg-panel-2);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 13.5px;
+    }
+    .gemini-chat-log {
+      flex: 1;
+      min-height: 260px;
+      max-height: 44vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 12px;
+      background: var(--bg-input);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+    }
+    .gem-msg {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-width: 92%;
+      padding: 10px 14px;
+      border-radius: 14px;
+      font-size: 15.5px;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .gem-msg.user {
+      align-self: flex-end;
+      background: linear-gradient(135deg, #4f46e5, #6366f1);
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+    .gem-msg.model {
+      align-self: flex-start;
+      background: var(--bg-panel-2);
+      color: var(--text);
+      border: 1.5px solid var(--border);
+      border-bottom-left-radius: 4px;
+    }
+    .gem-msg.system {
+      align-self: center;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      color: var(--text);
+      font-size: 14px;
+      max-width: 100%;
+    }
+    .gem-action-card {
+      background: var(--bg-panel);
+      border: 1.5px solid rgba(99, 102, 241, 0.55);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .gem-action-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 15px;
+    }
+    .gem-action-meta {
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .gem-action-btns {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .gem-compose {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+    .gem-compose .input {
+      flex: 1;
+    }
+    .btn-mic-recording {
+      background: linear-gradient(135deg, #ef4444, #dc2626) !important;
+      color: #fff !important;
+      border-color: transparent !important;
+      animation: gemPulse 1.1s infinite;
+    }
+    @keyframes gemPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.45); }
+      50% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+    }
   </style>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@fullcalendar/core@6.1.15/locales/it.global.min.js" defer></script>
 </head>
 <body>
   <div class="container">
@@ -1755,7 +1980,7 @@
         <button class="btn btn-sm" id="themeBtn" type="button">Tema: Scuro</button>
         <button class="btn btn-sm" id="fullscreenBtn" type="button" title="Attiva o esci da schermo intero">⛶ Fullscreen</button>
         <a class="btn btn-sm btn-yt" href="https://www.youtube.com" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">YouTube</a>
-        <a class="btn btn-sm btn-live" href="https://gemini.google.com" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">Gemini Live</a>
+        <button class="btn btn-sm btn-live" id="geminiOpenBtn" type="button">✨ Gemini</button>
         <button class="btn btn-sm btn-frame" id="frameOpenBtn" type="button">Cornice Foto</button>
         <button class="btn btn-sm btn-backup" id="backupOpenBtn" type="button">💾 Backup</button>
         <button class="btn btn-sm" id="settingsOpenBtn" type="button">Impostazioni</button>
@@ -1793,14 +2018,19 @@
             <span class="badge" id="wkEventsBadge">0 impegni</span>
             <span class="badge" id="wkLabel"></span>
           </div>
-          <div class="week-nav">
-            <button class="btn btn-sm" id="prevWkBtn" type="button">&larr; Prec</button>
-            <button class="btn btn-sm" id="todayWkBtn" type="button">Oggi</button>
-            <button class="btn btn-sm" id="nextWkBtn" type="button">Succ &rarr;</button>
-            <button class="btn btn-sm" id="span1Btn" type="button">1G</button>
-            <button class="btn btn-sm active" id="span3Btn" type="button">3G</button>
-            <button class="btn btn-sm" id="span7Btn" type="button">7G</button>
-            <button class="btn btn-sm" id="viewModeBtn" type="button">Vista Griglia Ore</button>
+          <div class="week-nav" id="calHeaderNav">
+            <span id="legacyCalNav" style="display:inline-flex; gap:8px; flex-wrap:wrap; align-items:center;">
+              <button class="btn btn-sm" id="prevWkBtn" type="button">&larr; Prec</button>
+              <button class="btn btn-sm" id="todayWkBtn" type="button">Oggi</button>
+              <button class="btn btn-sm" id="nextWkBtn" type="button">Succ &rarr;</button>
+              <button class="btn btn-sm" id="span1Btn" type="button">1G</button>
+              <button class="btn btn-sm active" id="span3Btn" type="button">3G</button>
+              <button class="btn btn-sm" id="span7Btn" type="button">7G</button>
+            </span>
+            <button class="btn btn-sm" id="viewFcBtn" type="button" title="Vista calendario interattiva stile Google Calendar">📅 Completo</button>
+            <button class="btn btn-sm" id="viewBubblesBtn" type="button" title="Schede giornaliere touch a fumetti">💬 Fumetti</button>
+            <button class="btn btn-sm" id="viewHoursBtn" type="button" title="Tabella oraria semplice">🕒 Griglia</button>
+            <button class="btn btn-sm" id="viewEmbedBtn" type="button" title="Embed ufficiale Google Calendar (sola lettura)">🌐 Embed</button>
           </div>
         </div>
         <div id="calCanvas"></div>
@@ -2028,6 +2258,22 @@
           <label class="lbl" for="setClientId">Google Client ID</label>
           <input class="input" id="setClientId" type="text" placeholder="Inserisci Google Client ID..." />
         </div>
+        <div class="field full">
+          <label class="lbl" for="setGeminiKey">Gemini API Key (Google AI Studio — salvata solo su questo dispositivo)</label>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <input class="input" id="setGeminiKey" type="password" autocomplete="off" placeholder="AIza..." style="flex:1;" />
+            <button class="btn btn-sm" id="toggleGeminiKeyVisBtn" type="button">Mostra</button>
+          </div>
+          <span class="hint" style="font-size:13px;">Generala gratis su <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="color:#a5b4fc;">aistudio.google.com/apikey</a>. Non viene mai salvata nel codice su GitHub.</span>
+        </div>
+        <div class="field full">
+          <label class="lbl" for="setGeminiModel">Modello Gemini</label>
+          <select class="select" id="setGeminiModel">
+            <option value="gemini-2.5-flash">gemini-2.5-flash (Consigliato — veloce e preciso)</option>
+            <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (Leggerissimo)</option>
+            <option value="gemini-2.5-pro">gemini-2.5-pro (Massima capacità)</option>
+          </select>
+        </div>
       </div>
 
       <div class="field full">
@@ -2088,6 +2334,47 @@
         <button class="btn" id="cancelTouchAddBtn" type="button">Annulla</button>
         <button class="btn btn-primary" id="confirmTouchAddBtn" type="button">&#10003; Conferma</button>
       </div>
+    </div>
+  </div>
+
+  <!-- GEMINI ASSISTANT MODAL -->
+  <div class="modal" id="geminiModal" role="dialog" aria-modal="true">
+    <div class="modal-card gemini-modal-card">
+      <div class="modal-top">
+        <div>
+          <h3 class="modal-title">✨ Assistente Famiglia Gemini</h3>
+          <span class="hint" id="geminiStatusHint" style="font-size:13px;">Aggiungi impegni su Google Calendar, pasti, spesa o punti bimbi scrivendo o parlando.</span>
+        </div>
+        <button class="x-btn" id="closeGeminiBtn" type="button">&times;</button>
+      </div>
+
+      <div class="gemini-toolbar">
+        <label style="display:inline-flex; align-items:center; gap:8px; cursor:pointer; font-weight:700;">
+          <input type="checkbox" id="geminiAutoExecChk" />
+          <span>Salva subito senza chiedere conferma</span>
+        </label>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <button class="btn btn-xs" id="geminiClearChatBtn" type="button">↺ Nuova Chat</button>
+          <button class="btn btn-xs" id="geminiGoSettingsBtn" type="button">🔑 API Key</button>
+          <a class="btn btn-xs" href="https://gemini.google.com" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">🌐 Gemini Live</a>
+        </div>
+      </div>
+
+      <div class="quick-chips-row">
+        <button class="quick-chip gem-quick-chip" data-prompt="Cosa abbiamo in programma oggi e domani?" type="button">📋 Impegni oggi/domani</button>
+        <button class="quick-chip gem-quick-chip" data-prompt="Aggiungi nuoto per Nicolò giovedì prossimo dalle 17:00 alle 18:00" type="button">🏊 Nuoto Nicolò</button>
+        <button class="quick-chip gem-quick-chip" data-prompt="Metti pasta al pesto per cena stasera" type="button">🍝 Cena stasera</button>
+        <button class="quick-chip gem-quick-chip" data-prompt="Aggiungi latte e pane alla lista della spesa" type="button">🛒 Aggiungi spesa</button>
+        <button class="quick-chip gem-quick-chip" data-prompt="Dai 1 stellina a Giorgia perché ha riordinato la cameretta" type="button">⭐ Stellina Giorgia</button>
+      </div>
+
+      <div class="gemini-chat-log" id="geminiChatLog"></div>
+
+      <form class="gem-compose" id="geminiForm">
+        <button class="btn" id="geminiMicBtn" type="button" title="Parla con il microfono">🎙️ Parla</button>
+        <input class="input" id="geminiPromptInput" type="text" placeholder="Es. Aggiungi visita pediatra per Giorgia lunedì alle 16:30..." autocomplete="off" />
+        <button class="btn btn-primary" id="geminiSendBtn" type="submit">Invia</button>
+      </form>
     </div>
   </div>
 
@@ -2275,11 +2562,15 @@
         return {
           account: MAIN_ACCOUNT,
           clientId: "",
+          geminiApiKey: "",
+          geminiModel: "gemini-2.5-flash",
+          geminiAutoExec: false,
           lastSync: "",
           theme: "dark",
           spanDays: 3,
           weather: { city: "Floridia", lat: 37.0819, lon: 15.1517 },
-          calView: "bubbles",
+          calView: "fc",
+          fcSubView: "timeGridWeek",
           weekOffset: 0,
           calendars: DEFAULT_CALS.map(c => ({ ...c, visible: true, googleId: null })),
           events: [],
@@ -2408,6 +2699,10 @@
           Array.isArray(p.calendars) ? p.calendars.map(x => [x.id, x]) : []
         );
         const clientId = (p.clientId || p.googleClientId || "").trim();
+        const geminiApiKey = (p.geminiApiKey || "").trim();
+        const geminiModel = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.5-pro"].includes(p.geminiModel)
+          ? p.geminiModel
+          : "gemini-2.5-flash";
         const account = typeof p.account === "string"
           ? p.account.trim()
           : (typeof p.googleAccount === "string" ? p.googleAccount.trim() : MAIN_ACCOUNT);
@@ -2416,6 +2711,9 @@
           ...def,
           account,
           clientId,
+          geminiApiKey,
+          geminiModel,
+          geminiAutoExec: Boolean(p.geminiAutoExec),
           lastSync: preserveEvents ? (state?.lastSync || p.lastSync || "") : (p.lastSync || ""),
           theme: ["dark", "light", "sepia"].includes(p.theme) ? p.theme : "dark",
           spanDays: [1, 3, 7].includes(Number(p.spanDays)) ? Number(p.spanDays) : 3,
@@ -2424,7 +2722,8 @@
             lat: Number.isFinite(Number(p.weather?.lat)) ? Number(p.weather.lat) : 37.0819,
             lon: Number.isFinite(Number(p.weather?.lon)) ? Number(p.weather.lon) : 15.1517
           },
-          calView: p.calView === "hours" ? "hours" : "bubbles",
+          calView: ["fc", "bubbles", "hours", "embed"].includes(p.calView) ? p.calView : "fc",
+          fcSubView: ["dayGridMonth", "timeGridWeek", "timeGridThreeDay", "timeGridDay", "listWeek"].includes(p.fcSubView) ? p.fcSubView : "timeGridWeek",
           weekOffset: Number(p.weekOffset) || 0,
           calendars: DEFAULT_CALS.map(c => {
             const saved = mapSavedCal.get(c.id) || (c.id === "francescomartorino@gmail.com" ? mapSavedCal.get("Famiglia") : null);
@@ -2567,10 +2866,14 @@
           exportedAt: new Date().toISOString(),
           account: typeof state.account === "string" ? state.account : MAIN_ACCOUNT,
           clientId: state.clientId || "",
+          geminiApiKey: state.geminiApiKey || "",
+          geminiModel: state.geminiModel || "gemini-2.5-flash",
+          geminiAutoExec: Boolean(state.geminiAutoExec),
           theme: state.theme,
           spanDays: state.spanDays,
           weather: state.weather,
           calView: state.calView,
+          fcSubView: state.fcSubView,
           weekOffset: state.weekOffset,
           calendars: state.calendars.map(c => ({
             id: c.id,
@@ -3846,8 +4149,342 @@
         });
       }
 
+      let fcInstance = null;
+
+      function contrastTextForHex(hex) {
+        const clean = String(hex || "").replace("#", "");
+        if (clean.length !== 6) return "#ffffff";
+        const r = parseInt(clean.slice(0, 2), 16);
+        const g = parseInt(clean.slice(2, 4), 16);
+        const b = parseInt(clean.slice(4, 6), 16);
+        const yiq = ((r * 299) + (g * 587) + (b * 114)) / 1000;
+        return yiq >= 155 ? "#0f172a" : "#ffffff";
+      }
+
+      function destroyFcInstance() {
+        if (fcInstance) {
+          try { fcInstance.destroy(); } catch (_) {}
+          fcInstance = null;
+        }
+      }
+
+      function getFcEventsForWindow(startIso, endIso, visibleSet) {
+        const rawList = [];
+        (state.events || []).forEach(ev => {
+          if (visibleSet && !visibleSet.has(ev.calendarId)) return;
+          const isLocalRecurring = !ev.googleEventId && !ev.recurringEventId && ev.repeat && ev.repeat !== "none";
+          if (isLocalRecurring) {
+            rawList.push(...expandLocalRecurringEvent(ev, startIso, endIso));
+          } else {
+            const evStart = ev.date;
+            const evEnd = (ev.endDate && ev.endDate >= evStart) ? ev.endDate : evStart;
+            if (evStart && evEnd >= startIso && evStart <= endIso) {
+              rawList.push(ev);
+            }
+          }
+        });
+
+        return rawList.map(ev => {
+          const cal = getCal(ev.calendarId);
+          const ro = !cal.writable || ev.calendarId === "Festività in Italia";
+          const isAllDay = Boolean(ev.allDay || !(ev.start || "").includes(":"));
+          const evStart = ev.date;
+          const evEnd = (ev.endDate && ev.endDate >= evStart) ? ev.endDate : evStart;
+          const isRecurring = Boolean(ev.recurringEventId || (ev.repeat && ev.repeat !== "none"));
+          const titlePrefix = isRecurring ? "🔁 " : "";
+
+          let fcStart;
+          let fcEnd;
+          if (isAllDay) {
+            fcStart = evStart;
+            fcEnd = addDaysIso(evEnd, 1) || evEnd;
+          } else {
+            const stHm = ev.start && ev.start.includes(":") ? ev.start : "09:00";
+            fcStart = `${evStart}T${stHm}:00`;
+            let endHm = ev.end && ev.end.includes(":") ? ev.end : "";
+            if (!endHm || (evEnd === evStart && endHm <= stHm)) {
+              const [hh, mm] = stHm.split(":").map(Number);
+              const dTmp = new Date(2000, 0, 1, (hh || 9) + 1, mm || 0, 0);
+              endHm = `${String(dTmp.getHours()).padStart(2, "0")}:${String(dTmp.getMinutes()).padStart(2, "0")}`;
+              fcEnd = `${evStart}T${endHm}:00`;
+            } else {
+              fcEnd = `${evEnd}T${endHm}:00`;
+            }
+          }
+
+          return {
+            id: ev.id,
+            title: `${titlePrefix}${ev.title}`,
+            start: fcStart,
+            end: fcEnd,
+            allDay: isAllDay,
+            editable: !ro && !ev._masterEventId,
+            backgroundColor: cal.color,
+            borderColor: cal.color,
+            textColor: contrastTextForHex(cal.color),
+            extendedProps: {
+              masterEventId: ev._masterEventId || ev.id,
+              readonly: ro,
+              calendarLabel: cal.label
+            }
+          };
+        });
+      }
+
+      async function handleFcEventTimeChange(info, isResize) {
+        const fcEv = info.event;
+        const masterId = fcEv.extendedProps?.masterEventId || fcEv.id;
+        const target = state.events.find(x => x.id === masterId);
+        if (!target || fcEv.extendedProps?.readonly) {
+          info.revert();
+          toast("Questo impegno è in sola lettura.");
+          return;
+        }
+        const isAllDay = fcEv.allDay;
+        const startDt = fcEv.start;
+        if (!startDt) {
+          info.revert();
+          return;
+        }
+        const nextDate = isoDate(startDt);
+        let nextEndDate = nextDate;
+        let nextStart = target.start;
+        let nextEnd = target.end;
+
+        if (isAllDay) {
+          if (fcEv.end) {
+            const exclEnd = isoDate(fcEv.end);
+            const inclEnd = addDaysIso(exclEnd, -1);
+            nextEndDate = (inclEnd && inclEnd >= nextDate) ? inclEnd : nextDate;
+          }
+          nextStart = "Tutto il giorno";
+          nextEnd = "";
+        } else {
+          nextStart = `${String(startDt.getHours()).padStart(2, "0")}:${String(startDt.getMinutes()).padStart(2, "0")}`;
+          const endDt = fcEv.end || new Date(startDt.getTime() + 3600000);
+          nextEndDate = isoDate(endDt);
+          nextEnd = `${String(endDt.getHours()).padStart(2, "0")}:${String(endDt.getMinutes()).padStart(2, "0")}`;
+        }
+
+        target.date = nextDate;
+        target.endDate = nextEndDate;
+        target.allDay = isAllDay;
+        target.start = nextStart;
+        target.end = nextEnd;
+
+        save();
+        if (document.getElementById("pageSheetOverlay").classList.contains("open")) {
+          openPageSheet(currentActiveSheet);
+        }
+        const pushPayload = { ...target, _pushDate: target.date };
+        const pushed = await pushEventToGoogle(pushPayload, true, "single");
+        if (pushed) {
+          target.googleEventId = pushPayload.googleEventId;
+          target.googleCalendarId = pushPayload.googleCalendarId;
+          save();
+        }
+        toast(isResize ? "Durata impegno aggiornata." : "Impegno spostato.");
+      }
+
+      function renderFullCalendarView(canvas, visibleSet) {
+        if (typeof window.FullCalendar === "undefined") {
+          destroyFcInstance();
+          const days = periodDays(state.weekOffset, state.spanDays || 3);
+          const evs = getEventsInRange(days[0].iso, days[days.length - 1].iso, visibleSet);
+          renderBubbleView(canvas, days, evs, isoDate(new Date()));
+          return;
+        }
+
+        if (fcInstance && document.getElementById("fcMount")) {
+          fcInstance.refetchEvents();
+          return;
+        }
+
+        destroyFcInstance();
+        canvas.innerHTML = `<div class="fc-shell"><div id="fcMount"></div></div>`;
+        const mountEl = document.getElementById("fcMount");
+
+        fcInstance = new window.FullCalendar.Calendar(mountEl, {
+          locale: "it",
+          firstDay: 1,
+          initialView: state.fcSubView || "timeGridWeek",
+          height: "auto",
+          contentHeight: 640,
+          nowIndicator: true,
+          navLinks: true,
+          selectable: true,
+          selectMirror: true,
+          editable: true,
+          dayMaxEvents: 4,
+          slotMinTime: "06:00:00",
+          slotMaxTime: "23:30:00",
+          slotDuration: "00:30:00",
+          allDayText: "Giorno",
+          noEventsText: "Nessun impegno in questo periodo",
+          views: {
+            timeGridThreeDay: {
+              type: "timeGrid",
+              duration: { days: 3 },
+              buttonText: "3 Giorni"
+            }
+          },
+          buttonText: {
+            today: "Oggi",
+            month: "Mese",
+            week: "Settimana",
+            day: "Giorno",
+            list: "Agenda"
+          },
+          headerToolbar: {
+            left: "prev,next today",
+            center: "title",
+            right: "dayGridMonth,timeGridWeek,timeGridThreeDay,timeGridDay,listWeek"
+          },
+          events: function (fetchInfo, successCallback) {
+            const curVisible = new Set(state.calendars.filter(c => c.visible).map(c => c.id));
+            const startIso = isoDate(fetchInfo.start);
+            const endDt = new Date(fetchInfo.end.getTime() - 86400000);
+            const endIso = isoDate(endDt);
+            const items = getFcEventsForWindow(startIso, endIso, curVisible);
+            successCallback(items);
+          },
+          datesSet: function (info) {
+            if (state.fcSubView !== info.view.type) {
+              state.fcSubView = info.view.type;
+              save();
+            }
+            const curVisible = new Set(state.calendars.filter(c => c.visible).map(c => c.id));
+            const startIso = isoDate(info.start);
+            const endIso = isoDate(new Date(info.end.getTime() - 86400000));
+            const count = getFcEventsForWindow(startIso, endIso, curVisible).length;
+            document.getElementById("wkLabel").textContent = info.view.title;
+            document.getElementById("wkEventsBadge").textContent =
+              `${count} ${count === 1 ? "impegno" : "impegni"}`;
+          },
+          select: function (info) {
+            if (fcInstance) fcInstance.unselect();
+            const startDate = isoDate(info.start);
+            if (info.allDay) {
+              const exclEnd = isoDate(info.end);
+              const inclEnd = addDaysIso(exclEnd, -1);
+              openEvModal(null, {
+                date: startDate,
+                endDate: (inclEnd && inclEnd >= startDate) ? inclEnd : startDate,
+                allDay: true
+              });
+            } else {
+              const endDt = info.end || new Date(info.start.getTime() + 3600000);
+              openEvModal(null, {
+                date: startDate,
+                endDate: isoDate(endDt),
+                allDay: false,
+                start: `${String(info.start.getHours()).padStart(2, "0")}:${String(info.start.getMinutes()).padStart(2, "0")}`,
+                end: `${String(endDt.getHours()).padStart(2, "0")}:${String(endDt.getMinutes()).padStart(2, "0")}`
+              });
+            }
+          },
+          eventClick: function (info) {
+            const masterId = info.event.extendedProps?.masterEventId || info.event.id;
+            if (info.event.extendedProps?.readonly) {
+              toast("Festività in Italia è in sola lettura.");
+              return;
+            }
+            const targetEv = state.events.find(x => x.id === masterId);
+            if (targetEv) openEvModal(targetEv);
+          },
+          eventDrop: function (info) {
+            handleFcEventTimeChange(info, false);
+          },
+          eventResize: function (info) {
+            handleFcEventTimeChange(info, true);
+          }
+        });
+
+        fcInstance.render();
+      }
+
+      function renderGoogleEmbedView(canvas) {
+        destroyFcInstance();
+        const tz = getUserTimeZone();
+        const visibleCals = state.calendars.filter(c => c.visible);
+        const srcPairs = [];
+        const seenSrc = new Set();
+
+        visibleCals.forEach(c => {
+          const gid = (c.googleId && c.googleId !== "primary")
+            ? c.googleId
+            : (c.id.includes("@") ? c.id : "");
+          if (gid && !seenSrc.has(gid.toLowerCase())) {
+            seenSrc.add(gid.toLowerCase());
+            srcPairs.push({ src: gid, color: c.color });
+          }
+        });
+
+        if (srcPairs.length === 0) {
+          const fallbackEmail = getActiveAccount() || MAIN_ACCOUNT;
+          srcPairs.push({ src: fallbackEmail, color: "#6366f1" });
+        }
+
+        const params = [
+          `ctz=${encodeURIComponent(tz)}`,
+          "wkst=2",
+          "showTitle=0",
+          "showPrint=0",
+          "showTabs=1",
+          "showCalendars=1",
+          "mode=WEEK"
+        ];
+        srcPairs.forEach(p => {
+          params.push(`src=${encodeURIComponent(p.src)}`);
+          params.push(`color=${encodeURIComponent(p.color)}`);
+        });
+
+        const embedUrl = `https://calendar.google.com/calendar/embed?${params.join("&")}`;
+        document.getElementById("wkLabel").textContent = `Google Calendar Embed (${getActiveAccount() || MAIN_ACCOUNT})`;
+        document.getElementById("wkEventsBadge").textContent = "Sola lettura";
+
+        canvas.innerHTML = `
+          <div class="fc-embed-wrap">
+            <div class="fc-embed-note">
+              <span><strong>🌐 Embed Ufficiale Google Calendar:</strong> vista in sola lettura (mostra i calendari condivisi se questo browser ha la sessione Google attiva o se i calendari sono pubblici). Per aggiungere o trascinare impegni usa <strong>📅 Completo</strong> o <strong>+ Impegno</strong>.</span>
+              <a class="btn btn-xs" href="https://calendar.google.com" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">Apri Google Calendar ↗</a>
+            </div>
+            <iframe class="fc-embed-frame" src="${esc(embedUrl)}" frameborder="0" scrolling="no" title="Google Calendar Embed"></iframe>
+          </div>
+        `;
+      }
+
       // CALENDAR
       function renderCalendar() {
+        const mode = state.calView || "fc";
+        const legacyNav = document.getElementById("legacyCalNav");
+        const viewBtns = {
+          fc: document.getElementById("viewFcBtn"),
+          bubbles: document.getElementById("viewBubblesBtn"),
+          hours: document.getElementById("viewHoursBtn"),
+          embed: document.getElementById("viewEmbedBtn")
+        };
+
+        Object.entries(viewBtns).forEach(([k, btn]) => {
+          if (btn) btn.classList.toggle("active", mode === k);
+        });
+        if (legacyNav) {
+          legacyNav.style.display = (mode === "bubbles" || mode === "hours") ? "inline-flex" : "none";
+        }
+
+        const visibleSet = new Set(state.calendars.filter(c => c.visible).map(c => c.id));
+        const canvas = document.getElementById("calCanvas");
+
+        if (mode === "fc") {
+          renderFullCalendarView(canvas, visibleSet);
+          return;
+        }
+        if (mode === "embed") {
+          renderGoogleEmbedView(canvas);
+          return;
+        }
+
+        destroyFcInstance();
         const span = state.spanDays || 3;
         const days = periodDays(state.weekOffset, span);
         const lastIdx = days.length - 1;
@@ -3863,21 +4500,15 @@
           ? `${days[0].label} ${days[0].dayNum}/${days[0].date.getMonth() + 1}/${days[0].date.getFullYear()}`
           : `${days[0].dayNum}/${days[0].date.getMonth() + 1} – ${days[lastIdx].dayNum}/${days[lastIdx].date.getMonth() + 1}/${days[lastIdx].date.getFullYear()}`;
 
-        const visibleSet = new Set(state.calendars.filter(c => c.visible).map(c => c.id));
         const evs = getEventsInRange(startIso, endIso, visibleSet);
 
         const periodWord = span === 1 ? "oggi" : span === 3 ? "nei 3 giorni" : "questa settimana";
         document.getElementById("wkEventsBadge").textContent =
           `${evs.length} ${evs.length === 1 ? "impegno" : "impegni"} ${periodWord}`;
 
-        const modeBtn = document.getElementById("viewModeBtn");
-        const canvas = document.getElementById("calCanvas");
-
-        if (state.calView === "hours") {
-          modeBtn.textContent = "Vista a Fumetti";
+        if (mode === "hours") {
           renderHourView(canvas, days, evs, today);
         } else {
-          modeBtn.textContent = "Vista Griglia Ore";
           renderBubbleView(canvas, days, evs, today);
         }
       }
@@ -6016,7 +6647,7 @@
         }
       }
 
-      function openEvModal(ev) {
+      function openEvModal(ev, prefill = null) {
         const modal = document.getElementById("eventModal");
         const delBtn = document.getElementById("delEvBtn");
         if (ev) {
@@ -6031,10 +6662,10 @@
           document.getElementById("evOpenedDateInput").value = ev.date || "";
           document.getElementById("evMasterDateInput").value = ev.masterDate || ev.date || "";
           document.getElementById("evRecurrenceScope").value = "series";
-          document.getElementById("evTitleInput").value = "";
-          document.getElementById("evDateInput").value = isoDate(new Date());
-          document.getElementById("evEndDateInput").value = isoDate(new Date());
-          document.getElementById("evAllDayInput").checked = false;
+          document.getElementById("evTitleInput").value = ev.title || "";
+          document.getElementById("evDateInput").value = ev.date || isoDate(new Date());
+          document.getElementById("evEndDateInput").value = ev.endDate || ev.date || isoDate(new Date());
+          document.getElementById("evAllDayInput").checked = isAllDay;
 
           document.getElementById("evStartInput").value = ev.start && ev.start.includes(":") ? ev.start : "09:00";
           document.getElementById("evEndInput").value = ev.end && ev.end.includes(":") ? ev.end : "10:00";
@@ -6048,6 +6679,9 @@
           fillEvCalSelect(ev.calendarId);
           delBtn.style.display = "inline-flex";
         } else {
+          const todayIso = isoDate(new Date());
+          const pDate = prefill?.date || todayIso;
+          const pEndDate = (prefill?.endDate && prefill.endDate >= pDate) ? prefill.endDate : pDate;
           editingEventMeta = { extraRruleParts: [], origRepeat: "none" };
           document.getElementById("eventModalTitle").textContent = "Nuovo Impegno";
           document.getElementById("evIdInput").value = "";
@@ -6055,19 +6689,20 @@
           document.getElementById("evOpenedDateInput").value = "";
           document.getElementById("evMasterDateInput").value = "";
           document.getElementById("evRecurrenceScope").value = "series";
-          document.getElementById("evTitleInput").value = "";
-          document.getElementById("evDateInput").value = isoDate(new Date());
-          document.getElementById("evAllDayInput").checked = false;
-          document.getElementById("evStartInput").value = "09:00";
-          document.getElementById("evEndInput").value = "10:00";
-          document.getElementById("evNotesInput").value = "";
-          document.getElementById("evRepeatSelect").value = "none";
+          document.getElementById("evTitleInput").value = prefill?.title || "";
+          document.getElementById("evDateInput").value = pDate;
+          document.getElementById("evEndDateInput").value = pEndDate;
+          document.getElementById("evAllDayInput").checked = Boolean(prefill?.allDay);
+          document.getElementById("evStartInput").value = prefill?.start && prefill.start.includes(":") ? prefill.start : "09:00";
+          document.getElementById("evEndInput").value = prefill?.end && prefill.end.includes(":") ? prefill.end : "10:00";
+          document.getElementById("evNotesInput").value = prefill?.notes || "";
+          document.getElementById("evRepeatSelect").value = prefill?.repeat || "none";
           document.getElementById("evRepeatIntervalInput").value = "1";
           document.getElementById("evRepeatEndMode").value = "never";
           document.getElementById("evRepeatUntilInput").value = "";
           document.getElementById("evRepeatCountInput").value = "10";
-          document.getElementById("evAlertSelect").value = "15";
-          fillEvCalSelect("francescomartorino@gmail.com");
+          document.getElementById("evAlertSelect").value = prefill?.alertMinutes ?? "15";
+          fillEvCalSelect(prefill?.calendarId || "francescomartorino@gmail.com");
           delBtn.style.display = "none";
         }
 
@@ -6085,6 +6720,15 @@
       function openSettings() {
         document.getElementById("setAccountEmail").value = typeof state.account === "string" ? state.account : MAIN_ACCOUNT;
         document.getElementById("setClientId").value = state.clientId;
+        const gKeyInp = document.getElementById("setGeminiKey");
+        if (gKeyInp) {
+          gKeyInp.value = state.geminiApiKey || "";
+          gKeyInp.type = "password";
+          const tBtn = document.getElementById("toggleGeminiKeyVisBtn");
+          if (tBtn) tBtn.textContent = "Mostra";
+        }
+        const gModelSel = document.getElementById("setGeminiModel");
+        if (gModelSel) gModelSel.value = state.geminiModel || "gemini-2.5-flash";
         draftColors = {};
         state.calendars.forEach(c => { draftColors[c.id] = c.color; });
         paintCalColorList();
@@ -6381,10 +7025,19 @@
       document.getElementById("todayWkBtn").addEventListener("click", () => { state.weekOffset = 0; renderCalendar(); });
       document.getElementById("nextWkBtn").addEventListener("click", () => { state.weekOffset++; renderCalendar(); });
 
-      document.getElementById("viewModeBtn").addEventListener("click", () => {
-        state.calView = state.calView === "bubbles" ? "hours" : "bubbles";
-        save();
-        renderCalendar();
+      [
+        ["viewFcBtn", "fc"],
+        ["viewBubblesBtn", "bubbles"],
+        ["viewHoursBtn", "hours"],
+        ["viewEmbedBtn", "embed"]
+      ].forEach(([btnId, mode]) => {
+        const el = document.getElementById(btnId);
+        if (!el) return;
+        el.addEventListener("click", () => {
+          state.calView = mode;
+          save();
+          renderCalendar();
+        });
       });
 
       document.getElementById("newEvBtn").addEventListener("click", () => openEvModal(null));
@@ -6577,6 +7230,17 @@
       document.getElementById("closeSettingsBtn").addEventListener("click", closeSettings);
       document.getElementById("cancelSettingsBtn").addEventListener("click", closeSettings);
 
+      const toggleGemVisBtn = document.getElementById("toggleGeminiKeyVisBtn");
+      if (toggleGemVisBtn) {
+        toggleGemVisBtn.addEventListener("click", () => {
+          const inp = document.getElementById("setGeminiKey");
+          if (!inp) return;
+          const isPwd = inp.type === "password";
+          inp.type = isPwd ? "text" : "password";
+          toggleGemVisBtn.textContent = isPwd ? "Nascondi" : "Mostra";
+        });
+      }
+
       document.getElementById("resetCalColorsBtn").addEventListener("click", () => {
         DEFAULT_CALS.forEach(def => { draftColors[def.id] = def.color; });
         paintCalColorList();
@@ -6587,6 +7251,8 @@
         const prevClientId = (state.clientId || "").trim();
         const nextAccount = document.getElementById("setAccountEmail").value.trim();
         const nextClientId = document.getElementById("setClientId").value.trim();
+        const nextGeminiKey = (document.getElementById("setGeminiKey")?.value || "").trim();
+        const nextGeminiModel = document.getElementById("setGeminiModel")?.value || "gemini-2.5-flash";
 
         if (nextAccount && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextAccount)) {
           toast("Inserisci un indirizzo email Google valido (oppure lascia vuoto).");
@@ -6595,6 +7261,8 @@
 
         state.account = nextAccount;
         state.clientId = nextClientId;
+        state.geminiApiKey = nextGeminiKey;
+        state.geminiModel = nextGeminiModel;
         state.calendars.forEach(c => {
           if (draftColors[c.id]) c.color = draftColors[c.id];
         });
@@ -6716,11 +7384,631 @@
         });
       }, 15000);
 
+      // ============================================================
+      // GEMINI ASSISTANT (GOOGLE AI STUDIO + FUNCTION CALLING + VOICE)
+      // ============================================================
+      let geminiHistory = [];
+      let geminiBusy = false;
+      let speechRec = null;
+      let isListeningMic = false;
+      let mediaRec = null;
+      let mediaChunks = [];
+
+      function getGeminiToolDeclarations() {
+        const writableIds = writableCals().map(c => c.id);
+        return [{
+          functionDeclarations: [
+            {
+              name: "create_calendar_event",
+              description: "Crea un nuovo impegno nel calendario della famiglia e lo sincronizza con Google Calendar.",
+              parameters: {
+                type: "OBJECT",
+                properties: {
+                  title: { type: "STRING", description: "Titolo breve dell'impegno" },
+                  calendarId: { type: "STRING", enum: writableIds, description: "ID del calendario familiare destinatario" },
+                  date: { type: "STRING", description: "Data inizio in formato YYYY-MM-DD" },
+                  endDate: { type: "STRING", description: "Data fine opzionale in formato YYYY-MM-DD" },
+                  allDay: { type: "BOOLEAN", description: "True se dura tutto il giorno" },
+                  start: { type: "STRING", description: "Ora inizio HH:MM (24h), es. 17:00" },
+                  end: { type: "STRING", description: "Ora fine HH:MM (24h), es. 18:00" },
+                  notes: { type: "STRING", description: "Luogo o note aggiuntive opzionali" },
+                  repeat: { type: "STRING", enum: ["none", "daily", "weekly", "monthly", "yearly"] },
+                  alertMinutes: { type: "STRING", enum: ["none", "0", "5", "15", "30", "60", "1440"] }
+                },
+                required: ["title", "calendarId", "date"]
+              }
+            },
+            {
+              name: "list_calendar_events",
+              description: "Legge gli impegni presenti nei calendari familiari in un intervallo di date.",
+              parameters: {
+                type: "OBJECT",
+                properties: {
+                  startDate: { type: "STRING", description: "Data inizio YYYY-MM-DD" },
+                  endDate: { type: "STRING", description: "Data fine YYYY-MM-DD" },
+                  calendarId: { type: "STRING", description: "ID calendario opzionale per filtrare" }
+                },
+                required: ["startDate", "endDate"]
+              }
+            },
+            {
+              name: "set_meal",
+              description: "Imposta o aggiunge un pasto nella scheda Pasti Settimana.",
+              parameters: {
+                type: "OBJECT",
+                properties: {
+                  dayKey: { type: "STRING", enum: ["lun", "mar", "mer", "gio", "ven", "sab", "dom"] },
+                  slot: { type: "STRING", enum: ["colazione", "spuntinoMattina", "pranzo", "spuntinoPomeriggio", "cena"] },
+                  text: { type: "STRING", description: "Descrizione del piatto o pasto" },
+                  append: { type: "BOOLEAN", description: "True per accodare al pasto già presente" }
+                },
+                required: ["dayKey", "slot", "text"]
+              }
+            },
+            {
+              name: "add_shopping_or_task",
+              description: "Aggiunge una voce alla lista Spesa, Scadenze o Tasse.",
+              parameters: {
+                type: "OBJECT",
+                properties: {
+                  type: { type: "STRING", enum: ["spesa", "scadenza", "tassa", "impegno"] },
+                  text: { type: "STRING", description: "Descrizione dell'articolo o scadenza" },
+                  amount: { type: "NUMBER", description: "Importo stimato in euro (0 se non specificato)" },
+                  dueDate: { type: "STRING", description: "Data scadenza opzionale YYYY-MM-DD" }
+                },
+                required: ["type", "text"]
+              }
+            },
+            {
+              name: "reward_kid_points",
+              description: "Assegna punti o stelline a Giorgia o Nicolò Santi nella scheda Premi Bambini.",
+              parameters: {
+                type: "OBJECT",
+                properties: {
+                  kidKey: { type: "STRING", enum: ["giorgia", "nicolo"] },
+                  points: { type: "INTEGER", description: "Punti da aggiungere (o togliere se negativi)" },
+                  addStar: { type: "BOOLEAN", description: "True per assegnare anche una stellina bonus" },
+                  reason: { type: "STRING", description: "Motivo del premio o buona azione" }
+                },
+                required: ["kidKey", "reason"]
+              }
+            }
+          ]
+        }];
+      }
+
+      function buildGeminiSystemInstruction() {
+        const now = new Date();
+        const todayIso = isoDate(now);
+        const dayNames = ["domenica", "lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato"];
+        const dayKeys = ["dom", "lun", "mar", "mer", "gio", "ven", "sab"];
+        const calLines = writableCals().map(c => `- "${c.id}" (persona/gruppo: ${c.who}, etichetta: ${c.label})`).join("\n");
+        const wasteToday = getWastePlanForDate(now);
+        return [
+          "Sei l'Assistente Famiglia integrato nell'Hub di casa Martorino (tablet in cucina).",
+          `Data e ora attuale: ${dayNames[now.getDay()]} ${todayIso} (${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}), fuso orario ${getUserTimeZone()}.`,
+          `Chiave giorno odierno per i pasti: "${dayKeys[now.getDay()]}".`,
+          `Raccolta differenziata oggi (${wasteToday.label}): ${wasteToday.bins.map(b => WASTE_TYPES[b]?.label || b).join(", ") || "Nessun ritiro"}.`,
+          "Calendari disponibili per create_calendar_event:",
+          calLines,
+          "Regole:",
+          "- Rispondi sempre in italiano in modo conciso, chiaro e amichevole.",
+          "- Risolvi espressioni come 'oggi', 'domani', 'stasera', 'giovedì prossimo' usando la data attuale esatta.",
+          "- Se l'utente nomina Francesco usa 'francescomartorino@gmail.com' (o 'Lavoro_Scuola' per scuola/lezioni); Alessandra -> 'alessandra.prestipino@gmail.com' (o 'Lavoro_turniOspedale' per turni in ospedale); Giorgia -> 'martorinogiorgia@gmail.com'; Nicolò -> 'Nicolò Santi'.",
+          "- Per aggiungere impegni usa sempre create_calendar_event; per consultarli usa list_calendar_events."
+        ].join("\n");
+      }
+
+      function formatGeminiActionSummary(name, args) {
+        if (name === "create_calendar_event") {
+          const cal = getCal(args.calendarId || "francescomartorino@gmail.com");
+          const when = args.allDay
+            ? `${formatItDate(args.date)} (Tutto il giorno)`
+            : `${formatItDate(args.date)} • ${args.start || "09:00"}${args.end ? ` – ${args.end}` : ""}`;
+          return {
+            title: `📅 Nuovo impegno: ${args.title || "Senza titolo"}`,
+            details: `Calendario: ${cal.label}\nQuando: ${when}${args.notes ? `\nNote: ${args.notes}` : ""}${args.repeat && args.repeat !== "none" ? `\nRipeti: ${args.repeat}` : ""}`
+          };
+        }
+        if (name === "set_meal") {
+          const dayLbl = WEEK_MEAL_DAYS.find(d => d.key === args.dayKey)?.label || args.dayKey;
+          return {
+            title: `🍽️ Pasto (${dayLbl} • ${args.slot})`,
+            details: `${args.text || ""}`
+          };
+        }
+        if (name === "add_shopping_or_task") {
+          return {
+            title: `🛒 Aggiungi (${args.type || "spesa"}): ${args.text || ""}`,
+            details: `${args.amount ? `Importo stimato: € ${Number(args.amount).toFixed(2)}` : "Senza importo"}${args.dueDate ? ` • Scadenza: ${formatItDate(args.dueDate)}` : ""}`
+          };
+        }
+        if (name === "reward_kid_points") {
+          const kName = args.kidKey === "nicolo" ? "Nicolò Santi" : "Giorgia";
+          const pts = Number(args.points) || 0;
+          return {
+            title: `🌟 Premio per ${kName}`,
+            details: `${pts ? `${pts > 0 ? "+" : ""}${pts} punti` : ""}${args.addStar ? `${pts ? " + " : ""}1 ⭐ Stellina (+${STAR_BONUS_POINTS} pt)` : ""}\nMotivo: ${args.reason || ""}`
+          };
+        }
+        return { title: name, details: JSON.stringify(args) };
+      }
+
+      async function executeGeminiTool(name, args) {
+        if (name === "list_calendar_events") {
+          const startIso = args.startDate || isoDate(new Date());
+          const endIso = args.endDate && args.endDate >= startIso ? args.endDate : startIso;
+          const filterSet = args.calendarId ? new Set([args.calendarId]) : null;
+          const evs = getEventsInRange(startIso, endIso, filterSet).slice(0, 60);
+          return {
+            ok: true,
+            count: evs.length,
+            events: evs.map(e => ({
+              date: e.date,
+              start: e.start,
+              end: e.end || "",
+              title: e.title,
+              calendar: getCal(e.calendarId).label,
+              notes: e.notes || ""
+            }))
+          };
+        }
+
+        if (name === "create_calendar_event") {
+          const cal = writableCals().find(c => c.id === args.calendarId) || getCal("francescomartorino@gmail.com");
+          const evDate = args.date || isoDate(new Date());
+          const evEndDate = (args.endDate && args.endDate >= evDate) ? args.endDate : evDate;
+          const allDay = Boolean(args.allDay);
+          const startVal = allDay ? "Tutto il giorno" : (args.start && args.start.includes(":") ? args.start : "09:00");
+          let endVal = allDay ? "" : (args.end && args.end.includes(":") ? args.end : "");
+          if (!allDay && !endVal) {
+            const [hh, mm] = startVal.split(":").map(Number);
+            const tmp = new Date(2000, 0, 1, (hh || 9) + 1, mm || 0, 0);
+            endVal = `${String(tmp.getHours()).padStart(2, "0")}:${String(tmp.getMinutes()).padStart(2, "0")}`;
+          }
+
+          const item = {
+            id: uid(),
+            googleEventId: null,
+            googleCalendarId: null,
+            recurringEventId: null,
+            masterDate: evDate,
+            title: String(args.title || "Impegno").trim(),
+            date: evDate,
+            endDate: evEndDate,
+            allDay,
+            start: startVal,
+            end: endVal,
+            calendarId: cal.id,
+            who: cal.who,
+            notes: String(args.notes || "").trim(),
+            repeat: ["none", "daily", "weekly", "monthly", "yearly"].includes(args.repeat) ? args.repeat : "none",
+            repeatInterval: 1,
+            repeatEndMode: "never",
+            repeatUntil: "",
+            repeatCount: null,
+            extraRruleParts: [],
+            alertMinutes: args.alertMinutes || "15"
+          };
+
+          state.events.push(item);
+          save();
+          renderCalendar();
+          if (document.getElementById("pageSheetOverlay").classList.contains("open")) {
+            openPageSheet(currentActiveSheet);
+          }
+
+          const pushPayload = { ...item, _pushDate: item.date };
+          const pushed = await pushEventToGoogle(pushPayload, false, "single");
+          if (pushed) {
+            item.googleEventId = pushPayload.googleEventId;
+            item.googleCalendarId = pushPayload.googleCalendarId;
+            save();
+            if (item.repeat !== "none") await syncCalendarsFromGoogle(false, true);
+          }
+          const msg = pushed
+            ? `Impegno "${item.title}" creato e sincronizzato su Google Calendar.`
+            : `Impegno "${item.title}" salvato in locale (premi Accedi per sincronizzare con Google).`;
+          toast(msg);
+          return { ok: true, syncedToGoogle: Boolean(pushed), message: msg };
+        }
+
+        if (name === "set_meal") {
+          const dk = WEEK_MEAL_DAYS.some(d => d.key === args.dayKey) ? args.dayKey : todayMealDayKey();
+          const validSlots = ["colazione", "spuntinoMattina", "pranzo", "spuntinoPomeriggio", "cena"];
+          const slot = validSlots.includes(args.slot) ? args.slot : "cena";
+          const txt = String(args.text || "").trim();
+          if (!txt) return { ok: false, error: "Testo pasto mancante." };
+          if (!state.weeklyMeals[dk]) state.weeklyMeals[dk] = { colazione: "", spuntinoMattina: "", pranzo: "", spuntinoPomeriggio: "", cena: "" };
+          const prev = state.weeklyMeals[dk][slot] || "";
+          state.weeklyMeals[dk][slot] = (args.append && prev) ? `${prev}, ${txt}` : txt;
+          save();
+          if (document.getElementById("pageSheetOverlay").classList.contains("open") && ["pasti", "riepilogo"].includes(currentActiveSheet)) {
+            openPageSheet(currentActiveSheet);
+          }
+          toast(`Pasto aggiornato: ${txt}`);
+          return { ok: true, message: `Aggiornato ${slot} di ${dk}: ${state.weeklyMeals[dk][slot]}` };
+        }
+
+        if (name === "add_shopping_or_task") {
+          const text = String(args.text || "").trim();
+          if (!text) return { ok: false, error: "Descrizione mancante." };
+          const type = ["spesa", "scadenza", "tassa", "impegno"].includes(args.type) ? args.type : "spesa";
+          state.tasks.unshift({
+            id: uid(),
+            type,
+            text,
+            amount: Number.isFinite(Number(args.amount)) ? Math.max(0, Number(args.amount)) : 0,
+            dueDate: typeof args.dueDate === "string" ? args.dueDate : "",
+            done: false
+          });
+          save();
+          if (document.getElementById("pageSheetOverlay").classList.contains("open") && ["spesa", "riepilogo"].includes(currentActiveSheet)) {
+            openPageSheet(currentActiveSheet);
+          }
+          toast(`Aggiunto a ${type}: ${text}`);
+          return { ok: true, message: `Voce "${text}" aggiunta in ${type}.` };
+        }
+
+        if (name === "reward_kid_points") {
+          const kidKey = args.kidKey === "nicolo" ? "nicolo" : "giorgia";
+          const k = state.kids[kidKey];
+          const reason = String(args.reason || "Premio Gemini").trim();
+          const ptsDelta = Number.isFinite(Number(args.points)) ? parseInt(args.points, 10) : 0;
+          const addStar = Boolean(args.addStar);
+          const totalDelta = ptsDelta + (addStar ? STAR_BONUS_POINTS : 0);
+          k.points = Math.max(0, (k.points || 0) + totalDelta);
+          if (addStar) k.stars = (k.stars || 0) + 1;
+          if (!Array.isArray(state.goodActionsHistory)) state.goodActionsHistory = [];
+          state.goodActionsHistory.unshift({
+            id: uid(),
+            kidKey,
+            kidName: k.name,
+            reason: addStar ? `stellina (+${STAR_BONUS_POINTS}) — ${reason}` : reason,
+            points: totalDelta,
+            source: addStar ? "star" : "plus1",
+            dateStr: new Date().toLocaleDateString("it-IT")
+          });
+          save();
+          if (document.getElementById("pageSheetOverlay").classList.contains("open") && ["premi", "riepilogo"].includes(currentActiveSheet)) {
+            openPageSheet(currentActiveSheet);
+          }
+          toast(`Aggiornato ${k.name}: ${totalDelta >= 0 ? "+" : ""}${totalDelta} pt`);
+          return { ok: true, message: `Aggiornato ${k.name} (${totalDelta >= 0 ? "+" : ""}${totalDelta} pt).` };
+        }
+
+        return { ok: false, error: "Strumento sconosciuto" };
+      }
+
+      function appendGeminiMsg(role, text, pendingCalls = null) {
+        const log = document.getElementById("geminiChatLog");
+        if (!log) return null;
+        const box = document.createElement("div");
+        box.className = `gem-msg ${role}`;
+        if (text) {
+          const p = document.createElement("div");
+          p.textContent = text;
+          box.appendChild(p);
+        }
+
+        if (Array.isArray(pendingCalls) && pendingCalls.length > 0) {
+          pendingCalls.forEach(fc => {
+            const summary = formatGeminiActionSummary(fc.name, fc.args || {});
+            const card = document.createElement("div");
+            card.className = "gem-action-card";
+            card.innerHTML = `
+              <div class="gem-action-head"><span>${esc(summary.title)}</span></div>
+              <div class="gem-action-meta" style="white-space:pre-line;">${esc(summary.details)}</div>
+              <div class="gem-action-btns">
+                <button type="button" class="btn btn-sm btn-primary gem-act-confirm">✓ Conferma e Salva</button>
+                ${fc.name === "create_calendar_event" ? `<button type="button" class="btn btn-sm gem-act-edit">✏️ Modifica prima</button>` : ""}
+                <button type="button" class="btn btn-sm btn-danger gem-act-cancel">✕ Annulla</button>
+              </div>
+            `;
+            const btnsWrap = card.querySelector(".gem-action-btns");
+            card.querySelector(".gem-act-confirm").addEventListener("click", async () => {
+              btnsWrap.innerHTML = `<span class="hint">Salvataggio in corso...</span>`;
+              const res = await executeGeminiTool(fc.name, fc.args || {});
+              btnsWrap.innerHTML = `<span style="color:#86efac; font-weight:800;">✅ ${esc(res.message || "Eseguito!")}</span>`;
+            });
+            const editBtn = card.querySelector(".gem-act-edit");
+            if (editBtn) {
+              editBtn.addEventListener("click", () => {
+                closeGeminiModal();
+                openEvModal(null, fc.args || {});
+              });
+            }
+            card.querySelector(".gem-act-cancel").addEventListener("click", () => {
+              btnsWrap.innerHTML = `<span class="hint">Operazione annullata.</span>`;
+            });
+            box.appendChild(card);
+          });
+        }
+
+        log.appendChild(box);
+        log.scrollTop = log.scrollHeight;
+        return box;
+      }
+
+      function renderGeminiWelcome() {
+        const log = document.getElementById("geminiChatLog");
+        if (!log || log.children.length > 0) return;
+        if (!state.geminiApiKey) {
+          const box = appendGeminiMsg("system", "Per usare Gemini integrato nell'app, inserisci la tua Gemini API Key gratuita di Google AI Studio nelle Impostazioni (resta salvata solo su questo dispositivo).");
+          if (box) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "btn btn-sm btn-primary";
+            btn.style.alignSelf = "flex-start";
+            btn.textContent = "🔑 Inserisci Gemini API Key";
+            btn.addEventListener("click", () => {
+              closeGeminiModal();
+              openSettings();
+            });
+            box.appendChild(btn);
+          }
+        } else {
+          appendGeminiMsg("model", "Ciao! Dimmi o scrivimi cosa vuoi aggiungere su Google Calendar, nei pasti, nella spesa o nei premi di Giorgia e Nicolò.");
+        }
+      }
+
+      async function callGeminiRequest(contents) {
+        const model = state.geminiModel || "gemini-2.5-flash";
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(state.geminiApiKey)}`;
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: buildGeminiSystemInstruction() }] },
+            contents,
+            tools: getGeminiToolDeclarations()
+          })
+        });
+        if (!res.ok) {
+          const errTxt = await res.text();
+          throw new Error(`Gemini ${res.status}: ${errTxt.slice(0, 200)}`);
+        }
+        return res.json();
+      }
+
+      async function sendGeminiMessage(userText, inlineAudio = null) {
+        if (geminiBusy) return;
+        const cleanText = String(userText || "").trim();
+        if (!cleanText && !inlineAudio) return;
+        if (!state.geminiApiKey) {
+          renderGeminiWelcome();
+          toast("Inserisci prima la Gemini API Key in Impostazioni.");
+          return;
+        }
+
+        geminiBusy = true;
+        const sendBtn = document.getElementById("geminiSendBtn");
+        if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = "..."; }
+
+        appendGeminiMsg("user", inlineAudio ? `🎙️ ${cleanText || "(Messaggio vocale inviato a Gemini)"}` : cleanText);
+
+        const userParts = [];
+        if (inlineAudio) {
+          userParts.push({ inlineData: inlineAudio });
+        }
+        userParts.push({ text: cleanText || "Ascolta la richiesta vocale in italiano ed eseguila usando gli strumenti disponibili." });
+        geminiHistory.push({ role: "user", parts: userParts });
+
+        try {
+          for (let step = 0; step < 3; step++) {
+            const data = await callGeminiRequest(geminiHistory);
+            const candidate = data?.candidates?.[0];
+            const modelContent = candidate?.content;
+            if (!modelContent || !Array.isArray(modelContent.parts)) {
+              appendGeminiMsg("system", "Nessuna risposta ricevuta da Gemini.");
+              break;
+            }
+            geminiHistory.push(modelContent);
+
+            const textParts = modelContent.parts.filter(p => typeof p.text === "string" && p.text.trim()).map(p => p.text.trim());
+            const fnCalls = modelContent.parts.filter(p => p.functionCall).map(p => p.functionCall);
+
+            if (fnCalls.length === 0) {
+              appendGeminiMsg("model", textParts.join("\n") || "Fatto.");
+              break;
+            }
+
+            const readCalls = fnCalls.filter(fc => fc.name === "list_calendar_events");
+            const writeCalls = fnCalls.filter(fc => fc.name !== "list_calendar_events");
+
+            if (readCalls.length > 0 || state.geminiAutoExec) {
+              const fnResponses = [];
+              for (const fc of fnCalls) {
+                const resObj = await executeGeminiTool(fc.name, fc.args || {});
+                fnResponses.push({
+                  functionResponse: {
+                    name: fc.name,
+                    response: resObj
+                  }
+                });
+              }
+              geminiHistory.push({ role: "user", parts: fnResponses });
+              continue;
+            }
+
+            // Show confirmation cards for write tools
+            appendGeminiMsg("model", textParts.join("\n") || "Ecco cosa ho preparato. Confermi?", writeCalls);
+            geminiHistory.push({
+              role: "user",
+              parts: writeCalls.map(fc => ({
+                functionResponse: {
+                  name: fc.name,
+                  response: { ok: true, status: "awaiting_user_confirmation_card" }
+                }
+              }))
+            });
+            break;
+          }
+        } catch (err) {
+          appendGeminiMsg("system", `Errore Gemini: ${err.message}`);
+        } finally {
+          geminiBusy = false;
+          if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = "Invia"; }
+        }
+      }
+
+      function stopMicRecording() {
+        const micBtn = document.getElementById("geminiMicBtn");
+        isListeningMic = false;
+        if (micBtn) {
+          micBtn.classList.remove("btn-mic-recording");
+          micBtn.textContent = "🎙️ Parla";
+        }
+        if (speechRec) {
+          try { speechRec.stop(); } catch (_) {}
+          speechRec = null;
+        }
+        if (mediaRec && mediaRec.state !== "inactive") {
+          try { mediaRec.stop(); } catch (_) {}
+        }
+      }
+
+      async function toggleGeminiMic() {
+        const micBtn = document.getElementById("geminiMicBtn");
+        const inp = document.getElementById("geminiPromptInput");
+        if (isListeningMic) {
+          stopMicRecording();
+          return;
+        }
+
+        const SpeechRecognitionCtor = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (SpeechRecognitionCtor) {
+          isListeningMic = true;
+          micBtn.classList.add("btn-mic-recording");
+          micBtn.textContent = "⏹️ Stop";
+          let finalTranscript = "";
+          speechRec = new SpeechRecognitionCtor();
+          speechRec.lang = "it-IT";
+          speechRec.interimResults = true;
+          speechRec.maxAlternatives = 1;
+          speechRec.onresult = (ev) => {
+            let txt = "";
+            for (let i = 0; i < ev.results.length; i++) {
+              txt += ev.results[i][0].transcript;
+            }
+            finalTranscript = txt.trim();
+            if (inp) inp.value = finalTranscript;
+          };
+          speechRec.onerror = (ev) => {
+            stopMicRecording();
+            if (ev.error !== "aborted") toast(`Microfono: ${ev.error}`);
+          };
+          speechRec.onend = () => {
+            const captured = finalTranscript || inp?.value?.trim() || "";
+            stopMicRecording();
+            if (captured) {
+              if (inp) inp.value = "";
+              sendGeminiMessage(captured);
+            }
+          };
+          try {
+            speechRec.start();
+          } catch (err) {
+            stopMicRecording();
+            toast(`Impossibile avviare il microfono: ${err.message}`);
+          }
+          return;
+        }
+
+        // Fallback: record audio and send natively to Gemini multimodal API
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia && typeof MediaRecorder !== "undefined") {
+          try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            mediaChunks = [];
+            mediaRec = new MediaRecorder(stream);
+            isListeningMic = true;
+            micBtn.classList.add("btn-mic-recording");
+            micBtn.textContent = "⏹️ Invia audio";
+            mediaRec.ondataavailable = (e) => { if (e.data && e.data.size > 0) mediaChunks.push(e.data); };
+            mediaRec.onstop = () => {
+              stream.getTracks().forEach(t => t.stop());
+              const mime = mediaRec.mimeType || "audio/webm";
+              const blob = new Blob(mediaChunks, { type: mime });
+              const reader = new FileReader();
+              reader.onloadend = () => {
+                const b64 = String(reader.result || "").split(",")[1];
+                if (b64) sendGeminiMessage("", { mimeType: mime.split(";")[0], data: b64 });
+              };
+              reader.readAsDataURL(blob);
+            };
+            mediaRec.start();
+          } catch (err) {
+            stopMicRecording();
+            toast(`Microfono non disponibile: ${err.message}`);
+          }
+        } else {
+          toast("Microfono non supportato su questo browser.");
+        }
+      }
+
+      function openGeminiModal() {
+        const autoChk = document.getElementById("geminiAutoExecChk");
+        if (autoChk) autoChk.checked = Boolean(state.geminiAutoExec);
+        const hint = document.getElementById("geminiStatusHint");
+        if (hint) {
+          hint.textContent = state.geminiApiKey
+            ? `Connesso (${state.geminiModel || "gemini-2.5-flash"}) • Chiedi di aggiungere impegni, pasti, spesa o punti bimbi`
+            : "Configura la tua Gemini API Key in Impostazioni per iniziare";
+        }
+        renderGeminiWelcome();
+        document.getElementById("geminiModal").classList.add("open");
+        const inp = document.getElementById("geminiPromptInput");
+        if (inp && state.geminiApiKey) setTimeout(() => inp.focus(), 80);
+      }
+
+      function closeGeminiModal() {
+        stopMicRecording();
+        document.getElementById("geminiModal").classList.remove("open");
+      }
+
+      document.getElementById("geminiOpenBtn").addEventListener("click", openGeminiModal);
+      document.getElementById("closeGeminiBtn").addEventListener("click", closeGeminiModal);
+      document.getElementById("geminiGoSettingsBtn").addEventListener("click", () => {
+        closeGeminiModal();
+        openSettings();
+      });
+      document.getElementById("geminiClearChatBtn").addEventListener("click", () => {
+        geminiHistory = [];
+        const log = document.getElementById("geminiChatLog");
+        if (log) log.innerHTML = "";
+        renderGeminiWelcome();
+      });
+      document.getElementById("geminiAutoExecChk").addEventListener("change", (e) => {
+        state.geminiAutoExec = Boolean(e.target.checked);
+        save();
+      });
+      document.getElementById("geminiMicBtn").addEventListener("click", toggleGeminiMic);
+      document.getElementById("geminiForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const inp = document.getElementById("geminiPromptInput");
+        const txt = inp?.value?.trim() || "";
+        if (!txt) return;
+        inp.value = "";
+        sendGeminiMessage(txt);
+      });
+      document.querySelectorAll(".gem-quick-chip").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const inp = document.getElementById("geminiPromptInput");
+          if (inp) {
+            inp.value = btn.dataset.prompt || "";
+            inp.focus();
+          }
+        });
+      });
+
       renderAll();
       loadWeather();
       loadAnsaNews();
 
       window.addEventListener("load", () => {
+        if (state.calView === "fc" && !fcInstance && typeof window.FullCalendar !== "undefined") {
+          renderCalendar();
+        }
         if (state.clientId) {
           setTimeout(() => { syncCalendarsFromGoogle(false); }, 600);
         }
