@@ -2003,6 +2003,7 @@
     <section class="filter-bar">
       <div class="chips" id="chipsBox"></div>
       <div class="filter-meta">
+        <button class="btn btn-xs" id="soundToggleBtn" type="button" title="Attiva o silenzia gli avvisi sonori del tablet">🔔 Audio: ON</button>
         <button class="btn btn-xs" id="weatherBtn" type="button" title="Cambia località meteo">Meteo Floridia: --°</button>
         <button class="btn btn-xs" id="openAnsaBtn" type="button">📰 News ANSA</button>
         <span id="syncStamp">Non ancora sincronizzato</span>
@@ -2165,6 +2166,10 @@
             <input class="input" id="evEndInput" type="time" value="10:00" required />
           </div>
 
+          <div class="field full" id="evOvernightHintWrap" style="display:none;">
+            <span class="hint" id="evOvernightHint" style="color:#fde047; font-weight:700; font-size:13.5px;"></span>
+          </div>
+
           <div class="field full">
             <label class="lbl" for="evNotesInput">Luogo / Note</label>
             <input class="input" id="evNotesInput" type="text" placeholder="Note opzionali..." />
@@ -2182,14 +2187,19 @@
           </div>
 
           <div class="field">
-            <label class="lbl" for="evAlertSelect">Avviso (Popup)</label>
+            <label class="lbl" for="evAlertSelect">Avviso (Suono &amp; Popup)</label>
             <select class="select" id="evAlertSelect">
               <option value="none">Nessuno</option>
               <option value="0">All'ora dell'evento</option>
               <option value="5">5 minuti prima</option>
+              <option value="10">10 minuti prima</option>
               <option value="15">15 minuti prima</option>
               <option value="30">30 minuti prima</option>
               <option value="60">1 ora prima</option>
+              <option value="120">2 ore prima</option>
+              <option value="360">6 ore prima</option>
+              <option value="1440">1 giorno prima</option>
+              <option value="2880">2 giorni prima</option>
             </select>
           </div>
 
@@ -2278,6 +2288,22 @@
             <button class="btn btn-sm" id="refreshGeminiModelsBtn" type="button" title="Carica i modelli attivi per la tua API Key">🔄 Rileva</button>
           </div>
         </div>
+        <div class="field full">
+          <label class="lbl">Avvisi Sonori Tablet (Promemoria Impegni)</label>
+          <div class="backup-box" style="padding:10px 12px; gap:8px;">
+            <label style="display:flex; align-items:center; gap:10px; cursor:pointer; font-weight:700;">
+              <input type="checkbox" id="setSoundAlertsChk" />
+              <span>Fai suonare il tablet quando scade un avviso</span>
+            </label>
+            <label style="display:flex; align-items:center; gap:10px; cursor:pointer; font-weight:700;">
+              <input type="checkbox" id="setVoiceAlertsChk" />
+              <span>Leggi il promemoria ad alta voce in italiano</span>
+            </label>
+            <div>
+              <button class="btn btn-sm" id="testSoundBtn" type="button">🔊 Prova Suono &amp; Voce</button>
+            </div>
+          </div>
+        </div>
       </div>
 
       <div class="field full">
@@ -2337,6 +2363,21 @@
       <div class="modal-foot">
         <button class="btn" id="cancelTouchAddBtn" type="button">Annulla</button>
         <button class="btn btn-primary" id="confirmTouchAddBtn" type="button">&#10003; Conferma</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ALARM / REMINDER SOUND MODAL -->
+  <div class="modal" id="alarmModal" role="dialog" aria-modal="true" style="z-index:3000;">
+    <div class="modal-card" style="max-width:520px; border:2px solid #f59e0b; box-shadow:0 0 36px rgba(245,158,11,0.35);">
+      <div class="modal-top">
+        <h3 class="modal-title" id="alarmModalTitle">⏰ Promemoria Impegno</h3>
+        <button class="x-btn" id="closeAlarmBtn" type="button">&times;</button>
+      </div>
+      <div id="alarmModalBody" class="f-grid" style="margin-bottom:14px;"></div>
+      <div class="modal-foot">
+        <button class="btn" id="snoozeAlarmBtn" type="button">💤 Rimanda 10 min</button>
+        <button class="btn btn-primary" id="dismissAlarmBtn" type="button">✓ Ho capito (Silenzia)</button>
       </div>
     </div>
   </div>
@@ -2579,6 +2620,8 @@
           geminiApiKey: "",
           geminiModel: DEFAULT_GEMINI_MODEL,
           geminiAutoExec: false,
+          soundAlertsEnabled: true,
+          voiceAlertsEnabled: true,
           lastSync: "",
           theme: "dark",
           spanDays: 3,
@@ -2726,6 +2769,8 @@
           geminiApiKey,
           geminiModel,
           geminiAutoExec: Boolean(p.geminiAutoExec),
+          soundAlertsEnabled: typeof p.soundAlertsEnabled === "boolean" ? p.soundAlertsEnabled : true,
+          voiceAlertsEnabled: typeof p.voiceAlertsEnabled === "boolean" ? p.voiceAlertsEnabled : true,
           lastSync: preserveEvents ? (state?.lastSync || p.lastSync || "") : (p.lastSync || ""),
           theme: ["dark", "light", "sepia"].includes(p.theme) ? p.theme : "dark",
           spanDays: [1, 3, 7].includes(Number(p.spanDays)) ? Number(p.spanDays) : 3,
@@ -2881,6 +2926,8 @@
           geminiApiKey: state.geminiApiKey || "",
           geminiModel: normalizeGeminiModelId(state.geminiModel),
           geminiAutoExec: Boolean(state.geminiAutoExec),
+          soundAlertsEnabled: state.soundAlertsEnabled !== false,
+          voiceAlertsEnabled: state.voiceAlertsEnabled !== false,
           theme: state.theme,
           spanDays: state.spanDays,
           weather: state.weather,
@@ -3706,18 +3753,32 @@
           generatedCount++;
 
           if (occIso >= rangeStartIso && occIso <= hardEnd) {
-            results.push(occIso === ev.date ? ev : {
-              ...ev,
-              date: occIso,
-              _masterEventId: ev.id,
-              _isVirtualOccurrence: true
-            });
+            if (occIso === ev.date) {
+              results.push(ev);
+            } else {
+              const spanDelta = Math.max(0, diffDaysIso(ev.date, resolveEffectiveEndDate(ev.date, ev.endDate, ev.allDay, ev.start, ev.end)));
+              results.push({
+                ...ev,
+                date: occIso,
+                endDate: spanDelta > 0 ? (addDaysIso(occIso, spanDelta) || occIso) : occIso,
+                _masterEventId: ev.id,
+                _isVirtualOccurrence: true
+              });
+            }
           }
         }
         return results;
       }
 
-            function diffDaysIso(startIso, endIso) {
+      function resolveEffectiveEndDate(startIso, endIso, allDay, startHm, endHm) {
+        const baseEnd = (endIso && endIso >= startIso) ? endIso : startIso;
+        if (!allDay && baseEnd === startIso && startHm && endHm && startHm.includes(":") && endHm.includes(":") && endHm < startHm) {
+          return addDaysIso(startIso, 1) || startIso;
+        }
+        return baseEnd;
+      }
+
+      function diffDaysIso(startIso, endIso) {
         const [sy, sm, sd] = String(startIso || "").split("-").map(Number);
         const [ey, em, ed] = String(endIso || "").split("-").map(Number);
         if (!sy || !sm || !sd || !ey || !em || !ed) return 0;
@@ -3726,7 +3787,7 @@
 
       function expandMultiDayInstance(ev, rangeStartIso, rangeEndIso) {
         const evStart = ev.date;
-        const evEnd = (ev.endDate && ev.endDate >= evStart) ? ev.endDate : evStart;
+        const evEnd = resolveEffectiveEndDate(evStart, ev.endDate, ev.allDay, ev.start, ev.end);
         if (evEnd <= evStart) {
           return (evStart >= rangeStartIso && evStart <= rangeEndIso) ? [ev] : [];
         }
@@ -3827,15 +3888,18 @@
         const remSource = item.reminders || masterEvent?.reminders;
         let alertMinutes = undefined;
         if (remSource) {
-          const popup = Array.isArray(remSource.overrides)
-            ? remSource.overrides.find(o => o.method === "popup")
+          const override = Array.isArray(remSource.overrides)
+            ? (remSource.overrides.find(o => o.method === "popup") || remSource.overrides[0])
             : null;
-          if (popup && Number.isFinite(Number(popup.minutes))) {
-            const mStr = String(popup.minutes);
-            if (["0", "5", "15", "30", "60"].includes(mStr)) alertMinutes = mStr;
+          if (override && Number.isFinite(Number(override.minutes))) {
+            alertMinutes = String(Math.max(0, Math.round(Number(override.minutes))));
           } else if (remSource.useDefault === false) {
             alertMinutes = "none";
+          } else if (remSource.useDefault === true && localCal.defaultReminderMinutes !== undefined && localCal.defaultReminderMinutes !== null) {
+            alertMinutes = String(localCal.defaultReminderMinutes);
           }
+        } else if (localCal.defaultReminderMinutes !== undefined && localCal.defaultReminderMinutes !== null) {
+          alertMinutes = String(localCal.defaultReminderMinutes);
         }
 
         return {
@@ -3884,10 +3948,18 @@
             updateAuthUi();
           }
 
-          state.calendars.forEach(c => { c.googleId = null; });
+          state.calendars.forEach(c => { c.googleId = null; c.defaultReminderMinutes = null; });
           for (const gCal of items) {
             const matched = matchLocalCalendar(gCal);
-            if (matched && !matched.googleId) matched.googleId = gCal.id;
+            if (matched && !matched.googleId) {
+              matched.googleId = gCal.id;
+              const defRem = Array.isArray(gCal.defaultReminders)
+                ? (gCal.defaultReminders.find(r => r.method === "popup") || gCal.defaultReminders[0])
+                : null;
+              if (defRem && Number.isFinite(Number(defRem.minutes))) {
+                matched.defaultReminderMinutes = Math.max(0, Math.round(Number(defRem.minutes)));
+              }
+            }
           }
           if (!getCal("francescomartorino@gmail.com").googleId) getCal("francescomartorino@gmail.com").googleId = "primary";
 
@@ -3969,7 +4041,7 @@
 
         let startObj;
         let endObj;
-        const rawEndDate = (item.endDate && item.endDate >= pushDate) ? item.endDate : pushDate;
+        const rawEndDate = resolveEffectiveEndDate(pushDate, item.endDate, isAllDay, item.start, item.end);
 
         if (isAllDay) {
           const nextDay = addDaysIso(rawEndDate, 1) || pushDate;
@@ -4201,7 +4273,7 @@
           const ro = !cal.writable || ev.calendarId === "Festività in Italia";
           const isAllDay = Boolean(ev.allDay || !(ev.start || "").includes(":"));
           const evStart = ev.date;
-          const evEnd = (ev.endDate && ev.endDate >= evStart) ? ev.endDate : evStart;
+          const evEnd = resolveEffectiveEndDate(evStart, ev.endDate, isAllDay, ev.start, ev.end);
           const isRecurring = Boolean(ev.recurringEventId || (ev.repeat && ev.repeat !== "none"));
           const titlePrefix = isRecurring ? "🔁 " : "";
 
@@ -6659,11 +6731,74 @@
         }
       }
 
+      function syncEvOvernightUi(source = "") {
+        const allDay = Boolean(document.getElementById("evAllDayInput")?.checked);
+        const startDateInp = document.getElementById("evDateInput");
+        const endDateInp = document.getElementById("evEndDateInput");
+        const startTimeInp = document.getElementById("evStartInput");
+        const endTimeInp = document.getElementById("evEndInput");
+        const hintWrap = document.getElementById("evOvernightHintWrap");
+        const hintEl = document.getElementById("evOvernightHint");
+        if (!startDateInp || !endDateInp || !startTimeInp || !endTimeInp) return;
+
+        const sd = startDateInp.value;
+        const st = startTimeInp.value;
+        const et = endTimeInp.value;
+
+        if (source === "endDate") {
+          endDateInp.dataset.autoNextDay = "";
+        }
+
+        if (!allDay && sd && st && et) {
+          const nextDay = addDaysIso(sd, 1) || sd;
+          if (et < st && (!endDateInp.value || endDateInp.value <= sd)) {
+            endDateInp.value = nextDay;
+            endDateInp.dataset.autoNextDay = "1";
+          } else if (et >= st && endDateInp.dataset.autoNextDay === "1" && endDateInp.value === nextDay) {
+            endDateInp.value = sd;
+            endDateInp.dataset.autoNextDay = "";
+          }
+        } else if (sd && (!endDateInp.value || endDateInp.value < sd)) {
+          endDateInp.value = sd;
+          endDateInp.dataset.autoNextDay = "";
+        }
+
+        if (hintWrap && hintEl) {
+          const ed = endDateInp.value || sd;
+          if (!allDay && sd && ed > sd) {
+            hintWrap.style.display = "";
+            hintEl.textContent = `🌙 Turno notturno / multi-giorno: termina il ${formatItDate(ed)} alle ${et || "07:00"}.`;
+          } else {
+            hintWrap.style.display = "none";
+            hintEl.textContent = "";
+          }
+        }
+      }
+
+      function setEvAlertSelectValue(val) {
+        const sel = document.getElementById("evAlertSelect");
+        if (!sel) return;
+        const normalized = val !== undefined && val !== null && val !== "" ? String(val) : "none";
+        if (!Array.from(sel.options).some(o => o.value === normalized)) {
+          const mins = parseInt(normalized, 10);
+          const opt = document.createElement("option");
+          opt.value = normalized;
+          opt.textContent = Number.isFinite(mins) ? `${mins} minuti prima` : normalized;
+          sel.appendChild(opt);
+        }
+        sel.value = normalized;
+      }
+
       function openEvModal(ev, prefill = null) {
         const modal = document.getElementById("eventModal");
         const delBtn = document.getElementById("delEvBtn");
+        const endDateInp = document.getElementById("evEndDateInput");
+        if (endDateInp) endDateInp.dataset.autoNextDay = "";
+
         if (ev) {
           const isAllDay = Boolean(ev.allDay || ev.start === "Tutto il giorno");
+          const evDate = ev.date || isoDate(new Date());
+          const evEndDate = resolveEffectiveEndDate(evDate, ev.endDate, isAllDay, ev.start, ev.end);
           editingEventMeta = {
             extraRruleParts: Array.isArray(ev.extraRruleParts) ? [...ev.extraRruleParts] : [],
             origRepeat: ev.repeat || "none"
@@ -6675,8 +6810,8 @@
           document.getElementById("evMasterDateInput").value = ev.masterDate || ev.date || "";
           document.getElementById("evRecurrenceScope").value = "series";
           document.getElementById("evTitleInput").value = ev.title || "";
-          document.getElementById("evDateInput").value = ev.date || isoDate(new Date());
-          document.getElementById("evEndDateInput").value = ev.endDate || ev.date || isoDate(new Date());
+          document.getElementById("evDateInput").value = evDate;
+          document.getElementById("evEndDateInput").value = evEndDate;
           document.getElementById("evAllDayInput").checked = isAllDay;
 
           document.getElementById("evStartInput").value = ev.start && ev.start.includes(":") ? ev.start : "09:00";
@@ -6687,13 +6822,15 @@
           document.getElementById("evRepeatEndMode").value = ev.repeatEndMode || "never";
           document.getElementById("evRepeatUntilInput").value = ev.repeatUntil || "";
           document.getElementById("evRepeatCountInput").value = String(Math.max(1, parseInt(ev.repeatCount, 10) || 10));
-          document.getElementById("evAlertSelect").value = ev.alertMinutes ?? "none";
+          setEvAlertSelectValue(ev.alertMinutes ?? "none");
           fillEvCalSelect(ev.calendarId);
           delBtn.style.display = "inline-flex";
         } else {
           const todayIso = isoDate(new Date());
           const pDate = prefill?.date || todayIso;
-          const pEndDate = (prefill?.endDate && prefill.endDate >= pDate) ? prefill.endDate : pDate;
+          const pStart = prefill?.start && prefill.start.includes(":") ? prefill.start : "09:00";
+          const pEnd = prefill?.end && prefill.end.includes(":") ? prefill.end : "10:00";
+          const pEndDate = resolveEffectiveEndDate(pDate, prefill?.endDate, Boolean(prefill?.allDay), pStart, pEnd);
           editingEventMeta = { extraRruleParts: [], origRepeat: "none" };
           document.getElementById("eventModalTitle").textContent = "Nuovo Impegno";
           document.getElementById("evIdInput").value = "";
@@ -6705,20 +6842,21 @@
           document.getElementById("evDateInput").value = pDate;
           document.getElementById("evEndDateInput").value = pEndDate;
           document.getElementById("evAllDayInput").checked = Boolean(prefill?.allDay);
-          document.getElementById("evStartInput").value = prefill?.start && prefill.start.includes(":") ? prefill.start : "09:00";
-          document.getElementById("evEndInput").value = prefill?.end && prefill.end.includes(":") ? prefill.end : "10:00";
+          document.getElementById("evStartInput").value = pStart;
+          document.getElementById("evEndInput").value = pEnd;
           document.getElementById("evNotesInput").value = prefill?.notes || "";
           document.getElementById("evRepeatSelect").value = prefill?.repeat || "none";
           document.getElementById("evRepeatIntervalInput").value = "1";
           document.getElementById("evRepeatEndMode").value = "never";
           document.getElementById("evRepeatUntilInput").value = "";
           document.getElementById("evRepeatCountInput").value = "10";
-          document.getElementById("evAlertSelect").value = prefill?.alertMinutes ?? "15";
+          setEvAlertSelectValue(prefill?.alertMinutes ?? "15");
           fillEvCalSelect(prefill?.calendarId || "francescomartorino@gmail.com");
           delBtn.style.display = "none";
         }
 
         updateEvRecurrenceUi();
+        syncEvOvernightUi("init");
         modal.classList.add("open");
       }
 
@@ -6750,6 +6888,10 @@
           }
           gModelSel.value = curModel;
         }
+        const sndChk = document.getElementById("setSoundAlertsChk");
+        if (sndChk) sndChk.checked = state.soundAlertsEnabled !== false;
+        const voxChk = document.getElementById("setVoiceAlertsChk");
+        if (voxChk) voxChk.checked = state.voiceAlertsEnabled !== false;
         draftColors = {};
         state.calendars.forEach(c => { draftColors[c.id] = c.color; });
         paintCalColorList();
@@ -6985,6 +7127,7 @@
       function renderAll() {
         applyTheme();
         updateAuthUi();
+        updateSoundToggleUi();
         if (state.lastSync) {
           document.getElementById("syncStamp").textContent = `Ultima sync: ${state.lastSync}`;
         }
@@ -7072,6 +7215,18 @@
         el.addEventListener("input", updateEvRecurrenceUi);
       });
 
+      ["evAllDayInput", "evDateInput", "evStartInput", "evEndInput"].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener("change", () => syncEvOvernightUi(id));
+        el.addEventListener("input", () => syncEvOvernightUi(id));
+      });
+      const evEndDateEl = document.getElementById("evEndDateInput");
+      if (evEndDateEl) {
+        evEndDateEl.addEventListener("change", () => syncEvOvernightUi("endDate"));
+        evEndDateEl.addEventListener("input", () => syncEvOvernightUi("endDate"));
+      }
+
       document.getElementById("eventForm").addEventListener("submit", async e => {
         e.preventDefault();
         const calId = document.getElementById("evCalSelect").value;
@@ -7088,9 +7243,9 @@
        const allDay = Boolean(document.getElementById("evAllDayInput")?.checked);
        const formDate = document.getElementById("evDateInput").value;
        const rawFormEndDate = document.getElementById("evEndDateInput").value;
-       const formEndDate = (rawFormEndDate && rawFormEndDate >= formDate) ? rawFormEndDate : formDate;
        const startVal = allDay ? "Tutto il giorno" : document.getElementById("evStartInput").value;
        const endVal = allDay ? "" : document.getElementById("evEndInput").value;
+       const formEndDate = resolveEffectiveEndDate(formDate, rawFormEndDate, allDay, startVal, endVal);
 
 
         let repeat = document.getElementById("evRepeatSelect")?.value || "none";
@@ -7321,6 +7476,10 @@
         state.clientId = nextClientId;
         state.geminiApiKey = nextGeminiKey;
         state.geminiModel = nextGeminiModel;
+        const sndChk = document.getElementById("setSoundAlertsChk");
+        if (sndChk) state.soundAlertsEnabled = Boolean(sndChk.checked);
+        const voxChk = document.getElementById("setVoiceAlertsChk");
+        if (voxChk) state.voiceAlertsEnabled = Boolean(voxChk.checked);
         state.calendars.forEach(c => {
           if (draftColors[c.id]) c.color = draftColors[c.id];
         });
@@ -7418,29 +7577,248 @@
 
       tickClock();
       setInterval(tickClock, 1000);
+
+      // ============================================================
+      // SOUND & VOICE EVENT ALARMS (CROSS-DAY + GOOGLE REMINDERS)
+      // ============================================================
+      let hubAudioCtx = null;
+      let alarmRepeatTimer = null;
+      let currentAlarmEvent = null;
       const firedAlerts = new Set();
-      setInterval(() => {
-        const now = new Date();
+      const snoozedAlerts = [];
+
+      function ensureAudioCtx() {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
+        if (!hubAudioCtx) {
+          hubAudioCtx = new AudioCtx();
+        }
+        if (hubAudioCtx.state === "suspended") {
+          hubAudioCtx.resume().catch(() => {});
+        }
+        return hubAudioCtx;
+      }
+
+      ["pointerdown", "keydown", "touchstart"].forEach(evtName => {
+        window.addEventListener(evtName, () => {
+          if (state.soundAlertsEnabled !== false) ensureAudioCtx();
+        }, { passive: true, once: true });
+      });
+
+      function updateSoundToggleUi() {
+        const btn = document.getElementById("soundToggleBtn");
+        if (!btn) return;
+        const on = state.soundAlertsEnabled !== false;
+        btn.textContent = on ? "🔔 Audio: ON" : "🔕 Audio: OFF";
+        btn.classList.toggle("btn-primary", on);
+      }
+
+      function playAlertChime(isTest = false) {
+        if (!isTest && state.soundAlertsEnabled === false) return;
+        const ctx = ensureAudioCtx();
+        if (!ctx) return;
+
+        const now = ctx.currentTime + 0.02;
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        const cycles = isTest ? 1 : 2;
+
+        for (let c = 0; c < cycles; c++) {
+          notes.forEach((freq, idx) => {
+            const t0 = now + c * 0.72 + idx * 0.13;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(freq, t0);
+            gain.gain.setValueAtTime(0.001, t0);
+            gain.gain.exponentialRampToValueAtTime(0.28, t0 + 0.025);
+            gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.42);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(t0);
+            osc.stop(t0 + 0.45);
+          });
+        }
+      }
+
+      function speakItalianAlert(text) {
+        if (state.soundAlertsEnabled === false || state.voiceAlertsEnabled === false) return;
+        if (!("speechSynthesis" in window)) return;
+        try {
+          window.speechSynthesis.cancel();
+          const utt = new SpeechSynthesisUtterance(text);
+          utt.lang = "it-IT";
+          utt.rate = 0.96;
+          utt.pitch = 1.0;
+          window.speechSynthesis.speak(utt);
+        } catch (_) {}
+      }
+
+      function formatOffsetLabel(offsetMin) {
+        if (offsetMin <= 0) return "Adesso!";
+        if (offsetMin < 60) return `Tra ${offsetMin} minuti`;
+        if (offsetMin === 60) return "Tra 1 ora";
+        if (offsetMin < 1440) {
+          const hrs = Math.round(offsetMin / 60);
+          return `Tra ${hrs} ${hrs === 1 ? "ora" : "ore"}`;
+        }
+        const days = Math.round(offsetMin / 1440);
+        return `Tra ${days} ${days === 1 ? "giorno" : "giorni"}`;
+      }
+
+      function stopAlarmSound() {
+        if (alarmRepeatTimer) {
+          clearInterval(alarmRepeatTimer);
+          alarmRepeatTimer = null;
+        }
+        if ("speechSynthesis" in window) {
+          try { window.speechSynthesis.cancel(); } catch (_) {}
+        }
+      }
+
+      function closeAlarmModal() {
+        stopAlarmSound();
+        currentAlarmEvent = null;
+        const m = document.getElementById("alarmModal");
+        if (m) m.classList.remove("open");
+      }
+
+      function showEventAlarm(ev, offsetMin) {
+        currentAlarmEvent = { ev, offsetMin };
+        const cal = getCal(ev.calendarId);
+        const effEndDate = resolveEffectiveEndDate(ev.date, ev.endDate, ev.allDay, ev.start, ev.end);
+        const whenStr = ev.allDay || !(ev.start || "").includes(":")
+          ? `${formatItDate(ev.date)}${effEndDate > ev.date ? ` → ${formatItDate(effEndDate)}` : ""} (Tutto il giorno)`
+          : `${formatItDate(ev.date)} ${ev.start}${ev.end ? ` → ${effEndDate > ev.date ? `${formatItDate(effEndDate)} ` : ""}${ev.end}` : ""}`;
+        const timingLabel = formatOffsetLabel(offsetMin);
+
+        document.getElementById("alarmModalTitle").textContent = `⏰ Promemoria • ${timingLabel}`;
+        document.getElementById("alarmModalBody").innerHTML = `
+          <div class="field full">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+              <span class="badge" style="border-color:${cal.color}; color:${cal.color}; font-weight:800;">${esc(cal.label)}</span>
+              <span class="badge" style="background:rgba(245,158,11,0.18); border-color:#f59e0b; color:#fde047;">${esc(timingLabel)}</span>
+            </div>
+            <div style="font-size:22px; font-weight:900; margin-bottom:6px;">${esc(ev.title)}</div>
+            <div class="hint" style="font-size:16px;">📅 ${esc(whenStr)}</div>
+            ${ev.notes ? `<div class="hint" style="margin-top:6px;">📝 ${esc(ev.notes)}</div>` : ""}
+          </div>
+        `;
+        document.getElementById("alarmModal").classList.add("open");
+
+        stopAlarmSound();
+        if (state.soundAlertsEnabled !== false) {
+          playAlertChime(false);
+          const speechText = offsetMin <= 0
+            ? `Promemoria famiglia: adesso inizia ${ev.title}.`
+            : `Promemoria famiglia: ${timingLabel}, ${ev.title}.`;
+          setTimeout(() => speakItalianAlert(speechText), 950);
+
+          let ringCount = 0;
+          alarmRepeatTimer = setInterval(() => {
+            ringCount++;
+            if (ringCount >= 10 || !document.getElementById("alarmModal")?.classList.contains("open")) {
+              stopAlarmSound();
+              return;
+            }
+            playAlertChime(false);
+          }, 5000);
+        }
+      }
+
+      document.getElementById("soundToggleBtn")?.addEventListener("click", () => {
+        state.soundAlertsEnabled = state.soundAlertsEnabled === false;
+        save();
+        updateSoundToggleUi();
+        if (state.soundAlertsEnabled) {
+          ensureAudioCtx();
+          playAlertChime(true);
+          toast("Avvisi sonori attivati sul tablet.");
+        } else {
+          stopAlarmSound();
+          toast("Avvisi sonori silenziati.");
+        }
+      });
+
+      document.getElementById("testSoundBtn")?.addEventListener("click", () => {
+        ensureAudioCtx();
+        playAlertChime(true);
+        setTimeout(() => {
+          const prevVoice = state.voiceAlertsEnabled;
+          const voxChk = document.getElementById("setVoiceAlertsChk");
+          if (voxChk?.checked) {
+            state.voiceAlertsEnabled = true;
+            speakItalianAlert("Prova audio Hub Famiglia: avviso sonoro attivo.");
+            state.voiceAlertsEnabled = prevVoice;
+          }
+        }, 700);
+      });
+
+      document.getElementById("dismissAlarmBtn")?.addEventListener("click", closeAlarmModal);
+      document.getElementById("closeAlarmBtn")?.addEventListener("click", closeAlarmModal);
+      document.getElementById("snoozeAlarmBtn")?.addEventListener("click", () => {
+        if (currentAlarmEvent) {
+          snoozedAlerts.push({
+            ev: currentAlarmEvent.ev,
+            offsetMin: currentAlarmEvent.offsetMin,
+            triggerMs: Date.now() + 10 * 60000
+          });
+          toast("Promemoria rimandato di 10 minuti.");
+        }
+        closeAlarmModal();
+      });
+
+      function checkScheduledEventAlarms() {
+        const nowMs = Date.now();
+        const now = new Date(nowMs);
         const todayStr = isoDate(now);
-        const nowMin = now.getHours() * 60 + now.getMinutes();
-        getEventsInRange(todayStr, todayStr).forEach(ev => {
-          if (ev.date !== todayStr || !ev.start || !ev.start.includes(":") || ev.alertMinutes === "none") return;
-          const [hh, mm] = ev.start.split(":").map(Number);
-          if (!Number.isFinite(hh) || !Number.isFinite(mm)) return;
-          const evMin = hh * 60 + mm;
-          const offset = Number(ev.alertMinutes) || 0;
-          const triggerMin = evMin - offset;
-          const key = `${ev.id}_${todayStr}_${triggerMin}`;
-          if (nowMin >= triggerMin && nowMin <= triggerMin + 1 && !firedAlerts.has(key)) {
+        const lookaheadEnd = addDaysIso(todayStr, 3) || todayStr;
+
+        // Check snoozed alerts first
+        for (let i = snoozedAlerts.length - 1; i >= 0; i--) {
+          const sn = snoozedAlerts[i];
+          if (nowMs >= sn.triggerMs) {
+            snoozedAlerts.splice(i, 1);
+            showEventAlarm(sn.ev, sn.offsetMin);
+            return;
+          }
+        }
+
+        const seenEventIds = new Set();
+        getEventsInRange(todayStr, lookaheadEnd).forEach(ev => {
+          if (ev._isMultiDayPart && ev._multiDayIndex > 1) return;
+          if (!ev.alertMinutes || ev.alertMinutes === "none") return;
+          const offset = Number(ev.alertMinutes);
+          if (!Number.isFinite(offset) || offset < 0) return;
+
+          const masterId = ev._masterEventId || ev.id;
+          const evDate = ev.date;
+          const uniqOcc = `${masterId}_${evDate}`;
+          if (seenEventIds.has(uniqOcc)) return;
+          seenEventIds.add(uniqOcc);
+
+          const [y, m, d] = String(evDate || "").split("-").map(Number);
+          if (!y || !m || !d) return;
+
+          let hh = 9;
+          let mm = 0;
+          if (ev.start && ev.start.includes(":")) {
+            const parts = ev.start.split(":").map(Number);
+            if (!Number.isFinite(parts[0]) || !Number.isFinite(parts[1])) return;
+            hh = parts[0];
+            mm = parts[1];
+          }
+
+          const evStartMs = new Date(y, m - 1, d, hh, mm, 0).getTime();
+          const triggerMs = evStartMs - offset * 60000;
+          const key = `${masterId}_${evDate}_${offset}`;
+          if (nowMs >= triggerMs && nowMs <= triggerMs + 90000 && !firedAlerts.has(key)) {
             firedAlerts.add(key);
-            openTouchAddModal({
-              title: `⏰ Avviso: ${ev.title}`,
-              html: `<div class="field full"><div class="hint">Orario: <strong>${esc(ev.start)}</strong>${ev.notes ? `<br>${esc(ev.notes)}` : ""}</div></div>`,
-              onConfirm: () => true
-            });
+            showEventAlarm(ev, offset);
           }
         });
-      }, 15000);
+      }
+
+      setInterval(checkScheduledEventAlarms, 15000);
 
       // ============================================================
       // GEMINI ASSISTANT (GOOGLE AI STUDIO + FUNCTION CALLING + VOICE)
@@ -7471,7 +7849,7 @@
                   end: { type: "STRING", description: "Ora fine HH:MM (24h), es. 18:00" },
                   notes: { type: "STRING", description: "Luogo o note aggiuntive opzionali" },
                   repeat: { type: "STRING", enum: ["none", "daily", "weekly", "monthly", "yearly"] },
-                  alertMinutes: { type: "STRING", enum: ["none", "0", "5", "15", "30", "60", "1440"] }
+                  alertMinutes: { type: "STRING", enum: ["none", "0", "5", "10", "15", "30", "60", "120", "360", "1440", "2880"], description: "Minuti di anticipo per l'avviso sonoro e popup (es. 60 = 1 ora prima, 1440 = 1 giorno prima)" }
                 },
                 required: ["title", "calendarId", "date"]
               }
@@ -7553,6 +7931,7 @@
           "- Rispondi sempre in italiano in modo conciso, chiaro e amichevole.",
           "- Risolvi espressioni come 'oggi', 'domani', 'stasera', 'giovedì prossimo' usando la data attuale esatta.",
           "- Se l'utente nomina Francesco usa 'francescomartorino@gmail.com' (o 'Lavoro_Scuola' per scuola/lezioni); Alessandra -> 'alessandra.prestipino@gmail.com' (o 'Lavoro_turniOspedale' per turni in ospedale); Giorgia -> 'martorinogiorgia@gmail.com'; Nicolò -> 'Nicolò Santi'.",
+          "- Se un turno/evento inizia la sera e finisce la mattina dopo (es. 19:30 -> 07:00), imposta endDate al giorno successivo.",
           "- Per aggiungere impegni usa sempre create_calendar_event; per consultarli usa list_calendar_events."
         ].join("\n");
       }
@@ -7560,12 +7939,14 @@
       function formatGeminiActionSummary(name, args) {
         if (name === "create_calendar_event") {
           const cal = getCal(args.calendarId || "francescomartorino@gmail.com");
+          const effEnd = resolveEffectiveEndDate(args.date || isoDate(new Date()), args.endDate, Boolean(args.allDay), args.start, args.end);
+          const spanSuffix = effEnd > (args.date || "") ? ` → ${formatItDate(effEnd)}` : "";
           const when = args.allDay
-            ? `${formatItDate(args.date)} (Tutto il giorno)`
-            : `${formatItDate(args.date)} • ${args.start || "09:00"}${args.end ? ` – ${args.end}` : ""}`;
+            ? `${formatItDate(args.date)}${spanSuffix} (Tutto il giorno)`
+            : `${formatItDate(args.date)} • ${args.start || "09:00"}${args.end ? ` – ${effEnd > (args.date || "") ? `${formatItDate(effEnd)} ` : ""}${args.end}` : ""}`;
           return {
             title: `📅 Nuovo impegno: ${args.title || "Senza titolo"}`,
-            details: `Calendario: ${cal.label}\nQuando: ${when}${args.notes ? `\nNote: ${args.notes}` : ""}${args.repeat && args.repeat !== "none" ? `\nRipeti: ${args.repeat}` : ""}`
+            details: `Calendario: ${cal.label}\nQuando: ${when}${args.alertMinutes && args.alertMinutes !== "none" ? `\nAvviso: ${formatOffsetLabel(Number(args.alertMinutes) || 0)}` : ""}${args.notes ? `\nNote: ${args.notes}` : ""}${args.repeat && args.repeat !== "none" ? `\nRipeti: ${args.repeat}` : ""}`
           };
         }
         if (name === "set_meal") {
@@ -7615,7 +7996,6 @@
         if (name === "create_calendar_event") {
           const cal = writableCals().find(c => c.id === args.calendarId) || getCal("francescomartorino@gmail.com");
           const evDate = args.date || isoDate(new Date());
-          const evEndDate = (args.endDate && args.endDate >= evDate) ? args.endDate : evDate;
           const allDay = Boolean(args.allDay);
           const startVal = allDay ? "Tutto il giorno" : (args.start && args.start.includes(":") ? args.start : "09:00");
           let endVal = allDay ? "" : (args.end && args.end.includes(":") ? args.end : "");
@@ -7624,6 +8004,7 @@
             const tmp = new Date(2000, 0, 1, (hh || 9) + 1, mm || 0, 0);
             endVal = `${String(tmp.getHours()).padStart(2, "0")}:${String(tmp.getMinutes()).padStart(2, "0")}`;
           }
+          const evEndDate = resolveEffectiveEndDate(evDate, args.endDate, allDay, startVal, endVal);
 
           const item = {
             id: uid(),
