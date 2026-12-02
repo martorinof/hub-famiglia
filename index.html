@@ -2268,11 +2268,15 @@
         </div>
         <div class="field full">
           <label class="lbl" for="setGeminiModel">Modello Gemini</label>
-          <select class="select" id="setGeminiModel">
-            <option value="gemini-2.5-flash">gemini-2.5-flash (Consigliato — veloce e preciso)</option>
-            <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (Leggerissimo)</option>
-            <option value="gemini-2.5-pro">gemini-2.5-pro (Massima capacità)</option>
-          </select>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <select class="select" id="setGeminiModel" style="flex:1;">
+              <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Consigliato — veloce e compatibile)</option>
+              <option value="gemini-3.8-flash">gemini-3.8-flash (Avanzato)</option>
+              <option value="gemini-3.5-flash">gemini-3.5-flash</option>
+              <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
+            </select>
+            <button class="btn btn-sm" id="refreshGeminiModelsBtn" type="button" title="Carica i modelli attivi per la tua API Key">🔄 Rileva</button>
+          </div>
         </div>
       </div>
 
@@ -2558,12 +2562,22 @@
         return { emoji: "🎁", label: "Premio" };
       }
 
+      const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
+
+      function normalizeGeminiModelId(raw) {
+        const m = String(raw || "").trim().replace(/^models\//, "");
+        if (!m || m === "gemini-2.5-flash" || m === "gemini-2.5-pro") {
+          return DEFAULT_GEMINI_MODEL;
+        }
+        return m;
+      }
+
       function makeDefaultState() {
         return {
           account: MAIN_ACCOUNT,
           clientId: "",
           geminiApiKey: "",
-          geminiModel: "gemini-2.5-flash",
+          geminiModel: DEFAULT_GEMINI_MODEL,
           geminiAutoExec: false,
           lastSync: "",
           theme: "dark",
@@ -2700,9 +2714,7 @@
         );
         const clientId = (p.clientId || p.googleClientId || "").trim();
         const geminiApiKey = (p.geminiApiKey || "").trim();
-        const geminiModel = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.5-pro"].includes(p.geminiModel)
-          ? p.geminiModel
-          : "gemini-2.5-flash";
+        const geminiModel = normalizeGeminiModelId(p.geminiModel);
         const account = typeof p.account === "string"
           ? p.account.trim()
           : (typeof p.googleAccount === "string" ? p.googleAccount.trim() : MAIN_ACCOUNT);
@@ -2867,7 +2879,7 @@
           account: typeof state.account === "string" ? state.account : MAIN_ACCOUNT,
           clientId: state.clientId || "",
           geminiApiKey: state.geminiApiKey || "",
-          geminiModel: state.geminiModel || "gemini-2.5-flash",
+          geminiModel: normalizeGeminiModelId(state.geminiModel),
           geminiAutoExec: Boolean(state.geminiAutoExec),
           theme: state.theme,
           spanDays: state.spanDays,
@@ -6728,7 +6740,16 @@
           if (tBtn) tBtn.textContent = "Mostra";
         }
         const gModelSel = document.getElementById("setGeminiModel");
-        if (gModelSel) gModelSel.value = state.geminiModel || "gemini-2.5-flash";
+        if (gModelSel) {
+          const curModel = normalizeGeminiModelId(state.geminiModel);
+          if (!Array.from(gModelSel.options).some(opt => opt.value === curModel)) {
+            const opt = document.createElement("option");
+            opt.value = curModel;
+            opt.textContent = curModel;
+            gModelSel.appendChild(opt);
+          }
+          gModelSel.value = curModel;
+        }
         draftColors = {};
         state.calendars.forEach(c => { draftColors[c.id] = c.color; });
         paintCalColorList();
@@ -7241,6 +7262,43 @@
         });
       }
 
+      const refreshModelsBtn = document.getElementById("refreshGeminiModelsBtn");
+      if (refreshModelsBtn) {
+        refreshModelsBtn.addEventListener("click", async () => {
+          const key = (document.getElementById("setGeminiKey")?.value || state.geminiApiKey || "").trim();
+          if (!key) {
+            toast("Inserisci prima la Gemini API Key qui sopra.");
+            return;
+          }
+          refreshModelsBtn.disabled = true;
+          refreshModelsBtn.textContent = "...";
+          try {
+            const models = await fetchAvailableGeminiModels(key);
+            if (!models.length) {
+              toast("Nessun modello compatibile trovato per questa chiave.");
+              return;
+            }
+            const sel = document.getElementById("setGeminiModel");
+            const prevVal = sel.value;
+            sel.innerHTML = "";
+            models.forEach(m => {
+              const opt = document.createElement("option");
+              opt.value = m.id;
+              opt.textContent = m.displayName ? `${m.id} — ${m.displayName}` : m.id;
+              sel.appendChild(opt);
+            });
+            const preferred = pickBestGeminiModel(models, prevVal);
+            if (preferred) sel.value = preferred;
+            toast(`Trovati ${models.length} modelli Gemini attivi.`);
+          } catch (err) {
+            toast(`Errore rilevamento modelli: ${err.message}`);
+          } finally {
+            refreshModelsBtn.disabled = false;
+            refreshModelsBtn.textContent = "🔄 Rileva";
+          }
+        });
+      }
+
       document.getElementById("resetCalColorsBtn").addEventListener("click", () => {
         DEFAULT_CALS.forEach(def => { draftColors[def.id] = def.color; });
         paintCalColorList();
@@ -7252,7 +7310,7 @@
         const nextAccount = document.getElementById("setAccountEmail").value.trim();
         const nextClientId = document.getElementById("setClientId").value.trim();
         const nextGeminiKey = (document.getElementById("setGeminiKey")?.value || "").trim();
-        const nextGeminiModel = document.getElementById("setGeminiModel")?.value || "gemini-2.5-flash";
+        const nextGeminiModel = normalizeGeminiModelId(document.getElementById("setGeminiModel")?.value || DEFAULT_GEMINI_MODEL);
 
         if (nextAccount && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextAccount)) {
           toast("Inserisci un indirizzo email Google valido (oppure lascia vuoto).");
@@ -7752,10 +7810,43 @@
         }
       }
 
-      async function callGeminiRequest(contents) {
-        const model = state.geminiModel || "gemini-2.5-flash";
+      async function fetchAvailableGeminiModels(apiKey) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`;
+        const res = await fetch(url);
+        if (!res.ok) {
+          const txt = await res.text();
+          throw new Error(`HTTP ${res.status}: ${txt.slice(0, 140)}`);
+        }
+        const data = await res.json();
+        const list = Array.isArray(data?.models) ? data.models : [];
+        return list
+          .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes("generateContent"))
+          .map(m => ({
+            id: String(m.name || "").replace(/^models\//, ""),
+            displayName: m.displayName || ""
+          }))
+          .filter(m => m.id.startsWith("gemini-") && !/embedding|imagen|tts|robotics|computer-use|deep-research/i.test(m.id));
+      }
+
+      function pickBestGeminiModel(models, excludeId = "") {
+        const ids = models.map(m => m.id).filter(id => id !== excludeId);
+        const prefs = [
+          "gemini-3.5-flash-lite",
+          "gemini-3.8-flash",
+          "gemini-3.5-flash",
+          "gemini-3-flash",
+          "gemini-2.5-flash-lite"
+        ];
+        for (const p of prefs) {
+          if (ids.includes(p)) return p;
+        }
+        const anyFlash = ids.find(id => id.includes("flash") && !id.includes("2.0") && !id.includes("1.5"));
+        return anyFlash || ids[0] || "";
+      }
+
+      async function postGeminiGenerate(model, contents) {
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(state.geminiApiKey)}`;
-        const res = await fetch(url, {
+        return fetch(url, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -7764,9 +7855,33 @@
             tools: getGeminiToolDeclarations()
           })
         });
+      }
+
+      async function callGeminiRequest(contents) {
+        let model = normalizeGeminiModelId(state.geminiModel);
+        let res = await postGeminiGenerate(model, contents);
+
+        if (res.status === 404) {
+          try {
+            const available = await fetchAvailableGeminiModels(state.geminiApiKey);
+            const fallback = pickBestGeminiModel(available, model);
+            if (fallback && fallback !== model) {
+              model = fallback;
+              state.geminiModel = fallback;
+              save();
+              const hint = document.getElementById("geminiStatusHint");
+              if (hint) {
+                hint.textContent = `Connesso (${fallback}) • Chiedi di aggiungere impegni, pasti, spesa o punti bimbi`;
+              }
+              toast(`Modello aggiornato automaticamente a ${fallback}.`);
+              res = await postGeminiGenerate(model, contents);
+            }
+          } catch (_) {}
+        }
+
         if (!res.ok) {
           const errTxt = await res.text();
-          throw new Error(`Gemini ${res.status}: ${errTxt.slice(0, 200)}`);
+          throw new Error(`Gemini ${res.status}: ${errTxt.slice(0, 220)}`);
         }
         return res.json();
       }
@@ -7952,7 +8067,7 @@
         const hint = document.getElementById("geminiStatusHint");
         if (hint) {
           hint.textContent = state.geminiApiKey
-            ? `Connesso (${state.geminiModel || "gemini-2.5-flash"}) • Chiedi di aggiungere impegni, pasti, spesa o punti bimbi`
+            ? `Connesso (${normalizeGeminiModelId(state.geminiModel)}) • Chiedi di aggiungere impegni, pasti, spesa o punti bimbi`
             : "Configura la tua Gemini API Key in Impostazioni per iniziare";
         }
         renderGeminiWelcome();
