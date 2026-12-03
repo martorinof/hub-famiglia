@@ -113,6 +113,142 @@
       position: relative;
     }
 
+
+    /* SANTO DEL GIORNO & CLOCK COMPACT LAYOUT */
+    .clock-left-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: nowrap;
+    }
+    .saint-box {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 2px;
+      padding-left: 14px;
+      border-left: 1.5px solid var(--border);
+      min-width: 0;
+      text-align: right;
+    }
+    .saint-lbl {
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #facc15;
+    }
+    :root[data-theme="light"] .saint-lbl {
+      color: #b45309;
+    }
+    .saint-name {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.2;
+      max-width: 250px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .topbar.compact-clock .saint-name {
+      font-size: 13.5px;
+      max-width: 210px;
+    }
+    body.zen-clean .topbar .saint-name {
+      font-size: 13px;
+      max-width: 175px;
+    }
+    @media (max-width: 780px) {
+      .saint-box {
+        border-left: none;
+        padding-left: 0;
+        align-items: flex-start;
+        text-align: left;
+      }
+      .clock-wrap {
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+    }
+    .btn-icon-only {
+      min-width: 42px;
+      width: 42px;
+      padding: 0;
+      font-size: 19px;
+      justify-content: center;
+    }
+
+    /* WEATHER DETAIL MODAL STYLES */
+    .weather-hero-card {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.18), rgba(99, 102, 241, 0.16));
+      border: 1.5px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .weather-astro-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 640px) {
+      .weather-astro-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .weather-mini-box {
+      background: var(--bg-panel-2);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .weather-mini-lbl {
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .weather-mini-val {
+      font-size: 18px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+    }
+    .weather-7days-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .weather-day-row {
+      display: grid;
+      grid-template-columns: 145px 1.2fr 115px 95px 115px;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: var(--bg-panel-2);
+      border: 1.5px solid var(--border);
+      font-size: 15px;
+    }
+    .weather-day-row.is-today-w {
+      border-color: var(--accent);
+      background: rgba(99, 102, 241, 0.14);
+    }
+    @media (max-width: 720px) {
+      .weather-day-row {
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+      }
+    }
+
     /* TOP BAR */
     .topbar {
       display: flex;
@@ -130,8 +266,8 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
-      flex: 1 1 320px;
+      gap: 14px;
+      flex: 1 1 360px;
       background: var(--bg-panel-2);
       border: 1px solid var(--border);
       border-radius: 12px;
@@ -2113,18 +2249,25 @@
       <!-- TOP BAR PULITA: SOLO OROLOGIO, METEO, GEMINI, + IMPEGNO, MODALITA PULITA E MENU EXTRA -->
       <header class="topbar" id="mainTopbar">
         <div class="clock-wrap">
-          <div class="clock-now" id="clockHm">11:56<span class="clock-sec" id="clockS">00s</span></div>
-          <div class="date-box">
-            <span class="date-dow" id="dateDow">DOMENICA</span>
-            <span class="date-str" id="dateStr">29 Novembre 2026</span>
+          <div class="clock-left-group">
+            <div class="clock-now" id="clockHm">11:56<span class="clock-sec" id="clockS">00s</span></div>
+            <div class="date-box">
+              <span class="date-dow" id="dateDow">DOMENICA</span>
+              <span class="date-str" id="dateStr">29 Novembre 2026</span>
+            </div>
+          </div>
+          <div class="saint-box" title="Santo del giorno">
+            <span class="saint-lbl">🕊️ Santo del giorno</span>
+            <span class="saint-name" id="saintOfDay">—</span>
           </div>
         </div>
 
         <div class="top-right">
-          <button class="btn btn-sm" id="weatherBtn" type="button" title="Cambia località meteo">🌤️ Floridia: --°</button>
+          <button class="btn btn-sm" id="weatherBtn" type="button" title="Apri previsioni meteo dettagliate della settimana">🌤️ Floridia: --°</button>
           <button class="btn btn-sm btn-live" id="geminiOpenBtn" type="button">✨ Gemini</button>
           <button class="btn btn-sm btn-primary" id="newEvBtn" type="button">+ Impegno</button>
           <button class="btn btn-sm" id="zenModeBtn" type="button" title="Nascondi o mostra tutte le barre superiori">✨ Pulito</button>
+          <button class="btn btn-sm btn-icon-only" id="fullscreenBtn" type="button" title="Attiva o esci da schermo intero" aria-label="Schermo intero">⛶</button>
 
           <div class="more-menu-wrap" id="moreMenuWrap">
             <button class="btn btn-sm" id="moreMenuBtn" type="button" aria-expanded="false" title="Account Google, Sincronizzazione, Tema, Cornice, Backup, Impostazioni">
@@ -2147,7 +2290,6 @@
               <button class="btn btn-sm btn-frame" id="frameOpenBtn" type="button">🖼️ Cornice Foto</button>
               <div class="more-menu-divider"></div>
               <button class="btn btn-sm" id="themeBtn" type="button">🎨 Tema: Scuro</button>
-              <button class="btn btn-sm" id="fullscreenBtn" type="button" title="Attiva o esci da schermo intero">⛶ Fullscreen</button>
               <button class="btn btn-sm btn-backup" id="backupOpenBtn" type="button">💾 Backup &amp; Ripristino</button>
               <button class="btn btn-sm" id="settingsOpenBtn" type="button">⚙️ Impostazioni</button>
             </div>
@@ -2507,32 +2649,49 @@
     </div>
   </div>
 
-  <!-- WEATHER LOCATION MODAL -->
+  <!-- WEATHER DETAIL & LOCATION MODAL -->
   <div class="modal" id="weatherModal" role="dialog" aria-modal="true">
-    <div class="modal-card" style="max-width:440px;">
+    <div class="modal-card" style="max-width:780px;">
       <div class="modal-top">
-        <h3 class="modal-title">Località Meteo</h3>
-        <button class="x-btn" id="closeWeatherBtn" type="button">&times;</button>
-      </div>
-      <div class="f-grid">
-        <div class="field full">
-          <label class="lbl" for="weatherCityInput">Comune / Località</label>
-          <input class="input" id="weatherCityInput" type="text" placeholder="Es. Floridia, Siracusa" />
+        <div>
+          <h3 class="modal-title" id="weatherModalTitle">🌤️ Previsioni Meteo — Floridia</h3>
+          <span class="hint" id="weatherModalSub">Dettaglio giornaliero, vento, precipitazioni, alba e tramonto</span>
         </div>
-        <div class="field">
-          <label class="lbl" for="weatherLatInput">Latitudine</label>
-          <input class="input" id="weatherLatInput" type="number" step="0.0001" />
-        </div>
-        <div class="field">
-          <label class="lbl" for="weatherLonInput">Longitudine</label>
-          <input class="input" id="weatherLonInput" type="number" step="0.0001" />
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button class="btn btn-xs" id="toggleWeatherLocBtn" type="button">📍 Cambia località</button>
+          <button class="x-btn" id="closeWeatherBtn" type="button">&times;</button>
         </div>
       </div>
+
+      <div id="weatherLocFormBox" style="display:none; margin-bottom:14px; background:var(--bg-panel-2); border:1.5px solid var(--border); border-radius:14px; padding:12px;">
+        <div class="f-grid">
+          <div class="field full">
+            <label class="lbl" for="weatherCityInput">Comune / Località</label>
+            <input class="input" id="weatherCityInput" type="text" placeholder="Es. Floridia, Siracusa" />
+          </div>
+          <div class="field">
+            <label class="lbl" for="weatherLatInput">Latitudine (opzionale)</label>
+            <input class="input" id="weatherLatInput" type="number" step="0.0001" />
+          </div>
+          <div class="field">
+            <label class="lbl" for="weatherLonInput">Longitudine (opzionale)</label>
+            <input class="input" id="weatherLonInput" type="number" step="0.0001" />
+          </div>
+        </div>
+        <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-top:10px;">
+          <button class="btn btn-xs" id="weatherDefaultBtn" type="button">Floridia (SR)</button>
+          <button class="btn btn-sm btn-primary" id="saveWeatherBtn" type="button">Aggiorna Località</button>
+        </div>
+      </div>
+
+      <div id="weatherDetailBody">
+        <div class="empty-txt">Caricamento previsioni meteo...</div>
+      </div>
+
       <div class="modal-foot">
-        <button class="btn btn-xs" id="weatherDefaultBtn" type="button">Floridia (SR)</button>
+        <button class="btn btn-xs" id="refreshWeatherNowBtn" type="button">🔄 Aggiorna dati</button>
         <div class="modal-foot-r">
-          <button class="btn" id="cancelWeatherBtn" type="button">Annulla</button>
-          <button class="btn btn-primary" id="saveWeatherBtn" type="button">Aggiorna Meteo</button>
+          <button class="btn btn-primary" id="cancelWeatherBtn" type="button">Chiudi</button>
         </div>
       </div>
     </div>
@@ -4346,6 +4505,382 @@
         }
       }
 
+      // SANTI DEL GIORNO (CALENDARIO ITALIANO COMPLETO 366 GIORNI)
+      const ITALIAN_SAINTS = {
+        "01-01": "Maria Santissima Madre di Dio",
+        "01-02": "Ss. Basilio e Gregorio",
+        "01-03": "S. Genoveffa",
+        "01-04": "Ss. Ermete e Caio",
+        "01-05": "S. Amelia",
+        "01-06": "Epifania del Signore",
+        "01-07": "S. Raimondo di Peñafort",
+        "01-08": "S. Massimo",
+        "01-09": "S. Giuliano",
+        "01-10": "S. Aldo eremita",
+        "01-11": "S. Igino papa",
+        "01-12": "S. Modesto",
+        "01-13": "S. Ilario",
+        "01-14": "S. Felice da Nola",
+        "01-15": "S. Mauro abate",
+        "01-16": "S. Marcello I papa",
+        "01-17": "S. Antonio abate",
+        "01-18": "S. Margherita d'Ungheria",
+        "01-19": "S. Mario",
+        "01-20": "Ss. Sebastiano e Fabiano",
+        "01-21": "S. Agnese",
+        "01-22": "S. Vincenzo",
+        "01-23": "S. Emerenziana",
+        "01-24": "S. Francesco di Sales",
+        "01-25": "Conversione di S. Paolo",
+        "01-26": "Ss. Timoteo e Tito",
+        "01-27": "S. Angela Merici",
+        "01-28": "S. Tommaso d'Aquino",
+        "01-29": "S. Costanzo",
+        "01-30": "S. Martina",
+        "01-31": "S. Giovanni Bosco",
+        "02-01": "S. Verdiana",
+        "02-02": "Presentazione del Signore",
+        "02-03": "S. Biagio",
+        "02-04": "S. Gilberto",
+        "02-05": "S. Agata",
+        "02-06": "Ss. Paolo Miki e compagni",
+        "02-07": "S. Teodoro",
+        "02-08": "S. Girolamo Emiliani",
+        "02-09": "S. Apollonia",
+        "02-10": "S. Scolastica",
+        "02-11": "B.V. Maria di Lourdes",
+        "02-12": "S. Eulalia",
+        "02-13": "S. Maura",
+        "02-14": "Ss. Valentino, Cirillo e Metodio",
+        "02-15": "Ss. Faustino e Giovita",
+        "02-16": "S. Giuliana",
+        "02-17": "Ss. Sette Fondatori",
+        "02-18": "S. Simeone",
+        "02-19": "S. Mansueto",
+        "02-20": "S. Eleuterio",
+        "02-21": "S. Pier Damiani",
+        "02-22": "Cattedra di S. Pietro",
+        "02-23": "S. Policarpo",
+        "02-24": "S. Edilberto",
+        "02-25": "S. Cesario",
+        "02-26": "S. Romeo",
+        "02-27": "S. Gabriele dell'Addolorata",
+        "02-28": "S. Romano",
+        "02-29": "S. Giusto",
+        "03-01": "S. Albino",
+        "03-02": "S. Basileo",
+        "03-03": "S. Cunegonda",
+        "03-04": "S. Casimiro",
+        "03-05": "S. Adriano",
+        "03-06": "S. Coletta",
+        "03-07": "Ss. Perpetua e Felicita",
+        "03-08": "S. Giovanni di Dio",
+        "03-09": "S. Francesca Romana",
+        "03-10": "S. Simplicio",
+        "03-11": "S. Costantino",
+        "03-12": "S. Massimiliano",
+        "03-13": "S. Rodrigo",
+        "03-14": "S. Matilde",
+        "03-15": "S. Luisa de Marillac",
+        "03-16": "S. Eriberto",
+        "03-17": "S. Patrizio",
+        "03-18": "S. Cirillo di Gerusalemme",
+        "03-19": "S. Giuseppe",
+        "03-20": "S. Alessandra",
+        "03-21": "S. Benedetto",
+        "03-22": "S. Lea",
+        "03-23": "S. Turibio de Mongrovejo",
+        "03-24": "S. Caterina di Svezia",
+        "03-25": "Annunciazione del Signore",
+        "03-26": "S. Emanuele",
+        "03-27": "S. Ruperto",
+        "03-28": "S. Sisto III papa",
+        "03-29": "S. Secondo",
+        "03-30": "S. Amedeo",
+        "03-31": "S. Beniamino",
+        "04-01": "S. Ugo",
+        "04-02": "S. Francesco di Paola",
+        "04-03": "S. Riccardo",
+        "04-04": "S. Isidoro",
+        "04-05": "S. Vincenzo Ferreri",
+        "04-06": "S. Celestino I",
+        "04-07": "S. Giovanni Battista de La Salle",
+        "04-08": "S. Alberto",
+        "04-09": "S. Maria di Cleofa",
+        "04-10": "S. Terenzio",
+        "04-11": "S. Stanislao",
+        "04-12": "S. Giulio I",
+        "04-13": "S. Martino I",
+        "04-14": "S. Abbondio",
+        "04-15": "S. Annibale",
+        "04-16": "S. Bernadette Soubirous",
+        "04-17": "S. Aniceto",
+        "04-18": "S. Galdino",
+        "04-19": "S. Emma",
+        "04-20": "S. Adalgisa",
+        "04-21": "S. Anselmo",
+        "04-22": "S. Leonida",
+        "04-23": "S. Giorgio",
+        "04-24": "S. Fedele da Sigmaringen",
+        "04-25": "S. Marco evangelista",
+        "04-26": "S. Cleto",
+        "04-27": "S. Zita",
+        "04-28": "S. Valeria",
+        "04-29": "S. Caterina da Siena",
+        "04-30": "S. Pio V papa",
+        "05-01": "S. Giuseppe lavoratore",
+        "05-02": "S. Atanasio",
+        "05-03": "Ss. Filippo e Giacomo",
+        "05-04": "S. Ciriaco",
+        "05-05": "S. Pellegrino",
+        "05-06": "S. Giuditta",
+        "05-07": "S. Flavia",
+        "05-08": "S. Vittore",
+        "05-09": "S. Gregorio",
+        "05-10": "S. Antonino",
+        "05-11": "S. Fabio",
+        "05-12": "Ss. Nereo e Achilleo",
+        "05-13": "B.V. Maria di Fatima",
+        "05-14": "S. Mattia apostolo",
+        "05-15": "S. Torquato",
+        "05-16": "S. Ubaldo",
+        "05-17": "S. Pasquale Baylon",
+        "05-18": "S. Giovanni I papa",
+        "05-19": "S. Pietro Celestino",
+        "05-20": "S. Bernardino da Siena",
+        "05-21": "S. Vittorio",
+        "05-22": "S. Rita da Cascia",
+        "05-23": "S. Desiderio",
+        "05-24": "Maria Ausiliatrice",
+        "05-25": "S. Beda il Venerabile",
+        "05-26": "S. Filippo Neri",
+        "05-27": "S. Agostino di Canterbury",
+        "05-28": "S. Emilio",
+        "05-29": "S. Massimino",
+        "05-30": "S. Giovanna d'Arco",
+        "05-31": "Visitazione B.V. Maria",
+        "06-01": "S. Giustino",
+        "06-02": "Ss. Marcellino e Pietro",
+        "06-03": "S. Carlo Lwanga",
+        "06-04": "S. Quirino",
+        "06-05": "S. Bonifacio",
+        "06-06": "S. Norberto",
+        "06-07": "S. Roberto",
+        "06-08": "S. Medardo",
+        "06-09": "S. Efrem",
+        "06-10": "S. Diana",
+        "06-11": "S. Barnaba apostolo",
+        "06-12": "S. Guido",
+        "06-13": "S. Antonio di Padova",
+        "06-14": "S. Eliseo",
+        "06-15": "S. Vito",
+        "06-16": "S. Aureliano",
+        "06-17": "S. Ranieri",
+        "06-18": "S. Marina",
+        "06-19": "S. Romualdo",
+        "06-20": "S. Silverio",
+        "06-21": "S. Luigi Gonzaga",
+        "06-22": "S. Paolino di Nola",
+        "06-23": "S. Lanfranco",
+        "06-24": "Natività di S. Giovanni Battista",
+        "06-25": "S. Guglielmo",
+        "06-26": "S. Rodolfo",
+        "06-27": "S. Cirillo d'Alessandria",
+        "06-28": "S. Ireneo",
+        "06-29": "Ss. Pietro e Paolo",
+        "06-30": "S. Ottone",
+        "07-01": "S. Teobaldo",
+        "07-02": "S. Ottone",
+        "07-03": "S. Tommaso apostolo",
+        "07-04": "S. Elisabetta di Portogallo",
+        "07-05": "S. Antonio Maria Zaccaria",
+        "07-06": "S. Maria Goretti",
+        "07-07": "S. Claudio",
+        "07-08": "S. Adriano III",
+        "07-09": "S. Veronica Giuliani",
+        "07-10": "S. Rufina",
+        "07-11": "S. Benedetto abate",
+        "07-12": "S. Fortunato",
+        "07-13": "S. Enrico",
+        "07-14": "S. Camillo de Lellis",
+        "07-15": "S. Bonaventura",
+        "07-16": "B.V. Maria del Monte Carmelo",
+        "07-17": "S. Alessio",
+        "07-18": "S. Federico",
+        "07-19": "S. Simmaco",
+        "07-20": "S. Apollinare",
+        "07-21": "S. Lorenzo da Brindisi",
+        "07-22": "S. Maria Maddalena",
+        "07-23": "S. Brigida",
+        "07-24": "S. Cristina",
+        "07-25": "S. Giacomo apostolo",
+        "07-26": "Ss. Gioacchino e Anna",
+        "07-27": "S. Pantaleone",
+        "07-28": "S. Nazario",
+        "07-29": "S. Marta",
+        "07-30": "S. Pietro Crisologo",
+        "07-31": "S. Ignazio di Loyola",
+        "08-01": "S. Alfonso Maria de' Liguori",
+        "08-02": "S. Eusebio di Vercelli",
+        "08-03": "S. Lidia",
+        "08-04": "S. Giovanni Maria Vianney",
+        "08-05": "Dedicazione S. Maria Maggiore",
+        "08-06": "Trasfigurazione del Signore",
+        "08-07": "S. Gaetano",
+        "08-08": "S. Domenico",
+        "08-09": "S. Teresa Benedetta della Croce",
+        "08-10": "S. Lorenzo",
+        "08-11": "S. Chiara",
+        "08-12": "S. Ercolano",
+        "08-13": "Ss. Ponziano e Ippolito",
+        "08-14": "S. Massimiliano Kolbe",
+        "08-15": "Assunzione B.V. Maria",
+        "08-16": "S. Stefano d'Ungheria",
+        "08-17": "S. Giacinto",
+        "08-18": "S. Elena",
+        "08-19": "S. Giovanni Eudes",
+        "08-20": "S. Bernardo",
+        "08-21": "S. Pio X papa",
+        "08-22": "B.V. Maria Regina",
+        "08-23": "S. Rosa da Lima",
+        "08-24": "S. Bartolomeo apostolo",
+        "08-25": "S. Ludovico",
+        "08-26": "S. Alessandro",
+        "08-27": "S. Monica",
+        "08-28": "S. Agostino",
+        "08-29": "Martirio di S. Giovanni Battista",
+        "08-30": "S. Pammachio",
+        "08-31": "S. Aristide",
+        "09-01": "S. Egidio",
+        "09-02": "S. Elpidio",
+        "09-03": "S. Gregorio Magno",
+        "09-04": "S. Rosalia",
+        "09-05": "S. Teresa di Calcutta",
+        "09-06": "S. Umberto",
+        "09-07": "S. Regina",
+        "09-08": "Natività B.V. Maria",
+        "09-09": "S. Pietro Claver",
+        "09-10": "S. Nicola da Tolentino",
+        "09-11": "S. Proto",
+        "09-12": "SS. Nome di Maria",
+        "09-13": "S. Giovanni Crisostomo",
+        "09-14": "Esaltazione della Santa Croce",
+        "09-15": "B.V. Maria Addolorata",
+        "09-16": "Ss. Cornelio e Cipriano",
+        "09-17": "S. Roberto Bellarmino",
+        "09-18": "S. Giuseppe da Copertino",
+        "09-19": "S. Gennaro",
+        "09-20": "Ss. Andrea Kim e compagni",
+        "09-21": "S. Matteo apostolo",
+        "09-22": "S. Maurizio",
+        "09-23": "S. Pio da Pietrelcina",
+        "09-24": "S. Pacifico",
+        "09-25": "S. Aurelia",
+        "09-26": "Ss. Cosma e Damiano",
+        "09-27": "S. Vincenzo de' Paoli",
+        "09-28": "S. Venceslao",
+        "09-29": "Ss. Michele, Gabriele e Raffaele",
+        "09-30": "S. Girolamo",
+        "10-01": "S. Teresa di Gesù Bambino",
+        "10-02": "Ss. Angeli Custodi",
+        "10-03": "S. Gerardo",
+        "10-04": "S. Francesco d'Assisi",
+        "10-05": "S. Placido",
+        "10-06": "S. Bruno",
+        "10-07": "B.V. Maria del Rosario",
+        "10-08": "S. Pelagia",
+        "10-09": "S. Dionigi",
+        "10-10": "S. Daniele",
+        "10-11": "S. Giovanni XXIII papa",
+        "10-12": "S. Serafino",
+        "10-13": "S. Edoardo",
+        "10-14": "S. Callisto I papa",
+        "10-15": "S. Teresa d'Avila",
+        "10-16": "S. Edvige",
+        "10-17": "S. Ignazio d'Antiochia",
+        "10-18": "S. Luca evangelista",
+        "10-19": "S. Paolo della Croce",
+        "10-20": "S. Irene",
+        "10-21": "S. Orsola",
+        "10-22": "S. Giovanni Paolo II papa",
+        "10-23": "S. Giovanni da Capestrano",
+        "10-24": "S. Antonio Maria Claret",
+        "10-25": "S. Crispino",
+        "10-26": "S. Evaristo",
+        "10-27": "S. Fiorenzo",
+        "10-28": "Ss. Simone e Giuda",
+        "10-29": "S. Ermelinda",
+        "10-30": "S. Germano",
+        "10-31": "S. Lucilla",
+        "11-01": "Tutti i Santi",
+        "11-02": "Commemorazione dei Defunti",
+        "11-03": "S. Martino de Porres",
+        "11-04": "S. Carlo Borromeo",
+        "11-05": "S. Zaccaria",
+        "11-06": "S. Leonardo",
+        "11-07": "S. Ernesto",
+        "11-08": "S. Goffredo",
+        "11-09": "Dedicazione Basilica Lateranense",
+        "11-10": "S. Leone Magno",
+        "11-11": "S. Martino di Tours",
+        "11-12": "S. Giosafat",
+        "11-13": "S. Diego",
+        "11-14": "S. Giocondo",
+        "11-15": "S. Alberto Magno",
+        "11-16": "S. Margherita di Scozia",
+        "11-17": "S. Elisabetta d'Ungheria",
+        "11-18": "Dedicazione Basiliche Ss. Pietro e Paolo",
+        "11-19": "S. Fausto",
+        "11-20": "S. Ottavio",
+        "11-21": "Presentazione B.V. Maria",
+        "11-22": "S. Cecilia",
+        "11-23": "S. Clemente I papa",
+        "11-24": "S. Flora",
+        "11-25": "S. Caterina d'Alessandria",
+        "11-26": "S. Corrado",
+        "11-27": "S. Virgilio",
+        "11-28": "S. Giacomo della Marca",
+        "11-29": "S. Saturnino",
+        "11-30": "S. Andrea apostolo",
+        "12-01": "S. Eligio",
+        "12-02": "S. Bibiana",
+        "12-03": "S. Francesco Saverio",
+        "12-04": "S. Barbara",
+        "12-05": "S. Saba",
+        "12-06": "S. Nicola di Bari",
+        "12-07": "S. Ambrogio",
+        "12-08": "Immacolata Concezione",
+        "12-09": "S. Siro",
+        "12-10": "B.V. Maria di Loreto",
+        "12-11": "S. Damaso I papa",
+        "12-12": "B.V. Maria di Guadalupe",
+        "12-13": "S. Lucia",
+        "12-14": "S. Giovanni della Croce",
+        "12-15": "S. Valeriano",
+        "12-16": "S. Adelaide",
+        "12-17": "S. Lazzaro",
+        "12-18": "S. Graziano",
+        "12-19": "S. Fausta",
+        "12-20": "S. Liberato",
+        "12-21": "S. Pietro Canisio",
+        "12-22": "S. Francesca Saverio Cabrini",
+        "12-23": "S. Giovanni da Kety",
+        "12-24": "S. Adele",
+        "12-25": "Natale del Signore",
+        "12-26": "S. Stefano protomartire",
+        "12-27": "S. Giovanni evangelista",
+        "12-28": "Ss. Innocenti martiri",
+        "12-29": "S. Tommaso Becket",
+        "12-30": "S. Eugenio",
+        "12-31": "S. Silvestro I papa"
+      };
+
+      function getSaintForDate(dt) {
+        const mm = String(dt.getMonth() + 1).padStart(2, "0");
+        const dd = String(dt.getDate()).padStart(2, "0");
+        return ITALIAN_SAINTS[`${mm}-${dd}`] || "—";
+      }
+
       // CLOCK
       function tickClock() {
         const now = new Date();
@@ -4361,6 +4896,10 @@
         ];
         document.getElementById("dateDow").textContent = days[now.getDay()];
         document.getElementById("dateStr").textContent = `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+        const saintEl = document.getElementById("saintOfDay");
+        if (saintEl) {
+          saintEl.textContent = getSaintForDate(now);
+        }
       }
 
       // WEEK DAYS
@@ -7200,12 +7739,17 @@
 
       function updateFullscreenUi() {
         const active = isFullscreenActive();
-        ["fullscreenBtn", "sheetFullscreenBtn"].forEach(id => {
-          const btn = document.getElementById(id);
-          if (!btn) return;
-          btn.textContent = active ? "✕ Esci Fullscreen" : "⛶ Fullscreen";
-          btn.classList.toggle("btn-danger", active);
-        });
+        const topBtn = document.getElementById("fullscreenBtn");
+        if (topBtn) {
+          topBtn.textContent = active ? "✕" : "⛶";
+          topBtn.title = active ? "Esci da schermo intero" : "Attiva schermo intero";
+          topBtn.classList.toggle("btn-danger", active);
+        }
+        const sheetBtn = document.getElementById("sheetFullscreenBtn");
+        if (sheetBtn) {
+          sheetBtn.textContent = active ? "✕ Esci Fullscreen" : "⛶ Fullscreen";
+          sheetBtn.classList.toggle("btn-danger", active);
+        }
       }
 
       async function toggleFullscreen() {
@@ -7271,6 +7815,8 @@
       }
 
       // WEATHER
+      let lastWeatherData = null;
+
       function weatherMeta(code, windSpeed = 0) {
         if (Number.isFinite(windSpeed) && windSpeed >= 35) return { icon: "💨", desc: "Ventoso" };
         if (code === 0) return { icon: "☀️", desc: "Sereno" };
@@ -7288,14 +7834,137 @@
         if (btn) btn.textContent = text;
       }
 
+      function formatIsoHour(isoStr) {
+        if (!isoStr || typeof isoStr !== "string") return "--:--";
+        const idx = isoStr.indexOf("T");
+        return idx >= 0 ? isoStr.slice(idx + 1, idx + 6) : isoStr;
+      }
+
+      function formatWeatherDayLabel(isoDayStr, idx) {
+        if (idx === 0) return "Oggi";
+        if (idx === 1) return "Domani";
+        const [y, m, d] = String(isoDayStr || "").split("-").map(Number);
+        if (!y || !m || !d) return isoDayStr;
+        const dt = new Date(y, m - 1, d);
+        const raw = dt.toLocaleDateString("it-IT", { weekday: "short", day: "numeric", month: "short" });
+        return raw.charAt(0).toUpperCase() + raw.slice(1);
+      }
+
+      function renderWeatherDetailModal() {
+        const w = state.weather || { city: "Floridia", lat: 37.0819, lon: 15.1517 };
+        const titleEl = document.getElementById("weatherModalTitle");
+        const bodyEl = document.getElementById("weatherDetailBody");
+        if (titleEl) titleEl.textContent = `🌤️ Meteo & Previsioni Settimanali — ${w.city}`;
+        if (!bodyEl) return;
+
+        if (!lastWeatherData || !lastWeatherData.daily) {
+          bodyEl.innerHTML = `<div class="empty-txt">Dati meteo non ancora disponibili. Premi "Aggiorna dati".</div>`;
+          return;
+        }
+
+        const cur = lastWeatherData.current || {};
+        const daily = lastWeatherData.daily || {};
+        const curTemp = Number.isFinite(Number(cur.temperature_2m)) ? Math.round(Number(cur.temperature_2m)) : "--";
+        const curWind = Number.isFinite(Number(cur.wind_speed_10m)) ? Math.round(Number(cur.wind_speed_10m)) : "--";
+        const curMeta = weatherMeta(Number(cur.weather_code), Number(cur.wind_speed_10m));
+
+        const todayMin = Array.isArray(daily.temperature_2m_min) && Number.isFinite(Number(daily.temperature_2m_min[0]))
+          ? Math.round(Number(daily.temperature_2m_min[0])) : "--";
+        const todayMax = Array.isArray(daily.temperature_2m_max) && Number.isFinite(Number(daily.temperature_2m_max[0]))
+          ? Math.round(Number(daily.temperature_2m_max[0])) : "--";
+        const todayRainProb = Array.isArray(daily.precipitation_probability_max) && Number.isFinite(Number(daily.precipitation_probability_max[0]))
+          ? Math.round(Number(daily.precipitation_probability_max[0])) : 0;
+        const todaySunrise = Array.isArray(daily.sunrise) ? formatIsoHour(daily.sunrise[0]) : "--:--";
+        const todaySunset = Array.isArray(daily.sunset) ? formatIsoHour(daily.sunset[0]) : "--:--";
+
+        const daysArr = Array.isArray(daily.time) ? daily.time : [];
+
+        bodyEl.innerHTML = `
+          <div class="weather-hero-card">
+            <div style="display:flex; align-items:center; gap:14px;">
+              <span style="font-size:48px; line-height:1;">${curMeta.icon}</span>
+              <div>
+                <div style="font-size:32px; font-weight:900; line-height:1.05;">${curTemp}°C • ${esc(curMeta.desc)}</div>
+                <div class="hint" style="font-size:15px; margin-top:4px;">
+                  Min oggi: <strong>${todayMin}°</strong> • Max oggi: <strong>${todayMax}°</strong> • Vento attuale: <strong>${curWind} km/h</strong>
+                </div>
+              </div>
+            </div>
+            <div style="text-align:right;">
+              <span class="badge" style="font-size:14px;">☔ Pioggia oggi: ${todayRainProb}%</span>
+            </div>
+          </div>
+
+          <div class="weather-astro-strip">
+            <div class="weather-mini-box">
+              <span class="weather-mini-lbl">🌅 Alba (Oggi)</span>
+              <span class="weather-mini-val">${esc(todaySunrise)}</span>
+            </div>
+            <div class="weather-mini-box">
+              <span class="weather-mini-lbl">🌇 Tramonto (Oggi)</span>
+              <span class="weather-mini-val">${esc(todaySunset)}</span>
+            </div>
+            <div class="weather-mini-box">
+              <span class="weather-mini-lbl">💨 Vento Max Oggi</span>
+              <span class="weather-mini-val">${Array.isArray(daily.wind_speed_10m_max) && Number.isFinite(Number(daily.wind_speed_10m_max[0])) ? Math.round(Number(daily.wind_speed_10m_max[0])) : curWind} km/h</span>
+            </div>
+            <div class="weather-mini-box">
+              <span class="weather-mini-lbl">🌡️ Escursione Oggi</span>
+              <span class="weather-mini-val">${todayMin}° / ${todayMax}°</span>
+            </div>
+          </div>
+
+          <div style="font-size:15px; font-weight:900; text-transform:uppercase; color:var(--muted); margin-bottom:8px;">
+            📅 Previsioni 7 Giorni (Condizioni, Pioggia, Vento, Min / Max &amp; Sole)
+          </div>
+
+          <div class="weather-7days-list">
+            ${daysArr.map((dayStr, i) => {
+              const dCode = Number(daily.weather_code?.[i]);
+              const dWind = Number(daily.wind_speed_10m_max?.[i]);
+              const dMeta = weatherMeta(dCode, dWind);
+              const dMin = Number.isFinite(Number(daily.temperature_2m_min?.[i])) ? Math.round(Number(daily.temperature_2m_min[i])) : "--";
+              const dMax = Number.isFinite(Number(daily.temperature_2m_max?.[i])) ? Math.round(Number(daily.temperature_2m_max[i])) : "--";
+              const dProb = Number.isFinite(Number(daily.precipitation_probability_max?.[i])) ? Math.round(Number(daily.precipitation_probability_max[i])) : 0;
+              const dSunrise = formatIsoHour(daily.sunrise?.[i]);
+              const dSunset = formatIsoHour(daily.sunset?.[i]);
+              const windRounded = Number.isFinite(dWind) ? Math.round(dWind) : "--";
+
+              return `
+                <div class="weather-day-row ${i === 0 ? "is-today-w" : ""}">
+                  <div>
+                    <div style="font-weight:900; font-size:16px;">${esc(formatWeatherDayLabel(dayStr, i))}</div>
+                    <div class="hint" style="font-size:12px;">🌅 ${esc(dSunrise)} • 🌇 ${esc(dSunset)}</div>
+                  </div>
+                  <div style="display:flex; align-items:center; gap:8px; font-weight:800;">
+                    <span style="font-size:24px; line-height:1;">${dMeta.icon}</span>
+                    <span>${esc(dMeta.desc)}</span>
+                  </div>
+                  <div style="font-weight:700; color:${dProb >= 40 ? "#7dd3fc" : "var(--text-soft)"};">
+                    ☔ ${dProb}% pioggia
+                  </div>
+                  <div style="font-weight:700; color:var(--text-soft);">
+                    💨 ${windRounded} km/h
+                  </div>
+                  <div style="text-align:right; font-weight:900; font-variant-numeric:tabular-nums;">
+                    <span style="color:#7dd3fc;">${dMin}°</span> / <span style="color:#fde047;">${dMax}°</span>
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        `;
+      }
+
       async function loadWeather() {
         const w = state.weather || { city: "Floridia", lat: 37.0819, lon: 15.1517 };
         updateWeatherButton(`${w.city}: ...`);
         try {
-          const url = `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(w.lat)}&longitude=${encodeURIComponent(w.lon)}&current=temperature_2m,weather_code,wind_speed_10m&timezone=Europe%2FRome`;
+          const url = `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(w.lat)}&longitude=${encodeURIComponent(w.lon)}&current=temperature_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,sunrise,sunset&forecast_days=7&timezone=Europe%2FRome`;
           const res = await fetch(url);
           if (!res.ok) throw new Error("meteo");
           const data = await res.json();
+          lastWeatherData = data;
           const temp = Math.round(data?.current?.temperature_2m);
           const code = Number(data?.current?.weather_code);
           const wind = Number(data?.current?.wind_speed_10m);
@@ -7305,6 +7974,9 @@
             updateWeatherButton(`${meta.icon} ${w.city}: ${temp}° • ${meta.desc}${windTag}`);
           } else {
             updateWeatherButton(`🌤️ ${w.city}: --°`);
+          }
+          if (document.getElementById("weatherModal")?.classList.contains("open")) {
+            renderWeatherDetailModal();
           }
         } catch (_) {
           updateWeatherButton(`🌤️ ${w.city}: --°`);
@@ -7316,7 +7988,11 @@
         document.getElementById("weatherCityInput").value = w.city;
         document.getElementById("weatherLatInput").value = w.lat;
         document.getElementById("weatherLonInput").value = w.lon;
+        const locBox = document.getElementById("weatherLocFormBox");
+        if (locBox) locBox.style.display = "none";
+        renderWeatherDetailModal();
         document.getElementById("weatherModal").classList.add("open");
+        if (!lastWeatherData) loadWeather();
       }
 
       function closeWeatherModal() {
@@ -7840,16 +8516,27 @@
       document.getElementById("weatherBtn").addEventListener("click", openWeatherModal);
       document.getElementById("closeWeatherBtn").addEventListener("click", closeWeatherModal);
       document.getElementById("cancelWeatherBtn").addEventListener("click", closeWeatherModal);
+      document.getElementById("toggleWeatherLocBtn")?.addEventListener("click", () => {
+        const box = document.getElementById("weatherLocFormBox");
+        if (!box) return;
+        box.style.display = box.style.display === "none" ? "block" : "none";
+      });
+      document.getElementById("refreshWeatherNowBtn")?.addEventListener("click", async () => {
+        await loadWeather();
+        toast("Previsioni meteo aggiornate.");
+      });
       document.getElementById("weatherDefaultBtn").addEventListener("click", () => {
         document.getElementById("weatherCityInput").value = "Floridia";
         document.getElementById("weatherLatInput").value = "37.0819";
         document.getElementById("weatherLonInput").value = "15.1517";
       });
       document.getElementById("saveWeatherBtn").addEventListener("click", async () => {
+        const prevCity = (state.weather?.city || "").trim().toLowerCase();
         const city = document.getElementById("weatherCityInput").value.trim() || "Floridia";
         let lat = parseFloat(document.getElementById("weatherLatInput").value);
         let lon = parseFloat(document.getElementById("weatherLonInput").value);
-        if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+        const cityChanged = city.toLowerCase() !== prevCity && lat === Number(state.weather?.lat) && lon === Number(state.weather?.lon);
+        if (!Number.isFinite(lat) || !Number.isFinite(lon) || cityChanged) {
           try {
             const gRes = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=it`);
             const gData = await gRes.json();
@@ -7866,8 +8553,9 @@
           lon: Number.isFinite(lon) ? lon : 15.1517
         };
         save();
-        closeWeatherModal();
-        loadWeather();
+        const locBox = document.getElementById("weatherLocFormBox");
+        if (locBox) locBox.style.display = "none";
+        await loadWeather();
         toast(`Meteo impostato su ${state.weather.city}.`);
       });
 
