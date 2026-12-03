@@ -40,9 +40,8 @@
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      padding: 14px 18px;
-      gap: 14px;
-      user-select: none;
+      padding: 12px 18px;
+      gap: 12px;
     }
 
     /* TOP BAR */
@@ -234,6 +233,147 @@
       width: 22px;
       height: 22px;
       stroke-width: 2.2;
+    }
+
+
+    /* BARRA STRUMENTI / IMPOSTAZIONI / CONNESSIONI */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--bg-card);
+      border-radius: 16px;
+      padding: 8px 16px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      min-height: 48px;
+      flex-shrink: 0;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .conn-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: #f1f5f9;
+      color: #334155;
+      border: 1px solid var(--border);
+    }
+
+    .conn-pill.connected {
+      background: #dcfce7;
+      color: #166534;
+      border-color: #86efac;
+    }
+
+    .tool-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--text-main);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tool-btn:hover {
+      background: var(--accent-soft);
+      border-color: #93c5fd;
+      color: var(--accent);
+    }
+
+    .tool-btn.primary {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    .tool-btn.primary:hover {
+      background: #1d4ed8;
+      color: #ffffff;
+    }
+
+    .settings-modal {
+      background: #ffffff;
+      width: 100%;
+      max-width: 640px;
+      max-height: 88vh;
+      border-radius: 22px;
+      box-shadow: 0 24px 48px rgba(15, 23, 42, 0.25);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .sm-header {
+      background: #0f172a;
+      color: #ffffff;
+      padding: 16px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .sm-header h2 {
+      font-size: 1.15rem;
+      font-weight: 800;
+    }
+
+    .sm-body {
+      padding: 18px 22px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field-group label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .field-group input, .field-group textarea {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      font-size: 0.9rem;
+      color: var(--text-main);
+      background: #f8fafc;
+    }
+
+    .sm-footer {
+      padding: 14px 22px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      background: #f8fafc;
     }
 
     /* MAIN GRID */
@@ -885,6 +1025,20 @@
     </div>
   </header>
 
+  <!-- BARRA STRUMENTI, IMPOSTAZIONI E CONNESSIONI -->
+  <nav class="toolbar" aria-label="Barra strumenti e connessioni">
+    <div class="toolbar-group">
+      <span class="conn-pill" id="conn-gcal">📅 Google Calendar: Locale</span>
+      <span class="conn-pill connected" id="conn-weather">🌤️ Meteo: Open-Meteo</span>
+      <span class="conn-pill" id="conn-storage">💾 Salvataggio: Locale</span>
+    </div>
+    <div class="toolbar-group">
+      <button class="tool-btn" id="btn-sync-now" title="Aggiorna meteo e calendario">🔄 Sincronizza</button>
+      <button class="tool-btn primary" id="btn-open-connect" title="Connetti Google Calendar / API">🔗 Connetti</button>
+      <button class="tool-btn" id="btn-open-settings" title="Impostazioni menu, raccolta e luogo">⚙️ Impostazioni</button>
+    </div>
+  </nav>
+
   <!-- GRIGLIA PRINCIPALE FAMILY HUB -->
   <main class="main-grid">
     <!-- Colonna 1: Impegni di Oggi -->
@@ -1385,6 +1539,157 @@
       if (e.key === 'Escape' && weatherModal.classList.contains('open')) {
         weatherModal.classList.remove('open');
       }
+    });
+  </script>
+  <!-- MODALE CONNESSIONI (GOOGLE CALENDAR / FEED) -->
+  <div class="modal-backdrop" id="connect-modal" role="dialog" aria-modal="true">
+    <div class="settings-modal">
+      <div class="sm-header">
+        <h2>🔗 Connessioni &amp; Integrazioni</h2>
+        <button class="wm-close" id="cm-close" aria-label="Chiudi">✕</button>
+      </div>
+      <div class="sm-body">
+        <div class="field-group">
+          <label>Google Calendar API Key (opzionale)</label>
+          <input type="text" id="cfg-gcal-key" placeholder="Inserisci API Key per sincronizzare eventi reali..." />
+        </div>
+        <div class="field-group">
+          <label>ID Calendario Famiglia (es. primario o ID calendario)</label>
+          <input type="text" id="cfg-gcal-id" placeholder="primary oppure id_calendario@group.calendar.google.com" />
+        </div>
+        <div class="field-group">
+          <label>Località Meteo (Latitudine, Longitudine)</label>
+          <input type="text" id="cfg-coords" placeholder="37.0819, 15.1517" />
+        </div>
+      </div>
+      <div class="sm-footer">
+        <button class="tool-btn" id="cm-cancel">Annulla</button>
+        <button class="tool-btn primary" id="cm-save">Salva e Connetti</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE IMPOSTAZIONI DASHBOARD -->
+  <div class="modal-backdrop" id="settings-modal" role="dialog" aria-modal="true">
+    <div class="settings-modal">
+      <div class="sm-header">
+        <h2>⚙️ Impostazioni Family Hub</h2>
+        <button class="wm-close" id="sm-close" aria-label="Chiudi">✕</button>
+      </div>
+      <div class="sm-body">
+        <div class="field-group">
+          <label>Pranzo di oggi</label>
+          <input type="text" id="cfg-lunch" />
+        </div>
+        <div class="field-group">
+          <label>Cena di oggi</label>
+          <input type="text" id="cfg-dinner" />
+        </div>
+        <div class="field-group">
+          <label>Avviso Raccolta Differenziata</label>
+          <input type="text" id="cfg-trash" />
+        </div>
+      </div>
+      <div class="sm-footer">
+        <button class="tool-btn" id="sm-cancel">Annulla</button>
+        <button class="tool-btn primary" id="sm-save">Salva Impostazioni</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // 7. BARRA STRUMENTI, CONNESSIONI E IMPOSTAZIONI
+    // ==========================================
+    const DEFAULT_CFG = {
+      gcalKey: '',
+      gcalId: '',
+      lat: 37.0819,
+      lon: 15.1517,
+      lunch: document.getElementById('meal-lunch').textContent.trim(),
+      dinner: document.getElementById('meal-dinner').textContent.trim(),
+      trashNote: ''
+    };
+
+    let hubConfig = Object.assign({}, DEFAULT_CFG, JSON.parse(localStorage.getItem('family_hub_config') || '{}'));
+
+    function applyConfigToUI() {
+      document.getElementById('meal-lunch').textContent = hubConfig.lunch;
+      document.getElementById('meal-dinner').textContent = hubConfig.dinner;
+      if (hubConfig.trashNote) {
+        document.getElementById('trash-sub').textContent = hubConfig.trashNote;
+      }
+
+      const gcalPill = document.getElementById('conn-gcal');
+      if (hubConfig.gcalKey && hubConfig.gcalId) {
+        gcalPill.textContent = '📅 Google Calendar: Configurato';
+        gcalPill.classList.add('connected');
+      } else {
+        gcalPill.textContent = '📅 Google Calendar: Locale';
+        gcalPill.classList.remove('connected');
+      }
+
+      const storagePill = document.getElementById('conn-storage');
+      storagePill.textContent = '💾 Locale: Attivo';
+      storagePill.classList.add('connected');
+    }
+
+    function saveHubConfig() {
+      localStorage.setItem('family_hub_config', JSON.stringify(hubConfig));
+      applyConfigToUI();
+    }
+
+    applyConfigToUI();
+
+    const connectModal = document.getElementById('connect-modal');
+    const settingsModal = document.getElementById('settings-modal');
+
+    document.getElementById('btn-open-connect').addEventListener('click', () => {
+      document.getElementById('cfg-gcal-key').value = hubConfig.gcalKey || '';
+      document.getElementById('cfg-gcal-id').value = hubConfig.gcalId || '';
+      document.getElementById('cfg-coords').value = `${hubConfig.lat}, ${hubConfig.lon}`;
+      connectModal.classList.add('open');
+    });
+
+    document.getElementById('cm-save').addEventListener('click', () => {
+      hubConfig.gcalKey = document.getElementById('cfg-gcal-key').value.trim();
+      hubConfig.gcalId = document.getElementById('cfg-gcal-id').value.trim();
+      const parts = document.getElementById('cfg-coords').value.split(',');
+      if (parts.length === 2 && !isNaN(parseFloat(parts[0])) && !isNaN(parseFloat(parts[1]))) {
+        hubConfig.lat = parseFloat(parts[0].trim());
+        hubConfig.lon = parseFloat(parts[1].trim());
+      }
+      saveHubConfig();
+      connectModal.classList.remove('open');
+      loadWeather();
+    });
+
+    document.getElementById('btn-open-settings').addEventListener('click', () => {
+      document.getElementById('cfg-lunch').value = hubConfig.lunch;
+      document.getElementById('cfg-dinner').value = hubConfig.dinner;
+      document.getElementById('cfg-trash').value = hubConfig.trashNote || document.getElementById('trash-sub').textContent;
+      settingsModal.classList.add('open');
+    });
+
+    document.getElementById('sm-save').addEventListener('click', () => {
+      hubConfig.lunch = document.getElementById('cfg-lunch').value.trim() || DEFAULT_CFG.lunch;
+      hubConfig.dinner = document.getElementById('cfg-dinner').value.trim() || DEFAULT_CFG.dinner;
+      hubConfig.trashNote = document.getElementById('cfg-trash').value.trim();
+      saveHubConfig();
+      settingsModal.classList.remove('open');
+    });
+
+    ['cm-close', 'cm-cancel'].forEach(id => {
+      document.getElementById(id).addEventListener('click', () => connectModal.classList.remove('open'));
+    });
+
+    ['sm-close', 'sm-cancel'].forEach(id => {
+      document.getElementById(id).addEventListener('click', () => settingsModal.classList.remove('open'));
+    });
+
+    document.getElementById('btn-sync-now').addEventListener('click', () => {
+      updateDateTime();
+      loadWeather();
     });
   </script>
 </body>
