@@ -105,6 +105,14 @@
       gap: 12px;
     }
 
+    /* COMPACT & COLLAPSIBLE HEADER / NAV / FILTERS */
+    .hub-controls-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      position: relative;
+    }
+
     /* TOP BAR */
     .topbar {
       display: flex;
@@ -514,6 +522,150 @@
       font-weight: 600;
       color: var(--muted);
     }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .topbar.compact-clock .clock-now { font-size: 34px; }
+    .topbar.compact-clock .date-str { font-size: 16px; }
+    .topbar.compact-clock .clock-wrap { padding: 6px 12px; flex: 0 1 auto; }
+
+    /* TOOLBAR TOGGLE STRIP (Sempre pulito, un tap apre tutto) */
+    .quick-dock-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: var(--bg-panel);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 7px 12px;
+    }
+
+    .dock-group {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .dock-pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 38px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+      background: var(--bg-panel-2);
+      color: var(--text);
+      font-size: 13.5px;
+      font-weight: 800;
+      transition: all 0.15s ease;
+    }
+
+    .dock-pill-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .dock-pill-btn.is-open {
+      background: rgba(99, 102, 241, 0.2);
+      border-color: var(--accent);
+      color: #c7d2fe;
+    }
+    :root[data-theme="light"] .dock-pill-btn.is-open {
+      color: #3730a3;
+      background: rgba(79, 70, 229, 0.14);
+    }
+
+    .dock-badge-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 900;
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .collapsible-drawer {
+      overflow: hidden;
+      transition: opacity 0.16s ease;
+    }
+
+    .collapsible-drawer.is-collapsed {
+      display: none !important;
+    }
+
+    /* MENU EXTRA DROPDOWN / POPOVER */
+    .more-menu-wrap {
+      position: relative;
+      display: inline-flex;
+    }
+
+    .more-menu-popover {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      min-width: 265px;
+      background: var(--bg-panel);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 10px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+      z-index: 1200;
+      display: none;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .more-menu-popover.open {
+      display: flex;
+    }
+
+    .more-menu-popover .btn,
+    .more-menu-popover a.btn {
+      width: 100%;
+      justify-content: flex-start;
+      min-height: 42px;
+      font-size: 14.5px;
+    }
+
+    .more-menu-divider {
+      height: 1px;
+      background: var(--border);
+      margin: 2px 0;
+    }
+
+    /* COMPACT FILTER BAR */
+    .filter-bar.compact-mode {
+      padding: 7px 12px;
+      gap: 8px;
+    }
+    .filter-bar.compact-mode .chip {
+      min-height: 33px;
+      padding: 4px 10px;
+      font-size: 13px;
+    }
+
+    /* ZEN / CLEAN MODE (Nasconde tutte le barre secondarie) */
+    body.zen-clean .topbar .clock-wrap {
+      padding: 4px 10px;
+      gap: 10px;
+    }
+    body.zen-clean .topbar .clock-now { font-size: 28px; }
+    body.zen-clean .topbar .date-str { font-size: 15px; }
+    body.zen-clean .topbar { padding: 7px 12px; }
+    body.zen-clean .card { padding: 12px; }
+    body.zen-clean .card-head { margin-bottom: 10px; }
 
     /* FULL-WIDTH CALENDAR CARD */
     .card {
@@ -1957,58 +2109,92 @@
 </head>
 <body>
   <div class="container">
-    <!-- TOP BAR -->
-    <header class="topbar">
-      <div class="clock-wrap">
-        <div class="clock-now" id="clockHm">11:56<span class="clock-sec" id="clockS">00s</span></div>
-        <div class="date-box">
-          <span class="date-dow" id="dateDow">DOMENICA</span>
-          <span class="date-str" id="dateStr">29 Novembre 2026</span>
+    <div class="hub-controls-stack">
+      <!-- TOP BAR PULITA: SOLO OROLOGIO, METEO, GEMINI, + IMPEGNO, MODALITA PULITA E MENU EXTRA -->
+      <header class="topbar" id="mainTopbar">
+        <div class="clock-wrap">
+          <div class="clock-now" id="clockHm">11:56<span class="clock-sec" id="clockS">00s</span></div>
+          <div class="date-box">
+            <span class="date-dow" id="dateDow">DOMENICA</span>
+            <span class="date-str" id="dateStr">29 Novembre 2026</span>
+          </div>
+        </div>
+
+        <div class="top-right">
+          <button class="btn btn-sm" id="weatherBtn" type="button" title="Cambia località meteo">🌤️ Floridia: --°</button>
+          <button class="btn btn-sm btn-live" id="geminiOpenBtn" type="button">✨ Gemini</button>
+          <button class="btn btn-sm btn-primary" id="newEvBtn" type="button">+ Impegno</button>
+          <button class="btn btn-sm" id="zenModeBtn" type="button" title="Nascondi o mostra tutte le barre superiori">✨ Pulito</button>
+
+          <div class="more-menu-wrap" id="moreMenuWrap">
+            <button class="btn btn-sm" id="moreMenuBtn" type="button" aria-expanded="false" title="Account Google, Sincronizzazione, Tema, Cornice, Backup, Impostazioni">
+              <span class="dot" id="googleDot"></span>
+              <span>☰ Strumenti</span>
+            </button>
+            <div class="more-menu-popover" id="moreMenuPopover" role="menu">
+              <div class="status-pill" id="googleStatusPill" style="width:100%; justify-content:space-between;">
+                <span id="googleStatusText">Google: ...</span>
+              </div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+                <button class="btn btn-sm btn-primary" id="googleAuthBtn" type="button" style="justify-content:center;">Accedi</button>
+                <button class="btn btn-sm" id="syncNowBtn" type="button" style="justify-content:center;">🔄 Sync</button>
+              </div>
+              <div class="hint" id="syncStamp" style="font-size:12.5px; text-align:center;">Non ancora sincronizzato</div>
+              <div class="more-menu-divider"></div>
+              <button class="btn btn-sm" id="soundToggleBtn" type="button" title="Attiva o silenzia gli avvisi sonori del tablet">🔔 Audio: ON</button>
+              <button class="btn btn-sm" id="openAnsaBtn" type="button">📰 News ANSA</button>
+              <a class="btn btn-sm btn-yt" href="https://www.youtube.com" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">▶️ YouTube</a>
+              <button class="btn btn-sm btn-frame" id="frameOpenBtn" type="button">🖼️ Cornice Foto</button>
+              <div class="more-menu-divider"></div>
+              <button class="btn btn-sm" id="themeBtn" type="button">🎨 Tema: Scuro</button>
+              <button class="btn btn-sm" id="fullscreenBtn" type="button" title="Attiva o esci da schermo intero">⛶ Fullscreen</button>
+              <button class="btn btn-sm btn-backup" id="backupOpenBtn" type="button">💾 Backup &amp; Ripristino</button>
+              <button class="btn btn-sm" id="settingsOpenBtn" type="button">⚙️ Impostazioni</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- BARRA COMPATTA A SCOMPARSA PER SEZIONI E FILTRI CALENDARIO -->
+      <div class="quick-dock-bar" id="quickDockBar">
+        <div class="dock-group">
+          <button class="dock-pill-btn" id="toggleNavDrawerBtn" type="button" aria-expanded="false">
+            <span id="activeSectionBadge">📅 Calendario</span>
+            <span id="navDrawerArrow">▾ Sezioni</span>
+          </button>
+          <button class="dock-pill-btn" id="toggleFilterDrawerBtn" type="button" aria-expanded="false">
+            <span>🔍 Filtri Calendari</span>
+            <span class="dock-badge-count" id="activeFiltersCountBadge">9/9</span>
+            <span id="filterDrawerArrow">▾</span>
+          </button>
+        </div>
+
+        <div class="dock-group">
+          <button class="btn btn-xs" id="quickTodayDockBtn" type="button" title="Apri Riepilogo di Oggi">📊 Oggi</button>
+          <button class="btn btn-xs" id="quickDiffDockBtn" type="button" title="Cosa esporre stasera">♻️ Differenziata</button>
+          <button class="btn btn-xs" id="quickPremiDockBtn" type="button" title="Premi bambini">🌟 Premi</button>
         </div>
       </div>
 
-      <div class="week-nav">
-        <span class="status-pill" id="googleStatusPill">
-          <span class="dot" id="googleDot"></span>
-          <span id="googleStatusText">Google: ...</span>
-        </span>
-        <button class="btn btn-sm btn-primary" id="googleAuthBtn" type="button">Accedi</button>
-        <button class="btn btn-sm" id="syncNowBtn" type="button">Sincronizza</button>
-      </div>
+      <!-- SCHEDE PRINCIPALI (COLLASSABILI) -->
+      <nav class="nav-bar collapsible-drawer is-collapsed" id="navDrawer" aria-label="Sezioni Hub Famiglia">
+        <button class="nav-tab active" data-view="calendario" type="button">📅 Calendario</button>
+        <button class="nav-tab today-tab" data-view="riepilogo" type="button">📊 Riepilogo Oggi</button>
+        <button class="nav-tab kids-tab" data-view="premi" type="button">🌟 Premi Bambini</button>
+        <button class="nav-tab" data-view="pasti" type="button">🍽️ Pasti Settimana</button>
+        <button class="nav-tab diff-tab" data-view="differenziata" type="button">♻️ Differenziata</button>
+        <button class="nav-tab" data-view="pulizie" type="button">🧹 Pulizie &amp; Punti</button>
+        <button class="nav-tab" data-view="spesa" type="button">🛒 Spesa &amp; Scadenze</button>
+      </nav>
 
-      <div class="top-right">
-        <button class="btn btn-sm" id="themeBtn" type="button">Tema: Scuro</button>
-        <button class="btn btn-sm" id="fullscreenBtn" type="button" title="Attiva o esci da schermo intero">⛶ Fullscreen</button>
-        <a class="btn btn-sm btn-yt" href="https://www.youtube.com" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">YouTube</a>
-        <button class="btn btn-sm btn-live" id="geminiOpenBtn" type="button">✨ Gemini</button>
-        <button class="btn btn-sm btn-frame" id="frameOpenBtn" type="button">Cornice Foto</button>
-        <button class="btn btn-sm btn-backup" id="backupOpenBtn" type="button">💾 Backup</button>
-        <button class="btn btn-sm" id="settingsOpenBtn" type="button">Impostazioni</button>
-        <button class="btn btn-sm btn-primary" id="newEvBtn" type="button">+ Impegno</button>
-      </div>
-    </header>
-
-    <!-- SCHEDE PRINCIPALI A SCHERMO INTERO -->
-    <nav class="nav-bar" aria-label="Sezioni Hub Famiglia">
-      <button class="nav-tab active" data-view="calendario" type="button">📅 Calendario</button>
-      <button class="nav-tab today-tab" data-view="riepilogo" type="button">📊 Riepilogo Oggi</button>
-      <button class="nav-tab kids-tab" data-view="premi" type="button">🌟 Premi Bambini</button>
-      <button class="nav-tab" data-view="pasti" type="button">🍽️ Pasti Settimana</button>
-      <button class="nav-tab diff-tab" data-view="differenziata" type="button">♻️ Differenziata</button>
-      <button class="nav-tab" data-view="pulizie" type="button">🧹 Pulizie &amp; Punti</button>
-      <button class="nav-tab" data-view="spesa" type="button">🛒 Spesa &amp; Scadenze</button>
-    </nav>
-
-    <!-- SUBCALENDAR CHIPS -->
-    <section class="filter-bar">
-      <div class="chips" id="chipsBox"></div>
-      <div class="filter-meta">
-        <button class="btn btn-xs" id="soundToggleBtn" type="button" title="Attiva o silenzia gli avvisi sonori del tablet">🔔 Audio: ON</button>
-        <button class="btn btn-xs" id="weatherBtn" type="button" title="Cambia località meteo">Meteo Floridia: --°</button>
-        <button class="btn btn-xs" id="openAnsaBtn" type="button">📰 News ANSA</button>
-        <span id="syncStamp">Non ancora sincronizzato</span>
-      </div>
-    </section>
+      <!-- SUBCALENDAR CHIPS (COLLASSABILI) -->
+      <section class="filter-bar compact-mode collapsible-drawer is-collapsed" id="filterDrawer">
+        <div class="chips" id="chipsBox"></div>
+        <div class="filter-meta">
+          <button class="btn btn-xs" id="hideFiltersInlineBtn" type="button">▲ Nascondi filtri</button>
+        </div>
+      </section>
+    </div>
 
     <!-- FULL-WIDTH WEEKLY CALENDAR (SCHERMATA PRINCIPALE) -->
     <main>
@@ -2629,6 +2815,9 @@
           calView: "fc",
           fcSubView: "timeGridWeek",
           weekOffset: 0,
+          uiNavOpen: false,
+          uiFiltersOpen: false,
+          uiZenMode: false,
           calendars: DEFAULT_CALS.map(c => ({ ...c, visible: true, googleId: null })),
           events: [],
           tasks: [],
@@ -2782,6 +2971,9 @@
           calView: ["fc", "bubbles", "hours", "embed"].includes(p.calView) ? p.calView : "fc",
           fcSubView: ["dayGridMonth", "timeGridWeek", "timeGridThreeDay", "timeGridDay", "listWeek"].includes(p.fcSubView) ? p.fcSubView : "timeGridWeek",
           weekOffset: Number(p.weekOffset) || 0,
+          uiNavOpen: Boolean(p.uiNavOpen),
+          uiFiltersOpen: Boolean(p.uiFiltersOpen),
+          uiZenMode: Boolean(p.uiZenMode),
           calendars: DEFAULT_CALS.map(c => {
             const saved = mapSavedCal.get(c.id) || (c.id === "francescomartorino@gmail.com" ? mapSavedCal.get("Famiglia") : null);
             const prevCal = preserveEvents && Array.isArray(state?.calendars)
@@ -4231,6 +4423,53 @@
           });
           box.appendChild(btn);
         });
+
+        const visCount = state.calendars.filter(c => c.visible).length;
+        const totCount = state.calendars.length;
+        const fBadge = document.getElementById("activeFiltersCountBadge");
+        if (fBadge) {
+          fBadge.textContent = visCount === totCount ? `Tutti (${totCount})` : `${visCount}/${totCount}`;
+        }
+      }
+
+      function applyCollapsibleChromeUi() {
+        const navOpen = Boolean(state.uiNavOpen);
+        const filtersOpen = Boolean(state.uiFiltersOpen);
+        const zen = Boolean(state.uiZenMode);
+
+        document.body.classList.toggle("zen-clean", zen);
+        const topbar = document.getElementById("mainTopbar");
+        if (topbar) topbar.classList.toggle("compact-clock", !navOpen && !filtersOpen);
+
+        const quickDock = document.getElementById("quickDockBar");
+        const navDrawer = document.getElementById("navDrawer");
+        const filterDrawer = document.getElementById("filterDrawer");
+
+        if (quickDock) quickDock.style.display = zen ? "none" : "flex";
+        if (navDrawer) navDrawer.classList.toggle("is-collapsed", zen || !navOpen);
+        if (filterDrawer) filterDrawer.classList.toggle("is-collapsed", zen || !filtersOpen);
+
+        const navBtn = document.getElementById("toggleNavDrawerBtn");
+        const navArr = document.getElementById("navDrawerArrow");
+        if (navBtn) {
+          navBtn.classList.toggle("is-open", navOpen && !zen);
+          navBtn.setAttribute("aria-expanded", String(navOpen && !zen));
+        }
+        if (navArr) navArr.textContent = navOpen ? "▴ Chiudi" : "▾ Sezioni";
+
+        const fltBtn = document.getElementById("toggleFilterDrawerBtn");
+        const fltArr = document.getElementById("filterDrawerArrow");
+        if (fltBtn) {
+          fltBtn.classList.toggle("is-open", filtersOpen && !zen);
+          fltBtn.setAttribute("aria-expanded", String(filtersOpen && !zen));
+        }
+        if (fltArr) fltArr.textContent = filtersOpen ? "▴" : "▾";
+
+        const zenBtn = document.getElementById("zenModeBtn");
+        if (zenBtn) {
+          zenBtn.textContent = zen ? "☰ Mostra Barre" : "✨ Pulito";
+          zenBtn.classList.toggle("btn-primary", zen);
+        }
       }
 
       let fcInstance = null;
@@ -4794,6 +5033,17 @@
       // ============================================================
       function updateNavTabs(activeKey) {
         currentActiveSheet = activeKey;
+        const labels = {
+          calendario: "📅 Calendario",
+          riepilogo: "📊 Riepilogo Oggi",
+          premi: "🌟 Premi Bambini",
+          pasti: "🍽️ Pasti Settimana",
+          differenziata: "♻️ Differenziata",
+          pulizie: "🧹 Pulizie & Punti",
+          spesa: "🛒 Spesa & Scadenze"
+        };
+        const badge = document.getElementById("activeSectionBadge");
+        if (badge && labels[activeKey]) badge.textContent = labels[activeKey];
         document.querySelectorAll(".nav-tab").forEach(btn => {
           btn.classList.toggle("active", btn.dataset.view === activeKey);
         });
@@ -7126,6 +7376,7 @@
       // RENDER ALL
       function renderAll() {
         applyTheme();
+        applyCollapsibleChromeUi();
         updateAuthUi();
         updateSoundToggleUi();
         if (state.lastSync) {
@@ -7153,6 +7404,58 @@
           openPageSheet(btn.dataset.view);
         });
       });
+
+      const moreMenuBtn = document.getElementById("moreMenuBtn");
+      const moreMenuPopover = document.getElementById("moreMenuPopover");
+      if (moreMenuBtn && moreMenuPopover) {
+        moreMenuBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const willOpen = !moreMenuPopover.classList.contains("open");
+          moreMenuPopover.classList.toggle("open", willOpen);
+          moreMenuBtn.setAttribute("aria-expanded", String(willOpen));
+        });
+        moreMenuPopover.addEventListener("click", (e) => {
+          if (e.target.closest("button") || e.target.closest("a")) {
+            if (e.target.closest("#soundToggleBtn")) return;
+            moreMenuPopover.classList.remove("open");
+            moreMenuBtn.setAttribute("aria-expanded", "false");
+          }
+        });
+        document.addEventListener("click", (e) => {
+          if (!e.target.closest("#moreMenuWrap")) {
+            moreMenuPopover.classList.remove("open");
+            moreMenuBtn.setAttribute("aria-expanded", "false");
+          }
+        });
+      }
+
+      document.getElementById("toggleNavDrawerBtn")?.addEventListener("click", () => {
+        state.uiNavOpen = !state.uiNavOpen;
+        save();
+        applyCollapsibleChromeUi();
+      });
+
+      document.getElementById("toggleFilterDrawerBtn")?.addEventListener("click", () => {
+        state.uiFiltersOpen = !state.uiFiltersOpen;
+        save();
+        applyCollapsibleChromeUi();
+      });
+
+      document.getElementById("hideFiltersInlineBtn")?.addEventListener("click", () => {
+        state.uiFiltersOpen = false;
+        save();
+        applyCollapsibleChromeUi();
+      });
+
+      document.getElementById("zenModeBtn")?.addEventListener("click", () => {
+        state.uiZenMode = !state.uiZenMode;
+        save();
+        applyCollapsibleChromeUi();
+      });
+
+      document.getElementById("quickTodayDockBtn")?.addEventListener("click", () => openPageSheet("riepilogo"));
+      document.getElementById("quickDiffDockBtn")?.addEventListener("click", () => openPageSheet("differenziata"));
+      document.getElementById("quickPremiDockBtn")?.addEventListener("click", () => openPageSheet("premi"));
 
       document.getElementById("openAnsaBtn").addEventListener("click", async () => {
         if (!ansaCache.length) await loadAnsaNews();
