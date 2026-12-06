@@ -2325,6 +2325,353 @@
       font-size: 14px;
       line-height: 1.45;
     }
+
+    /* CLASSIC MONTHLY WALL CALENDAR ("VECCHIO STILE") FULLSCREEN */
+    .classic-wall-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 2300;
+      display: none;
+      flex-direction: column;
+      background: #faf7f2;
+      color: #1e293b;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    .classic-wall-overlay.open {
+      display: flex;
+    }
+    .cw-topbar {
+      display: grid;
+      grid-template-columns: 74px minmax(0, 1fr) 74px;
+      align-items: stretch;
+      background: #fffdfb;
+      border-bottom: 2px solid #b81d4e;
+      min-height: 54px;
+      flex-shrink: 0;
+    }
+    .cw-side-tab {
+      background: #b81d4e;
+      color: #ffffff;
+      border: none;
+      padding: 4px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      transition: background 0.14s ease;
+    }
+    .cw-side-tab:hover {
+      background: #9f1239;
+    }
+    .cw-center-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 6px 14px;
+      flex-wrap: wrap;
+    }
+    .cw-main-title {
+      margin: 0;
+      font-size: clamp(22px, 3vw, 34px);
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #b81d4e;
+      line-height: 1;
+      text-align: center;
+      flex: 1 1 auto;
+    }
+    .cw-nav-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .cw-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-height: 36px;
+      padding: 5px 11px;
+      border-radius: 9px;
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: #1e293b;
+      font-size: 13.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+    .cw-btn:hover {
+      background: #f1f5f9;
+      border-color: #94a3b8;
+    }
+    .cw-btn-add {
+      border-color: rgba(184, 29, 78, 0.38);
+      color: #9f1239;
+      background: rgba(184, 29, 78, 0.07);
+    }
+    .cw-btn-add:hover {
+      background: rgba(184, 29, 78, 0.14);
+    }
+    .cw-btn-exit {
+      background: #1e293b;
+      border-color: #1e293b;
+      color: #ffffff;
+    }
+    .cw-btn-exit:hover {
+      background: #0f172a;
+      border-color: #0f172a;
+    }
+    .cw-btn.is-fullscreen {
+      background: #b81d4e;
+      border-color: #b81d4e;
+      color: #ffffff;
+    }
+    .cw-sheet {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 74px minmax(0, 1fr) minmax(0, 1fr) 74px;
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+    .cw-side-strip {
+      display: flex;
+      flex-direction: column;
+      background: #f4f0e8;
+      border-right: 1px solid #d6d1c7;
+      padding: 4px 6px;
+      overflow: hidden;
+    }
+    .cw-side-strip.is-right {
+      border-right: none;
+      border-left: 1px solid #d6d1c7;
+    }
+    .cw-strip-row {
+      flex: 1 1 0;
+      min-height: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #334155;
+      line-height: 1;
+      padding: 0 4px;
+      font-variant-numeric: tabular-nums;
+    }
+    .cw-strip-row.is-red {
+      color: #c81e3a;
+      font-weight: 800;
+    }
+    .cw-strip-num {
+      width: 17px;
+      text-align: right;
+      display: inline-block;
+    }
+    .cw-col {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      padding: 4px 14px 6px;
+      border-right: 1px solid #d6d1c7;
+    }
+    .cw-col.is-right {
+      border-right: none;
+    }
+    .cw-day-row {
+      flex: 1 1 0;
+      min-height: 36px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid #cbd5e1;
+      padding: 2px 6px;
+      cursor: pointer;
+      transition: background 0.12s ease;
+      overflow: hidden;
+    }
+    .cw-day-row:hover {
+      background: rgba(184, 29, 78, 0.05);
+    }
+    .cw-day-row.is-today {
+      background: #fef3c7;
+      box-shadow: inset 4px 0 0 #b81d4e;
+    }
+    .cw-day-num {
+      width: 34px;
+      flex-shrink: 0;
+      text-align: right;
+      font-size: clamp(19px, 2.5vh, 27px);
+      font-weight: 800;
+      line-height: 1;
+      color: #1e293b;
+      font-variant-numeric: tabular-nums;
+    }
+    .cw-day-row.is-red .cw-day-num {
+      color: #c81e3a;
+    }
+    .cw-day-meta {
+      width: 128px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-width: 0;
+      gap: 1px;
+    }
+    .cw-day-dow-line {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      line-height: 1.05;
+    }
+    .cw-day-dow {
+      font-size: 14px;
+      font-weight: 800;
+      text-transform: lowercase;
+      color: #334155;
+    }
+    .cw-day-row.is-red .cw-day-dow {
+      color: #c81e3a;
+    }
+    .cw-today-pill {
+      font-size: 9.5px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: #b81d4e;
+      color: #ffffff;
+      border-radius: 999px;
+      padding: 1px 6px;
+    }
+    .cw-day-sub {
+      font-size: 10px;
+      line-height: 1.1;
+      color: #64748b;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .cw-day-row.is-red .cw-day-sub.is-holiday-lbl {
+      color: #b91c1c;
+      font-weight: 700;
+    }
+    .cw-day-events {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+      max-height: 34px;
+      overflow: hidden;
+    }
+    .cw-ev-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      max-width: 185px;
+      padding: 1px 6px;
+      border-radius: 5px;
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      border-left: 3px solid var(--ev-color, #6366f1);
+      background: rgba(255, 255, 255, 0.9);
+      color: #0f172a;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.3;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+    }
+    .cw-ev-pill:hover {
+      background: #e2e8f0;
+    }
+    .cw-ev-time {
+      color: #475569;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+    .cw-ev-title {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .cw-ev-more {
+      padding: 1px 6px;
+      border-radius: 999px;
+      border: none;
+      background: rgba(184, 29, 78, 0.14);
+      color: #9f1239;
+      font-size: 10.5px;
+      font-weight: 800;
+      line-height: 1.3;
+    }
+    .cw-week-tag {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #b81d4e;
+      white-space: nowrap;
+      flex-shrink: 0;
+      margin-left: auto;
+      padding-left: 4px;
+    }
+    .cw-col-spacer {
+      flex: 1 1 0;
+      min-height: 36px;
+      border-bottom: 1px solid transparent;
+    }
+    @media (max-width: 900px) {
+      .cw-topbar {
+        grid-template-columns: 54px minmax(0, 1fr) 54px;
+      }
+      .cw-sheet {
+        grid-template-columns: 54px minmax(0, 1fr) minmax(0, 1fr) 54px;
+      }
+      .cw-col {
+        padding: 4px 8px;
+      }
+      .cw-day-meta {
+        width: 96px;
+      }
+    }
+    @media (max-width: 720px) {
+      .cw-topbar {
+        grid-template-columns: 1fr;
+      }
+      .cw-side-tab {
+        display: none;
+      }
+      .cw-sheet {
+        grid-template-columns: 1fr;
+      }
+      .cw-side-strip {
+        display: none;
+      }
+      .cw-col {
+        border-right: none;
+        padding: 4px 10px;
+      }
+      .cw-day-row {
+        min-height: 44px;
+      }
+      .cw-col-spacer {
+        display: none;
+      }
+    }
   </style>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js" defer></script>
@@ -2354,6 +2701,7 @@
           <button class="btn btn-sm btn-live" id="geminiOpenBtn" type="button">✨ Gemini</button>
           <button class="btn btn-sm btn-primary" id="newEvBtn" type="button">+ Impegno</button>
           <button class="btn btn-sm" id="zenModeBtn" type="button" title="Nascondi o mostra tutte le barre superiori">✨ Pulito</button>
+          <button class="btn btn-sm" id="classicWallOpenBtn" type="button" title="Nascondi tutta l'interfaccia e mostra solo il calendario mensile classico da cucina">🗓️ Classico</button>
           <button class="btn btn-sm btn-icon-only" id="fullscreenBtn" type="button" title="Attiva o esci da schermo intero" aria-label="Schermo intero">⛶</button>
 
           <div class="more-menu-wrap" id="moreMenuWrap">
@@ -2889,6 +3237,28 @@
     </div>
   </div>
 
+  <!-- CLASSIC MONTHLY WALL CALENDAR FULLSCREEN -->
+  <div class="classic-wall-overlay" id="classicWallOverlay" role="dialog" aria-modal="true" aria-label="Calendario Mensile Classico">
+    <div class="cw-topbar">
+      <button class="cw-side-tab" id="cwPrevTabBtn" type="button" title="Vai al mese precedente"></button>
+      <div class="cw-center-head">
+        <div class="cw-nav-group">
+          <button class="cw-btn" id="cwPrevBtn" type="button" title="Mese precedente">&lsaquo;</button>
+          <button class="cw-btn" id="cwTodayBtn" type="button" title="Torna al mese corrente">Oggi</button>
+          <button class="cw-btn" id="cwNextBtn" type="button" title="Mese successivo">&rsaquo;</button>
+        </div>
+        <h2 class="cw-main-title" id="cwMainTitle">DICEMBRE 2026</h2>
+        <div class="cw-nav-group">
+          <button class="cw-btn cw-btn-add" id="cwNewEvBtn" type="button">+ Impegno</button>
+          <button class="cw-btn" id="cwFullscreenBtn" type="button" title="Attiva o esci da schermo intero">⛶</button>
+          <button class="cw-btn cw-btn-exit" id="classicWallCloseBtn" type="button">↩ Torna all'Hub</button>
+        </div>
+      </div>
+      <button class="cw-side-tab" id="cwNextTabBtn" type="button" title="Vai al mese successivo"></button>
+    </div>
+    <div class="cw-sheet" id="cwSheetBody"></div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
   <script>
@@ -3064,6 +3434,7 @@
           uiNavOpen: false,
           uiFiltersOpen: false,
           uiZenMode: false,
+          uiClassicWallMode: false,
           mealsViewTab: "famiglia",
           calendars: DEFAULT_CALS.map(c => ({ ...c, visible: true, googleId: null })),
           events: [],
@@ -3209,11 +3580,14 @@
             lon: Number.isFinite(Number(p.weather?.lon)) ? Number(p.weather.lon) : 15.1517
           },
           calView: ["fc", "bubbles", "hours", "embed"].includes(p.calView) ? p.calView : "fc",
-          fcSubView: ["dayGridMonth", "timeGridWeek", "timeGridThreeDay", "timeGridDay", "listWeek"].includes(p.fcSubView) ? p.fcSubView : "timeGridWeek",
+          fcSubView: (p.fcSubView === "listWeek"
+            ? "listAgenda"
+            : (["dayGridMonth", "timeGridWeek", "timeGridThreeDay", "timeGridDay", "listAgenda"].includes(p.fcSubView) ? p.fcSubView : "timeGridWeek")),
           weekOffset: preserveEvents ? (Number(p.weekOffset) || 0) : 0,
           uiNavOpen: Boolean(p.uiNavOpen),
           uiFiltersOpen: Boolean(p.uiFiltersOpen),
           uiZenMode: Boolean(p.uiZenMode),
+          uiClassicWallMode: Boolean(p.uiClassicWallMode),
           mealsViewTab: p.mealsViewTab === "alessandra" ? "alessandra" : "famiglia",
           calendars: DEFAULT_CALS.map(c => {
             const saved = mapSavedCal.get(c.id) || (c.id === "francescomartorino@gmail.com" ? mapSavedCal.get("Famiglia") : null);
@@ -3379,6 +3753,7 @@
           uiNavOpen: Boolean(state.uiNavOpen),
           uiFiltersOpen: Boolean(state.uiFiltersOpen),
           uiZenMode: Boolean(state.uiZenMode),
+          uiClassicWallMode: Boolean(state.uiClassicWallMode),
           mealsViewTab: state.mealsViewTab || "famiglia",
           weeklyCleaning: state.weeklyCleaning,
           adultsPoints: state.adultsPoints,
