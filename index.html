@@ -2325,6 +2325,165 @@
       font-size: 14px;
       line-height: 1.45;
     }
+        /* MODALITÀ CALENDARIO CLASSICO DA PARETE A TUTTO SCHERMO */
+    body.classic-wall-mode .container {
+      display: none !important;
+    }
+    .classic-wall-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 2500;
+      background: #f8fafc;
+      color: #0f172a;
+      display: none;
+      flex-direction: column;
+      padding: 12px 18px 16px;
+      overflow-y: auto;
+      font-family: "Georgia", "Times New Roman", serif;
+    }
+    .classic-wall-overlay.open {
+      display: flex;
+    }
+    .cw-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      border-bottom: 3px solid #1e293b;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+    }
+    .cw-month-title {
+      font-size: 36px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #0f172a;
+      margin: 0;
+    }
+    .cw-year-badge {
+      font-size: 28px;
+      font-weight: 900;
+      color: #b91c1c;
+      margin-left: 10px;
+    }
+    .cw-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .cw-btn {
+      min-height: 42px;
+      padding: 6px 14px;
+      border-radius: 10px;
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .cw-btn-exit {
+      background: #0f172a;
+      color: #ffffff;
+      border-color: #0f172a;
+    }
+    .cw-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      grid-auto-rows: minmax(105px, 1fr);
+      border-top: 2px solid #334155;
+      border-left: 2px solid #334155;
+      background: #ffffff;
+    }
+    .cw-dow {
+      background: #1e293b;
+      color: #ffffff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 15px;
+      font-weight: 900;
+      text-align: center;
+      padding: 8px 4px;
+      letter-spacing: 0.06em;
+      border-right: 1px solid #475569;
+      border-bottom: 2px solid #334155;
+      max-height: 38px;
+    }
+    .cw-dow.is-sun {
+      background: #991b1b;
+    }
+    .cw-cell {
+      border-right: 1.5px solid #94a3b8;
+      border-bottom: 1.5px solid #94a3b8;
+      padding: 5px 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      background: #ffffff;
+      min-width: 0;
+    }
+    .cw-cell.is-other-month {
+      background: #f1f5f9;
+      opacity: 0.45;
+    }
+    .cw-cell.is-sunday {
+      background: #fef2f2;
+    }
+    .cw-cell.is-today {
+      background: #fef9c3;
+      box-shadow: inset 0 0 0 3px #dc2626;
+    }
+    .cw-cell-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 4px;
+    }
+    .cw-day-num {
+      font-size: 26px;
+      font-weight: 900;
+      line-height: 1;
+      color: #0f172a;
+    }
+    .cw-cell.is-sunday .cw-day-num {
+      color: #dc2626;
+    }
+    .cw-saint {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #475569;
+      text-align: right;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .cw-events {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      margin-top: 2px;
+      overflow: hidden;
+    }
+    .cw-ev-line {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.2;
+      padding: 1px 4px;
+      border-left: 3px solid #6366f1;
+      background: #f1f5f9;
+      color: #0f172a;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      border-radius: 3px;
+    }
+
   </style>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js" defer></script>
@@ -2354,6 +2513,7 @@
           <button class="btn btn-sm btn-live" id="geminiOpenBtn" type="button">✨ Gemini</button>
           <button class="btn btn-sm btn-primary" id="newEvBtn" type="button">+ Impegno</button>
           <button class="btn btn-sm" id="zenModeBtn" type="button" title="Nascondi o mostra tutte le barre superiori">✨ Pulito</button>
+          <button class="btn btn-sm" id="classicWallOpenBtn" type="button" title="Visualizza solo il calendario mensile da parete a tutto schermo">🗓️ Classico</button>
           <button class="btn btn-sm btn-icon-only" id="fullscreenBtn" type="button" title="Attiva o esci da schermo intero" aria-label="Schermo intero">⛶</button>
 
           <div class="more-menu-wrap" id="moreMenuWrap">
@@ -2888,6 +3048,21 @@
       <button class="btn btn-xs btn-danger" id="clearPhotosBtn" type="button">Svuota Foto</button>
     </div>
   </div>
+    <!-- CALENDARIO CLASSICO DA PARETE A TUTTO SCHERMO -->
+  <div class="classic-wall-overlay" id="classicWallOverlay" role="dialog" aria-modal="true">
+    <div class="cw-header">
+      <div>
+        <h2 class="cw-month-title" id="cwMonthTitle">DICEMBRE <span class="cw-year-badge" id="cwYearTitle">2026</span></h2>
+      </div>
+      <div class="cw-controls">
+        <button class="cw-btn" id="cwPrevMonthBtn" type="button">&larr; Mese Prec.</button>
+        <button class="cw-btn" id="cwTodayMonthBtn" type="button">Mese Corrente</button>
+        <button class="cw-btn" id="cwNextMonthBtn" type="button">Mese Succ. &rarr;</button>
+        <button class="cw-btn cw-btn-exit" id="cwCloseBtn" type="button">✕ Torna alla Dashboard</button>
+      </div>
+    </div>
+    <div class="cw-grid" id="cwGrid"></div>
+  </div>
 
   <div class="toast" id="toast"></div>
 
@@ -3209,7 +3384,8 @@
             lon: Number.isFinite(Number(p.weather?.lon)) ? Number(p.weather.lon) : 15.1517
           },
           calView: ["fc", "bubbles", "hours", "embed"].includes(p.calView) ? p.calView : "fc",
-          fcSubView: ["dayGridMonth", "timeGridWeek", "timeGridThreeDay", "timeGridDay", "listWeek"].includes(p.fcSubView) ? p.fcSubView : "timeGridWeek",
+          fcSubView: ["dayGridMonth", "timeGridWeek", "timeGridThreeDay", "timeGridDay", "listSevenDays", "listWeek"].includes(p.fcSubView) ? p.fcSubView : "timeGridWeek",
+
           weekOffset: preserveEvents ? (Number(p.weekOffset) || 0) : 0,
           uiNavOpen: Boolean(p.uiNavOpen),
           uiFiltersOpen: Boolean(p.uiFiltersOpen),
@@ -5083,6 +5259,32 @@
             } catch (_) {}
           }
           renderAll();
+                function ensureCurrentDayActive(forceJump = false) {
+        const curToday = isoDate(new Date());
+        if (curToday !== activeTodayIso || forceJump) {
+          activeTodayIso = curToday;
+          state.weekOffset = 0;
+          if (fcInstance) {
+            try {
+              fcInstance.setOption("now", new Date());
+              fcInstance.today();
+              fcInstance.refetchEvents();
+            } catch (_) {}
+          }
+          renderAll();
+          if (document.getElementById("classicWallOverlay")?.classList.contains("open")) {
+            const n = new Date();
+            classicWallYear = n.getFullYear();
+            classicWallMonth = n.getMonth();
+            renderClassicWallCalendar();
+          }
+          if (document.getElementById("pageSheetOverlay")?.classList.contains("open") &&
+              ["riepilogo", "differenziata", "pasti"].includes(currentActiveSheet)) {
+            openPageSheet(currentActiveSheet);
+          }
+        }
+      }
+
           if (document.getElementById("pageSheetOverlay")?.classList.contains("open") &&
               ["riepilogo", "differenziata", "pasti"].includes(currentActiveSheet)) {
             openPageSheet(currentActiveSheet);
@@ -5118,19 +5320,12 @@
         return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
       }
 
-      function periodDays(offset, span) {
+        function periodDays(offset, span) {
         const now = new Date();
         const base = new Date(now.getFullYear(), now.getMonth(), now.getDate());
         const names = ["DOM", "LUN", "MAR", "MER", "GIO", "VEN", "SAB"];
-        let start = new Date(base);
-
-        if (span === 7) {
-          const dow = base.getDay();
-          const diff = dow === 0 ? -6 : 1 - dow;
-          start.setDate(base.getDate() + diff + offset * 7);
-        } else {
-          start.setDate(base.getDate() + offset * span);
-        }
+        const start = new Date(base);
+        start.setDate(base.getDate() + offset * span);
 
         const out = [];
         for (let i = 0; i < span; i++) {
@@ -5140,6 +5335,7 @@
         }
         return out;
       }
+
 
       // CHIPS
       function renderChips() {
@@ -5400,6 +5596,11 @@
               type: "timeGrid",
               duration: { days: 3 },
               buttonText: "3 Giorni"
+            },
+            listSevenDays: {
+              type: "list",
+              duration: { days: 7 },
+              buttonText: "Agenda"
             }
           },
           buttonText: {
@@ -5412,8 +5613,9 @@
           headerToolbar: {
             left: "prev,next today",
             center: "title",
-            right: "dayGridMonth,timeGridWeek,timeGridThreeDay,timeGridDay,listWeek"
+            right: "dayGridMonth,timeGridWeek,timeGridThreeDay,timeGridDay,listSevenDays"
           },
+
           events: function (fetchInfo, successCallback) {
             const curVisible = new Set(state.calendars.filter(c => c.visible).map(c => c.id));
             const startIso = isoDate(fetchInfo.start);
@@ -10119,6 +10321,102 @@
         }
       });
     })();
+          let classicWallYear = new Date().getFullYear();
+      let classicWallMonth = new Date().getMonth();
+
+      function renderClassicWallCalendar() {
+        const monthsIt = [
+          "Gennaio", "Febbraio", "Marzo", "Aprile", "Maggio", "Giugno",
+          "Luglio", "Agosto", "Settembre", "Ottobre", "Novembre", "Dicembre"
+        ];
+        const dowsIt = ["LUNEDÌ", "MARTEDÌ", "MERCOLEDÌ", "GIOVEDÌ", "VENERDÌ", "SABATO", "DOMENICA"];
+
+        document.getElementById("cwMonthTitle").innerHTML =
+          `${monthsIt[classicWallMonth]} <span class="cw-year-badge">${classicWallYear}</span>`;
+
+        const firstOfMonth = new Date(classicWallYear, classicWallMonth, 1);
+        const startDow = (firstOfMonth.getDay() + 6) % 7; // 0 = Lunedì, 6 = Domenica
+        const gridStart = new Date(classicWallYear, classicWallMonth, 1 - startDow);
+
+        const lastOfMonth = new Date(classicWallYear, classicWallMonth + 1, 0);
+        const totalCells = Math.ceil((startDow + lastOfMonth.getDate()) / 7) * 7;
+        const gridEnd = new Date(gridStart);
+        gridEnd.setDate(gridStart.getDate() + totalCells - 1);
+
+        const visibleSet = new Set(state.calendars.filter(c => c.visible).map(c => c.id));
+        const rangeEvs = getEventsInRange(isoDate(gridStart), isoDate(gridEnd), visibleSet);
+        const todayStr = isoDate(new Date());
+
+        let html = dowsIt.map((d, idx) =>
+          `<div class="cw-dow ${idx === 6 ? "is-sun" : ""}">${d}</div>`
+        ).join("");
+
+        for (let i = 0; i < totalCells; i++) {
+          const cellDate = new Date(gridStart);
+          cellDate.setDate(gridStart.getDate() + i);
+          const cellIso = isoDate(cellDate);
+          const isOther = cellDate.getMonth() !== classicWallMonth;
+          const isSun = cellDate.getDay() === 0;
+          const isToday = cellIso === todayStr;
+          const saint = getSaintForDate(cellDate);
+
+          const dayEvs = rangeEvs.filter(e => e.date === cellIso);
+          const evLines = dayEvs.slice(0, 4).map(ev => {
+            const cal = getCal(ev.calendarId);
+            const timePrefix = (ev.start && ev.start.includes(":")) ? `${ev.start} ` : "";
+            return `<div class="cw-ev-line" style="border-left-color:${cal.color};" title="${esc(timePrefix + ev.title)}">${esc(timePrefix + ev.title)}</div>`;
+          }).join("");
+          const moreLine = dayEvs.length > 4
+            ? `<div class="cw-ev-line" style="border-left-color:#64748b;">+${dayEvs.length - 4} altri...</div>`
+            : "";
+
+          html += `
+            <div class="cw-cell ${isOther ? "is-other-month" : ""} ${isSun ? "is-sunday" : ""} ${isToday ? "is-today" : ""}">
+              <div class="cw-cell-top">
+                <span class="cw-day-num">${cellDate.getDate()}</span>
+                <span class="cw-saint">${esc(saint)}</span>
+              </div>
+              <div class="cw-events">${evLines}${moreLine}</div>
+            </div>
+          `;
+        }
+
+        document.getElementById("cwGrid").innerHTML = html;
+      }
+
+      function openClassicWallCalendar() {
+        const now = new Date();
+        classicWallYear = now.getFullYear();
+        classicWallMonth = now.getMonth();
+        renderClassicWallCalendar();
+        document.body.classList.add("classic-wall-mode");
+        document.getElementById("classicWallOverlay").classList.add("open");
+      }
+
+      function closeClassicWallCalendar() {
+        document.body.classList.remove("classic-wall-mode");
+        document.getElementById("classicWallOverlay").classList.remove("open");
+      }
+
+      document.getElementById("classicWallOpenBtn")?.addEventListener("click", openClassicWallCalendar);
+      document.getElementById("cwCloseBtn")?.addEventListener("click", closeClassicWallCalendar);
+      document.getElementById("cwPrevMonthBtn")?.addEventListener("click", () => {
+        classicWallMonth--;
+        if (classicWallMonth < 0) { classicWallMonth = 11; classicWallYear--; }
+        renderClassicWallCalendar();
+      });
+      document.getElementById("cwNextMonthBtn")?.addEventListener("click", () => {
+        classicWallMonth++;
+        if (classicWallMonth > 11) { classicWallMonth = 0; classicWallYear++; }
+        renderClassicWallCalendar();
+      });
+      document.getElementById("cwTodayMonthBtn")?.addEventListener("click", () => {
+        const now = new Date();
+        classicWallYear = now.getFullYear();
+        classicWallMonth = now.getMonth();
+        renderClassicWallCalendar();
+      });
+
   </script>
 </body>
 </html>
