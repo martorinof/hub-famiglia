@@ -5246,20 +5246,7 @@
       // CLOCK & AUTO-DAY SYNC
       let activeTodayIso = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}-${String(new Date().getDate()).padStart(2, "0")}`;
 
-      function ensureCurrentDayActive(forceJump = false) {
-        const curToday = isoDate(new Date());
-        if (curToday !== activeTodayIso || forceJump) {
-          activeTodayIso = curToday;
-          state.weekOffset = 0;
-          if (fcInstance) {
-            try {
-              fcInstance.setOption("now", new Date());
-              fcInstance.today();
-              fcInstance.refetchEvents();
-            } catch (_) {}
-          }
-          renderAll();
-                function ensureCurrentDayActive(forceJump = false) {
+            function ensureCurrentDayActive(forceJump = false) {
         const curToday = isoDate(new Date());
         if (curToday !== activeTodayIso || forceJump) {
           activeTodayIso = curToday;
@@ -5285,12 +5272,6 @@
         }
       }
 
-          if (document.getElementById("pageSheetOverlay")?.classList.contains("open") &&
-              ["riepilogo", "differenziata", "pasti"].includes(currentActiveSheet)) {
-            openPageSheet(currentActiveSheet);
-          }
-        }
-      }
 
       function tickClock() {
         const now = new Date();
@@ -10320,7 +10301,7 @@
           setTimeout(() => { syncCalendarsFromGoogle(false); }, 600);
         }
       });
-    })();
+    
           let classicWallYear = new Date().getFullYear();
       let classicWallMonth = new Date().getMonth();
 
@@ -10416,7 +10397,7 @@
         classicWallMonth = now.getMonth();
         renderClassicWallCalendar();
       });
-
+  })();
   </script>
 </body>
 </html>
