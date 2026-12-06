@@ -2238,6 +2238,93 @@
       0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.45); }
       50% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
     }
+
+    /* PASTI DROPDOWNS & DIETA ALESSANDRA */
+    .meals-subtabs {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .meals-subtab-btn {
+      min-height: 44px;
+      padding: 8px 16px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--bg-panel-2);
+      color: var(--text);
+      font-size: 16px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .meals-subtab-btn.active {
+      background: linear-gradient(135deg, #10b981, #059669);
+      border-color: transparent;
+      color: #fff;
+    }
+    .meals-subtab-btn.active.diet-active {
+      background: linear-gradient(135deg, #ec4899, #8b5cf6);
+    }
+    .meal-slot-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .meal-clear-slot-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 7px;
+      padding: 2px 7px;
+      font-size: 12px;
+      font-weight: 800;
+      min-height: 24px;
+    }
+    .meal-clear-slot-btn:hover {
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.5);
+    }
+    .meal-select {
+      width: 100%;
+      min-height: 38px;
+      padding: 6px 10px;
+      border-radius: 9px;
+      border: 1.5px solid var(--border);
+      background: var(--bg-panel-2);
+      color: var(--text);
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .meal-select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    .diet-guide-card {
+      background: linear-gradient(135deg, rgba(236, 72, 153, 0.12), rgba(139, 92, 246, 0.12));
+      border: 1.5px solid rgba(236, 72, 153, 0.35);
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .diet-guide-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 10px;
+    }
+    .diet-guide-box {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 14px;
+      line-height: 1.45;
+    }
   </style>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js" defer></script>
@@ -2977,18 +3064,12 @@
           uiNavOpen: false,
           uiFiltersOpen: false,
           uiZenMode: false,
+          mealsViewTab: "famiglia",
           calendars: DEFAULT_CALS.map(c => ({ ...c, visible: true, googleId: null })),
           events: [],
           tasks: [],
-                    weeklyMeals: {
-            lun: { colazione: "", spuntinoMattina: "", pranzo: "", spuntinoPomeriggio: "", cena: "" },
-            mar: { colazione: "", spuntinoMattina: "", pranzo: "", spuntinoPomeriggio: "", cena: "" },
-            mer: { colazione: "", spuntinoMattina: "", pranzo: "", spuntinoPomeriggio: "", cena: "" },
-            gio: { colazione: "", spuntinoMattina: "", pranzo: "", spuntinoPomeriggio: "", cena: "" },
-            ven: { colazione: "", spuntinoMattina: "", pranzo: "", spuntinoPomeriggio: "", cena: "" },
-            sab: { colazione: "", spuntinoMattina: "", pranzo: "", spuntinoPomeriggio: "", cena: "" },
-            dom: { colazione: "", spuntinoMattina: "", pranzo: "", spuntinoPomeriggio: "", cena: "" }
-          },
+          weeklyMeals: normalizeWeeklyMeals(null),
+          alessandraDietMeals: normalizeWeeklyMeals(null),
 
           weeklyCleaning: {
             lun: [], mar: [], mer: [], gio: [], ven: [], sab: [], dom: []
@@ -3129,10 +3210,11 @@
           },
           calView: ["fc", "bubbles", "hours", "embed"].includes(p.calView) ? p.calView : "fc",
           fcSubView: ["dayGridMonth", "timeGridWeek", "timeGridThreeDay", "timeGridDay", "listWeek"].includes(p.fcSubView) ? p.fcSubView : "timeGridWeek",
-          weekOffset: Number(p.weekOffset) || 0,
+          weekOffset: preserveEvents ? (Number(p.weekOffset) || 0) : 0,
           uiNavOpen: Boolean(p.uiNavOpen),
           uiFiltersOpen: Boolean(p.uiFiltersOpen),
           uiZenMode: Boolean(p.uiZenMode),
+          mealsViewTab: p.mealsViewTab === "alessandra" ? "alessandra" : "famiglia",
           calendars: DEFAULT_CALS.map(c => {
             const saved = mapSavedCal.get(c.id) || (c.id === "francescomartorino@gmail.com" ? mapSavedCal.get("Famiglia") : null);
             const prevCal = preserveEvents && Array.isArray(state?.calendars)
@@ -3155,6 +3237,7 @@
             done: Boolean(t.done)
           })) : [],
           weeklyMeals: normalizeWeeklyMeals(p.weeklyMeals, p.meals),
+          alessandraDietMeals: normalizeWeeklyMeals(p.alessandraDietMeals, null),
           weeklyCleaning: (() => {
             const out = { lun: [], mar: [], mer: [], gio: [], ven: [], sab: [], dom: [] };
             WEEK_MEAL_DAYS.forEach(d => {
@@ -3292,6 +3375,11 @@
           })),
           tasks: state.tasks,
           weeklyMeals: state.weeklyMeals,
+          alessandraDietMeals: state.alessandraDietMeals || normalizeWeeklyMeals(null),
+          uiNavOpen: Boolean(state.uiNavOpen),
+          uiFiltersOpen: Boolean(state.uiFiltersOpen),
+          uiZenMode: Boolean(state.uiZenMode),
+          mealsViewTab: state.mealsViewTab || "famiglia",
           weeklyCleaning: state.weeklyCleaning,
           adultsPoints: state.adultsPoints,
           kids: state.kids,
@@ -3846,7 +3934,22 @@
             resolve(null);
             return;
           }
-          pendingTokenCallback = resolve;
+          let settled = false;
+          const timer = setTimeout(() => {
+            if (settled) return;
+            settled = true;
+            if (pendingTokenCallback === finish) pendingTokenCallback = null;
+            resolve(null);
+          }, interactive ? 60000 : 12000);
+
+          const finish = (tok) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            resolve(tok);
+          };
+
+          pendingTokenCallback = finish;
           const acct = getActiveAccount();
           const tokenReq = {
             prompt: interactive ? (acct ? "consent" : "select_account consent") : "none"
@@ -3856,7 +3959,7 @@
             client.requestAccessToken(tokenReq);
           } catch (_) {
             pendingTokenCallback = null;
-            resolve(null);
+            finish(null);
           }
         });
       }
@@ -4279,6 +4382,42 @@
         };
       }
 
+      let lastGoogleSyncAtMs = 0;
+      let googleSyncInFlight = false;
+
+      async function refreshGoogleCalendarMappings() {
+        const listRes = await gcalFetch("/users/me/calendarList");
+        const items = Array.isArray(listRes?.items) ? listRes.items : [];
+        const primaryCal = items.find(gCal => gCal.primary);
+        if (primaryCal && primaryCal.id) {
+          connectedAccountEmail = primaryCal.id;
+          updateAuthUi();
+        }
+
+        state.calendars.forEach(c => {
+          c.googleId = null;
+          c.defaultReminderMinutes = null;
+          c.googleAccessRole = null;
+        });
+        for (const gCal of items) {
+          const matched = matchLocalCalendar(gCal);
+          if (matched && !matched.googleId) {
+            matched.googleId = gCal.id;
+            matched.googleAccessRole = gCal.accessRole || null;
+            const defRem = Array.isArray(gCal.defaultReminders)
+              ? (gCal.defaultReminders.find(r => r.method === "popup") || gCal.defaultReminders[0])
+              : null;
+            if (defRem && Number.isFinite(Number(defRem.minutes))) {
+              matched.defaultReminderMinutes = Math.max(0, Math.round(Number(defRem.minutes)));
+            }
+          }
+        }
+        if (!getCal("francescomartorino@gmail.com").googleId) {
+          getCal("francescomartorino@gmail.com").googleId = "primary";
+        }
+        return items;
+      }
+
       async function syncCalendarsFromGoogle(interactive = false, silent = false) {
         if (!state.clientId) {
           if (interactive) {
@@ -4287,32 +4426,27 @@
           }
           return;
         }
+        if (googleSyncInFlight) return;
         const tok = await requestGoogleToken(interactive);
         if (!tok) return;
 
+        googleSyncInFlight = true;
         try {
-          const listRes = await gcalFetch("/users/me/calendarList");
-          const items = Array.isArray(listRes?.items) ? listRes.items : [];
-          const primaryCal = items.find(gCal => gCal.primary);
-          if (primaryCal && primaryCal.id) {
-            connectedAccountEmail = primaryCal.id;
-            updateAuthUi();
-          }
+          await refreshGoogleCalendarMappings();
 
-          state.calendars.forEach(c => { c.googleId = null; c.defaultReminderMinutes = null; });
-          for (const gCal of items) {
-            const matched = matchLocalCalendar(gCal);
-            if (matched && !matched.googleId) {
-              matched.googleId = gCal.id;
-              const defRem = Array.isArray(gCal.defaultReminders)
-                ? (gCal.defaultReminders.find(r => r.method === "popup") || gCal.defaultReminders[0])
-                : null;
-              if (defRem && Number.isFinite(Number(defRem.minutes))) {
-                matched.defaultReminderMinutes = Math.max(0, Math.round(Number(defRem.minutes)));
-              }
+          // Push any locally created/pending events first so Sync never deletes them
+          const pendingEvents = (state.events || []).filter(ev => ev && (!ev.googleEventId || ev.pendingSync));
+          for (const pEv of pendingEvents) {
+            const payloadCopy = { ...pEv, _pushDate: pEv.date };
+            const okPush = await pushEventToGoogle(payloadCopy, Boolean(pEv.googleEventId), "single", null, { interactiveIfNeeded: false });
+            if (okPush) {
+              pEv.googleEventId = payloadCopy.googleEventId;
+              pEv.googleCalendarId = payloadCopy.googleCalendarId;
+              pEv.recurringEventId = payloadCopy.recurringEventId || pEv.recurringEventId || null;
+              pEv.pendingSync = false;
+              pEv._pushError = "";
             }
           }
-          if (!getCal("francescomartorino@gmail.com").googleId) getCal("francescomartorino@gmail.com").googleId = "primary";
 
           const now = new Date();
           const timeMin = new Date(now.getFullYear(), now.getMonth() - 1, 1).toISOString();
@@ -4320,6 +4454,7 @@
 
           const syncedEvents = [];
           const seenKeys = new Set();
+          const syncedGoogleIds = new Set();
 
           for (const localCal of state.calendars) {
             if (!localCal.googleId) continue;
@@ -4357,12 +4492,21 @@
                 const dedupKey = `${localCal.id}|${ev.id}|${mapped.date}|${mapped.start}|${mapped.end}|${mapped.title.trim().toLowerCase()}`;
                 if (seenKeys.has(dedupKey)) continue;
                 seenKeys.add(dedupKey);
+                if (ev.id) syncedGoogleIds.add(ev.id);
                 syncedEvents.push(mapped);
               }
             } catch (_) {}
           }
 
-          state.events = syncedEvents;
+          // Preserve any still-unsynced local events that couldn't be pushed yet
+          const preservedPending = (state.events || []).filter(ev => {
+            if (!ev) return false;
+            if (ev.googleEventId && syncedGoogleIds.has(ev.googleEventId)) return false;
+            return !ev.googleEventId || Boolean(ev.pendingSync);
+          });
+
+          state.events = [...syncedEvents, ...preservedPending];
+          lastGoogleSyncAtMs = Date.now();
           state.lastSync = new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
           save();
           renderAll();
@@ -4370,17 +4514,54 @@
             openPageSheet(currentActiveSheet);
           }
           if (!silent) {
-            toast(`Sincronizzati ${syncedEvents.length} impegni da Google Calendar.`);
+            const pendNote = preservedPending.length > 0
+              ? ` (${preservedPending.length} locali in attesa di permesso/invio)`
+              : "";
+            toast(`Sincronizzati ${syncedEvents.length} impegni da Google Calendar${pendNote}.`);
           }
         } catch (err) {
-          toast(`Errore sincronizzazione: ${err.message}`);
+          if (!silent) toast(`Errore sincronizzazione: ${err.message}`);
+        } finally {
+          googleSyncInFlight = false;
         }
       }
 
-      async function pushEventToGoogle(item, isEdit, editScope = "single", extraMeta = null) {
-        if (!hasValidToken()) return false;
+      async function pushEventToGoogle(item, isEdit, editScope = "single", extraMeta = null, opts = {}) {
+        const interactiveIfNeeded = opts.interactiveIfNeeded !== false;
+        item._pushError = "";
+
+        if (!hasValidToken()) {
+          if (!state.clientId) {
+            item.pendingSync = true;
+            item._pushError = "Google Client ID mancante nelle Impostazioni.";
+            return false;
+          }
+          let tok = await requestGoogleToken(false);
+          if (!tok && interactiveIfNeeded) {
+            tok = await requestGoogleToken(true);
+          }
+          if (!tok) {
+            item.pendingSync = true;
+            item._pushError = "Sessione Google non attiva (premi Accedi in alto).";
+            return false;
+          }
+        }
+
+        if (state.calendars.every(c => !c.googleId)) {
+          try {
+            await refreshGoogleCalendarMappings();
+          } catch (_) {}
+        }
+
         const localCal = getCal(item.calendarId);
         const targetCalId = localCal.googleId || (localCal.id === "alessandra.prestipino@gmail.com" ? "alessandra.prestipino@gmail.com" : "primary");
+
+        if (localCal.googleAccessRole === "reader" || localCal.googleAccessRole === "freeBusyReader") {
+          item.pendingSync = true;
+          item._pushError = `L'account connesso (${connectedAccountEmail || getActiveAccount() || "tablet"}) ha solo permesso di lettura su "${localCal.label}". Condividilo con "Apportare modifiche agli eventi" in Google Calendar.`;
+          toast(item._pushError);
+          return false;
+        }
 
         const isSeriesEdit = Boolean(isEdit && editScope === "series" && item.recurringEventId);
         const oldCalId = item.googleCalendarId || targetCalId;
@@ -4479,9 +4660,14 @@
             item.googleEventId = created.id;
             item.googleCalendarId = targetCalId;
           }
+          item.pendingSync = false;
+          item._pushError = "";
           save();
           return true;
         } catch (err) {
+          item.pendingSync = true;
+          item._pushError = err.message;
+          save();
           toast(`Salvato in locale; errore Google: ${err.message}`);
           return false;
         }
@@ -4881,7 +5067,29 @@
         return ITALIAN_SAINTS[`${mm}-${dd}`] || "—";
       }
 
-      // CLOCK
+      // CLOCK & AUTO-DAY SYNC
+      let activeTodayIso = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}-${String(new Date().getDate()).padStart(2, "0")}`;
+
+      function ensureCurrentDayActive(forceJump = false) {
+        const curToday = isoDate(new Date());
+        if (curToday !== activeTodayIso || forceJump) {
+          activeTodayIso = curToday;
+          state.weekOffset = 0;
+          if (fcInstance) {
+            try {
+              fcInstance.setOption("now", new Date());
+              fcInstance.today();
+              fcInstance.refetchEvents();
+            } catch (_) {}
+          }
+          renderAll();
+          if (document.getElementById("pageSheetOverlay")?.classList.contains("open") &&
+              ["riepilogo", "differenziata", "pasti"].includes(currentActiveSheet)) {
+            openPageSheet(currentActiveSheet);
+          }
+        }
+      }
+
       function tickClock() {
         const now = new Date();
         const hh = String(now.getHours()).padStart(2, "0");
@@ -4899,6 +5107,9 @@
         const saintEl = document.getElementById("saintOfDay");
         if (saintEl) {
           saintEl.textContent = getSaintForDate(now);
+        }
+        if (isoDate(now) !== activeTodayIso) {
+          ensureCurrentDayActive(true);
         }
       }
 
@@ -5169,6 +5380,7 @@
         fcInstance = new window.FullCalendar.Calendar(mountEl, {
           locale: "it",
           firstDay: 1,
+          now: () => new Date(),
           initialView: state.fcSubView || "timeGridWeek",
           height: "auto",
           contentHeight: 640,
@@ -6655,6 +6867,33 @@
                     <div style="font-size:19px; font-weight:700; margin-top:6px;">${esc(todayMeals.cena) || "—"}</div>
                   </div>
                 </div>
+                ${(() => {
+                  const aMeals = {
+                    colazione: "",
+                    spuntinoMattina: "",
+                    pranzo: "",
+                    spuntinoPomeriggio: "",
+                    cena: "",
+                    ...(state.alessandraDietMeals?.[dayKey] || {})
+                  };
+                  const hasAlessandra = Object.values(aMeals).some(v => String(v || "").trim() !== "");
+                  if (!hasAlessandra) return "";
+                  return `
+                    <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border);">
+                      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+                        <span style="font-size:15px; font-weight:900; color:#f472b6;">🥗 Dieta Alessandra Oggi</span>
+                        <button class="btn btn-xs" id="sumOpenDietBtn" type="button">Apri Dieta</button>
+                      </div>
+                      <div class="today-meals-3">
+                        ${aMeals.colazione ? `<div class="today-meal-card"><div class="meal-slot-lbl">☀️ Colazione</div><div style="font-size:16px; font-weight:700; margin-top:4px;">${esc(aMeals.colazione)}</div></div>` : ""}
+                        ${aMeals.spuntinoMattina ? `<div class="today-meal-card"><div class="meal-slot-lbl">🍎 Spuntino</div><div style="font-size:16px; font-weight:700; margin-top:4px;">${esc(aMeals.spuntinoMattina)}</div></div>` : ""}
+                        ${aMeals.pranzo ? `<div class="today-meal-card"><div class="meal-slot-lbl">🍝 Pranzo</div><div style="font-size:16px; font-weight:700; margin-top:4px;">${esc(aMeals.pranzo)}</div></div>` : ""}
+                        ${aMeals.spuntinoPomeriggio ? `<div class="today-meal-card"><div class="meal-slot-lbl">🍪 Merenda</div><div style="font-size:16px; font-weight:700; margin-top:4px;">${esc(aMeals.spuntinoPomeriggio)}</div></div>` : ""}
+                        ${aMeals.cena ? `<div class="today-meal-card"><div class="meal-slot-lbl">🌙 Cena</div><div style="font-size:16px; font-weight:700; margin-top:4px;">${esc(aMeals.cena)}</div></div>` : ""}
+                      </div>
+                    </div>
+                  `;
+                })()}
 
               </div>
 
@@ -6740,7 +6979,8 @@
             if (btnDiff) btnDiff.addEventListener("click", () => openPageSheet("differenziata"));
           })();
 
-          document.getElementById("sumOpenMealsBtn").addEventListener("click", () => openPageSheet("pasti"));
+          document.getElementById("sumOpenMealsBtn").addEventListener("click", () => { state.mealsViewTab = "famiglia"; save(); openPageSheet("pasti"); });
+          document.getElementById("sumOpenDietBtn")?.addEventListener("click", () => { state.mealsViewTab = "alessandra"; save(); openPageSheet("pasti"); });
           document.getElementById("sumOpenKidsBtn").addEventListener("click", () => openPageSheet("premi"));
           bodyEl.querySelectorAll(".sum-clean-chk").forEach(chk => {
             chk.addEventListener("change", () => {
@@ -6907,24 +7147,286 @@
         }
 
         else if (mode === "pasti") {
-          titleEl.textContent = "🍽️ Menù Settimanale — Colazione, Pranzo & Cena";
-          subEl.textContent = "Modifica direttamente nei riquadri o usa i tasti rapidi • Salvataggio automatico";
+          const activeMealTab = state.mealsViewTab === "alessandra" ? "alessandra" : "famiglia";
+          const isDiet = activeMealTab === "alessandra";
 
-          const mealPresets = ["Pasta al sugo", "Pollo & patate", "Minestrone", "Uova & verdure", "Pizza in casa", "Pesce al forno"];
+          const MEAL_CATALOG_FAMIGLIA = {
+            colazione: [
+              { group: "Colazione Standard", items: [
+                "Latte e biscotti",
+                "Latte e cereali",
+                "Latte e fette biscottate con marmellata / miele",
+                "Yogurt, frutta fresca e cereali",
+                "Pane tostato con crema / marmellata",
+                "Pancake fatti in casa con miele o frutta",
+                "Ciambellone / torta fatta in casa + latte",
+                "Spremuta / succo + brioche"
+              ]}
+            ],
+            spuntinoMattina: [
+              { group: "Spuntini Rapidi", items: [
+                "Frutta fresca di stagione (mela, pera, mandarini)",
+                "Banana",
+                "Yogurt / fruttolo",
+                "Crackers / grissini / taralli",
+                "Panino piccolo / schiacciatina",
+                "Frutta secca + cioccolato"
+              ]}
+            ],
+            pranzo: [
+              { group: "Primi Piatti", items: [
+                "Pasta al sugo di pomodoro",
+                "Pasta al ragù",
+                "Pasta al pesto",
+                "Pasta in bianco (olio e parmigiano)",
+                "Pasta con zucchine / verdure",
+                "Pasta al tonno",
+                "Pasta e lenticchie / pasta e fagioli",
+                "Risotto (zafferano / verdure / parmigiano)",
+                "Lasagne / Pasta al forno",
+                "Gnocchi al pomodoro / ragù",
+                "Tortellini / ravioli"
+              ]},
+              { group: "Secondi (Pollo, Carne, Pesce)", items: [
+                "Petto di pollo alla piastra + patate",
+                "Pollo arrosto con patate al forno",
+                "Cotoletta di pollo / tacchino + insalata",
+                "Polpette al sugo + contorno",
+                "Hamburger / svizzera di carne + contorno",
+                "Bistecca / tagliata di manzo + insalata",
+                "Scaloppine al limone",
+                "Pesce al forno con patate",
+                "Filetti / bastoncini di pesce + piselli",
+                "Frittata / uova + verdure",
+                "Piadina prosciutto e mozzarella",
+                "Insalatona (tonno, mais, pomodori, mozzarella)"
+              ]}
+            ],
+            spuntinoPomeriggio: [
+              { group: "Merende", items: [
+                "Frutta fresca di stagione",
+                "Yogurt / budino",
+                "Pane e marmellata / crema",
+                "Crackers / biscotti",
+                "Gelato / merenda fatta in casa",
+                "Frutta secca + cioccolato"
+              ]}
+            ],
+            cena: [
+              { group: "Pollo, Carne & Pesce", items: [
+                "Petto di pollo alla griglia + verdure",
+                "Pollo e patate al forno",
+                "Carne rossa / bistecca + insalata",
+                "Carne bianca / tacchino + contorno",
+                "Pesce al vapore / al forno + zucchine",
+                "Tonno / salmone + insalata"
+              ]},
+              { group: "Legumi, Zuppe & Leggeri", items: [
+                "Minestrone / passato di verdure",
+                "Vellutata di zucca / patate",
+                "Zuppa di legumi (lenticchie / ceci / fagioli)",
+                "Uova (sode / omelette / frittata) + spinaci",
+                "Mozzarella / formaggi freschi + pomodori",
+                "Prosciutto cotto / bresaola + verdure"
+              ]},
+              { group: "Sfizi & Serata", items: [
+                "Pizza fatta in casa / pizzeria",
+                "Toast / panini caldi + insalata",
+                "Piadina farcita"
+              ]}
+            ]
+          };
+
+          const MEAL_CATALOG_ALESSANDRA = {
+            colazione: [
+              { group: "Combo Complete (Pro + Carb + Grassi)", items: [
+                "2 Uova strapazzate + 4 Wasa/Gallette riso int. + 5 mandorle",
+                "200g Albumi (origano/curry/olio) + 4 Gallette riso int. + 5 mandorle",
+                "80g Bresaola/Fesa tacchino/Pollo + 1 fetta pan bauletto int. + 5 nocciole",
+                "Yogurt greco Zimil/capra + 40g fiocchi d'avena + miele/cannella + 5 mandorle",
+                "250g Latte Zimil/capra + 4 Wasa/Gallette riso int. + 1 cucch. crema mandorle"
+              ]},
+              { group: "Proteine", items: [
+                "2 Uova strapazzate o alla coque",
+                "200g (1 bicchiere) Albumi in padella + origano + curry + olio a crudo",
+                "80g (2-3 fettine) Bresaola / Fesa tacchino / Pollo / Cotto sgrassato",
+                "1 vasetto Yogurt greco bianco Zimil / capra + miele e cannella",
+                "250g (1 tazza) Latte Zimil / di capra"
+              ]},
+              { group: "Carboidrati", items: [
+                "4 Crackers Wasa / Gallette di riso integrali",
+                "1 fetta pan bauletto integrale + miele",
+                "40g (4 cucchiai) Fiocchi d'avena in ammollo + miele e cannella"
+              ]},
+              { group: "Grassi", items: [
+                "5 mandorle / nocciole",
+                "1 noce / 1 cucchiaino crema di mandorle 100% / cacao magro"
+              ]}
+            ],
+            spuntinoMattina: [
+              { group: "Opzioni Spuntino Mattina", items: [
+                "20 mandorle / nocciole oppure 4 noci oppure 4 quadrati cioccolato 90%",
+                "1 Bottiglia Drink Milk Pro",
+                "1 sacchetto Snack Volchem",
+                "1 barretta Promeal Keto Volchem",
+                "Shaker: 30g farina d'avena + WATT + 1 cucch. cacao + 150ml latte Zimil",
+                "1 porzione frutta ~150g + cannella (no banana)"
+              ]}
+            ],
+            pranzo: [
+              { group: "Combo Pranzo Pronte (+ Verdure & Olio EVO)", items: [
+                "Verdure miste + semi lino + 200g Pollo/Tacchino + 2 Gallette riso + 2 cucch. olio",
+                "Cicoria/radicchio + semi lino + 200g Carne rossa + 2 Wasa + 2 cucch. olio",
+                "Verdure miste + semi lino + 250g Pesce non allevato + 200g Frutta + 2 cucch. olio",
+                "Verdure miste + semi lino + 1 lattina Tonno/Sgombro + 1 fetta pan bauletto int. + 2 cucch. olio",
+                "Verdure miste + semi lino + 1 lattina Salmone naturale + 2 Gallette riso + 2 cucch. olio",
+                "Verdure miste + semi lino + Omelette (200g albumi + 1 uovo) + 2 Wasa + 2 cucch. olio",
+                "Verdure miste + semi lino + 1 Mozzarella Zimil / Jocca 0,1% + 200g Frutta + 2 cucch. olio"
+              ]},
+              { group: "Inizio Pasto (Verdura)", items: [
+                "1 porzione verdure miste + 1 cucchiaio semi di lino tritati",
+                "Cicoria o radicchio + 1 cucchiaio semi di lino tritati"
+              ]},
+              { group: "Proteine Pranzo", items: [
+                "200g / 2-3 fettine Carne bianca (pollo / tacchino)",
+                "200g / 2-3 fettine Carne rossa",
+                "250g Pesce non allevato",
+                "1 lattina salmone al naturale",
+                "1 lattina grande tonno o sgombro",
+                "80g (2-3 fettine) Salmone affumicato / Bresaola / Fesa / Pollo",
+                "1 vasetto Jocca senza lattosio 0,1%",
+                "1 Mozzarella Zimil",
+                "Omelette 200g albume + 1 uovo",
+                "2 Uova sode (max 1 volta/settimana)"
+              ]},
+              { group: "Carboidrati & Grassi Pranzo", items: [
+                "200g Frutta + cannella (no banana)",
+                "2 Crackers Wasa / Gallette di riso integrali / 1 fetta pan bauletto int.",
+                "2 cucchiaini olio EVO + 3-4 olive"
+              ]}
+            ],
+            spuntinoPomeriggio: [
+              { group: "Opzioni Merenda Pomeriggio", items: [
+                "20 mandorle / nocciole oppure 4 noci oppure 4 quadrati cioccolato 90%",
+                "1 Bottiglia Drink Milk Pro",
+                "1 sacchetto Snack Volchem",
+                "1 barretta Promeal Keto Volchem",
+                "Shaker: 30g farina d'avena + WATT + 1 cucch. cacao + 150ml latte Zimil",
+                "1 porzione frutta ~150g + cannella (no banana)"
+              ]}
+            ],
+            cena: [
+              { group: "Combo Cena Pronte (½ Verdure + ½ Pro + Carb + 3 cucch. olio)", items: [
+                "½ Verdure + semi lino + 100g Pollo/Tacchino + 90g Riso integrale/Venere/Rosso + 3 cucch. olio",
+                "½ Verdure + semi lino + 100g Manzo magro + 90g Pasta integrale/Orzo/Farro + 3 cucch. olio",
+                "½ Verdure + semi lino + 125g Pesce + 350g Patate dolci americane + 3 cucch. olio",
+                "½ Verdure + semi lino + 40g Salmone aff./Bresaola + 90g Pane di segale tostato + 3 cucch. olio",
+                "½ Verdure + semi lino + 100g Pasta di legumi (senza proteine) + 3 cucch. olio",
+                "½ Verdure + semi lino + Zuppa di legumi (senza proteine) + 3 cucch. olio",
+                "🍕 Pasto libero settimanale (es. ½ pizza ortolana + digiuno 2 pasti succ.)"
+              ]},
+              { group: "Carboidrati Cena", items: [
+                "90g Riso integrale / Riso rosso / Riso Venere",
+                "90g Pasta integrale / Pasta Venere",
+                "90g Orzo / Farro",
+                "90g Pane di segale tostato",
+                "350g Patate dolci americane",
+                "100g Pasta di legumi (2-3 volte/sett., senza proteine)",
+                "Zuppa di legumi (2-3 volte/sett., senza proteine)"
+              ]},
+              { group: "Proteine Cena (½ dose)", items: [
+                "100g Carne bianca (pollo / tacchino)",
+                "100g Carne rossa / manzo magro",
+                "125g Pesce non allevato / ½ lattina tonno o salmone",
+                "40g Salmone affumicato / Bresaola / Fesa",
+                "½ Mozzarella Zimil / ½ vasetto Jocca 0,1%"
+              ]}
+            ]
+          };
+
+          const buildMealSelectOptionsHtml = (catalogMap, slotKey) => {
+            const groups = catalogMap[slotKey] || [];
+            let html = `<option value="">＋ Scegli dalla tendina...</option>`;
+            groups.forEach(g => {
+              html += `<optgroup label="${esc(g.group)}">`;
+              g.items.forEach(it => {
+                html += `<option value="${esc(it)}">${esc(it)}</option>`;
+              });
+              html += `</optgroup>`;
+            });
+            return html;
+          };
+
+          const targetStore = isDiet
+            ? (state.alessandraDietMeals || (state.alessandraDietMeals = normalizeWeeklyMeals(null)))
+            : state.weeklyMeals;
+          const activeCatalog = isDiet ? MEAL_CATALOG_ALESSANDRA : MEAL_CATALOG_FAMIGLIA;
+
+          titleEl.textContent = isDiet
+            ? "🥗 Dieta Alessandra — Biotipo Androide"
+            : "🍽️ Pasti Famiglia — Colazione, Pranzo & Cena";
+          subEl.textContent = isDiet
+            ? "Piano personalizzato Dr. Giovanni Reale • Seleziona dalle tendine o personalizza ogni casella"
+            : "Seleziona rapidamente dalle tendine (primi, pollo, carne, pesce...) o modifica liberamente";
+
+          const slotDefs = [
+            { key: "colazione", lbl: "☀️ Colazione", ph: "Colazione..." },
+            { key: "spuntinoMattina", lbl: "🍎 Spuntino Mattina", ph: "Spuntino mattina..." },
+            { key: "pranzo", lbl: "🍝 Pranzo", ph: "Pranzo..." },
+            { key: "spuntinoPomeriggio", lbl: "🍪 Merenda Pomeriggio", ph: "Merenda pomeriggio..." },
+            { key: "cena", lbl: "🌙 Cena", ph: "Cena..." }
+          ];
+
           bodyEl.innerHTML = `
-            <div style="display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap;">
-              <button class="btn btn-sm btn-primary" id="sheetDupMealsBtn" type="button">Duplica pasti su Calendario (+7 gg)</button>
-              <button class="btn btn-sm btn-danger" id="sheetResetAllMealsBtn" type="button">↺ Azzera Tutta la Settimana</button>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+              <div class="meals-subtabs">
+                <button class="meals-subtab-btn ${!isDiet ? "active" : ""}" id="mealsTabFamBtn" type="button">👨‍👩‍👧‍👦 Pasti Famiglia</button>
+                <button class="meals-subtab-btn ${isDiet ? "active diet-active" : ""}" id="mealsTabAleBtn" type="button">🥗 Dieta Alessandra</button>
+              </div>
+              <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                ${!isDiet ? `<button class="btn btn-sm btn-primary" id="sheetDupMealsBtn" type="button">Duplica pasti su Calendario (+7 gg)</button>` : ""}
+                <button class="btn btn-sm btn-danger" id="sheetResetAllMealsBtn" type="button">↺ Azzera ${isDiet ? "Dieta" : "Settimana"}</button>
+              </div>
             </div>
+
+            ${isDiet ? `
+              <details class="diet-guide-card">
+                <summary style="cursor:pointer; font-size:16px; font-weight:900;">💊 Nutraceutica &amp; Regole Chiave — Biotipo Androide (tocca per aprire/chiudere)</summary>
+                <div class="diet-guide-grid">
+                  <div class="diet-guide-box">
+                    <strong>💊 Integratori (4 mesi):</strong><br>
+                    • <strong>Dopo Colazione:</strong> 1cp Andro-Balance + 1cp Metaviva Multi<br>
+                    • <strong>Prima di Pranzo e Cena:</strong> 1cp Metadigest total<br>
+                    • <strong>Dopo Pranzo:</strong> 1cp Andro-Balance<br>
+                    • <strong>Dopo Cena:</strong> 1cp Berberol + 1cp Metaviva Multi
+                  </div>
+                  <div class="diet-guide-box">
+                    <strong>🥗 Regole Pasti &amp; Ordine:</strong><br>
+                    • Inizia <strong>sempre con le verdure</strong>, poi proteine, infine carboidrati.<br>
+                    • Colazione entro 30 min dal risveglio; 2–4 ore tra un pasto e l'altro.<br>
+                    • <strong>Carne rossa:</strong> abbinare sempre cicoria o radicchio.<br>
+                    • <strong>Pasto libero (1/sett.):</strong> consigliata ½ pizza ortolana; poi digiuno nei 2 pasti successivi (acqua/caffè/tè verde senza zucchero).
+                  </div>
+                  <div class="diet-guide-box">
+                    <strong>🌿 Condimenti &amp; Abitudini:</strong><br>
+                    • Sale rosa / integrale Mothia con moderazione o aceto di mele.<br>
+                    • Spezie consigliate: curcuma + zenzero + pepe nero, curry, salvia, cannella.<br>
+                    • Bere almeno 2L d'acqua/giorno + 1 infuso (finocchio/tiglio/tè verde).<br>
+                    • Respirazione tattica (3–5 sec) prima dei pasti principali.
+                  </div>
+                </div>
+              </details>
+            ` : ""}
+
             <div class="sheet-7grid">${
-                            WEEK_MEAL_DAYS.map(d => {
+              WEEK_MEAL_DAYS.map(d => {
                 const slot = {
                   colazione: "",
                   spuntinoMattina: "",
                   pranzo: "",
                   spuntinoPomeriggio: "",
                   cena: "",
-                  ...(state.weeklyMeals[d.key] || {})
+                  ...(targetStore[d.key] || {})
                 };
                 const isToday = d.key === todayMealDayKey();
                 return `
@@ -6933,85 +7435,94 @@
                       <span>${isToday ? "⭐ " : ""}${d.label}</span>
                       <button class="btn btn-xs btn-danger sheet-clear-day" type="button">↺ Azzera</button>
                     </div>
-                    <div class="meal-slot">
-                      <span class="meal-slot-lbl">☀️ Colazione</span>
-                      <textarea class="meal-ta sheet-meal-ta" data-slot="colazione" rows="2" placeholder="Colazione...">${esc(slot.colazione)}</textarea>
-                    </div>
-                    <div class="meal-slot">
-                      <span class="meal-slot-lbl">🍎 Spuntino Mattina</span>
-                      <textarea class="meal-ta sheet-meal-ta" data-slot="spuntinoMattina" rows="2" placeholder="Spuntino mattina...">${esc(slot.spuntinoMattina)}</textarea>
-                    </div>
-                    <div class="meal-slot">
-                      <span class="meal-slot-lbl">🍝 Pranzo</span>
-                      <textarea class="meal-ta sheet-meal-ta" data-slot="pranzo" rows="2" placeholder="Pranzo...">${esc(slot.pranzo)}</textarea>
-                    </div>
-                    <div class="meal-slot">
-                      <span class="meal-slot-lbl">🍪 Spuntino Pomeriggio</span>
-                      <textarea class="meal-ta sheet-meal-ta" data-slot="spuntinoPomeriggio" rows="2" placeholder="Spuntino pomeriggio...">${esc(slot.spuntinoPomeriggio)}</textarea>
-                    </div>
-                    <div class="meal-slot">
-                      <span class="meal-slot-lbl">🌙 Cena</span>
-                      <textarea class="meal-ta sheet-meal-ta" data-slot="cena" rows="2" placeholder="Cena...">${esc(slot.cena)}</textarea>
-                    </div>
-                    <div class="quick-chips-row">
-                      ${mealPresets.slice(0, 3).map(mp => `<button class="quick-chip sheet-preset-btn" data-mp="${esc(mp)}" type="button">+ ${esc(mp)}</button>`).join("")}
-                    </div>
+                    ${slotDefs.map(sd => `
+                      <div class="meal-slot">
+                        <div class="meal-slot-head">
+                          <span class="meal-slot-lbl">${sd.lbl}</span>
+                          <button type="button" class="meal-clear-slot-btn" data-slot="${sd.key}" title="Svuota questa casella">✕</button>
+                        </div>
+                        <select class="meal-select sheet-meal-select" data-slot="${sd.key}">
+                          ${buildMealSelectOptionsHtml(activeCatalog, sd.key)}
+                        </select>
+                        <textarea class="meal-ta sheet-meal-ta" data-slot="${sd.key}" rows="2" placeholder="${sd.ph}">${esc(slot[sd.key])}</textarea>
+                      </div>
+                    `).join("")}
                   </div>
                 `;
               }).join("")
-
             }</div>
           `;
 
-          const lastSlotByDay = {};
-          bodyEl.querySelectorAll(".sheet-meal-ta").forEach(ta => {
-            const markSlot = () => {
-              const dk = ta.closest("[data-sday]")?.dataset.sday;
-              const sk = ta.dataset.slot;
-              if (dk && sk) lastSlotByDay[dk] = sk;
-            };
-            ta.addEventListener("focus", markSlot);
-            ta.addEventListener("click", markSlot);
-            ta.addEventListener("input", () => {
-              const dk = ta.closest("[data-sday]").dataset.sday;
-              const sk = ta.dataset.slot;
-              lastSlotByDay[dk] = sk;
-              state.weeklyMeals[dk][sk] = ta.value;
+          document.getElementById("mealsTabFamBtn")?.addEventListener("click", () => {
+            state.mealsViewTab = "famiglia";
+            save();
+            openPageSheet("pasti");
+          });
+          document.getElementById("mealsTabAleBtn")?.addEventListener("click", () => {
+            state.mealsViewTab = "alessandra";
+            save();
+            openPageSheet("pasti");
+          });
+
+          bodyEl.querySelectorAll(".sheet-meal-select").forEach(sel => {
+            sel.addEventListener("change", () => {
+              const val = sel.value;
+              if (!val) return;
+              const card = sel.closest("[data-sday]");
+              const dk = card?.dataset.sday;
+              const sk = sel.dataset.slot;
+              if (!dk || !sk) return;
+              if (!targetStore[dk]) targetStore[dk] = { colazione: "", spuntinoMattina: "", pranzo: "", spuntinoPomeriggio: "", cena: "" };
+              const cur = (targetStore[dk][sk] || "").trim();
+              targetStore[dk][sk] = cur ? `${cur} + ${val}` : val;
+              const ta = card.querySelector(`.sheet-meal-ta[data-slot="${sk}"]`);
+              if (ta) ta.value = targetStore[dk][sk];
+              sel.value = "";
               save();
             });
           });
 
-          bodyEl.querySelectorAll(".sheet-preset-btn").forEach(btn => {
+          bodyEl.querySelectorAll(".meal-clear-slot-btn").forEach(btn => {
             btn.addEventListener("click", () => {
               const card = btn.closest("[data-sday]");
-              const dk = card.dataset.sday;
-              const targetSlot = lastSlotByDay[dk] || "pranzo";
-              const cur = state.weeklyMeals[dk][targetSlot] || "";
-              state.weeklyMeals[dk][targetSlot] = cur ? `${cur}, ${btn.dataset.mp}` : btn.dataset.mp;
+              const dk = card?.dataset.sday;
+              const sk = btn.dataset.slot;
+              if (!dk || !sk || !targetStore[dk]) return;
+              targetStore[dk][sk] = "";
+              const ta = card.querySelector(`.sheet-meal-ta[data-slot="${sk}"]`);
+              if (ta) ta.value = "";
               save();
-              openPageSheet("pasti");
+            });
+          });
+
+          bodyEl.querySelectorAll(".sheet-meal-ta").forEach(ta => {
+            ta.addEventListener("input", () => {
+              const dk = ta.closest("[data-sday]")?.dataset.sday;
+              const sk = ta.dataset.slot;
+              if (!dk || !sk) return;
+              if (!targetStore[dk]) targetStore[dk] = { colazione: "", spuntinoMattina: "", pranzo: "", spuntinoPomeriggio: "", cena: "" };
+              targetStore[dk][sk] = ta.value;
+              save();
             });
           });
 
           bodyEl.querySelectorAll(".sheet-clear-day").forEach(btn => {
             btn.addEventListener("click", () => {
               const dk = btn.closest("[data-sday]").dataset.sday;
-			  state.weeklyMeals[dk] = { colazione: "", spuntinoMattina: "", pranzo: "", spuntinoPomeriggio: "", cena: "" };
-
+              targetStore[dk] = { colazione: "", spuntinoMattina: "", pranzo: "", spuntinoPomeriggio: "", cena: "" };
               save();
               openPageSheet("pasti");
             });
           });
 
           document.getElementById("sheetResetAllMealsBtn").addEventListener("click", () => {
-           WEEK_MEAL_DAYS.forEach(d => { state.weeklyMeals[d.key] = { colazione: "", spuntinoMattina: "", pranzo: "", spuntinoPomeriggio: "", cena: "" }; });
-
+            WEEK_MEAL_DAYS.forEach(d => { targetStore[d.key] = { colazione: "", spuntinoMattina: "", pranzo: "", spuntinoPomeriggio: "", cena: "" }; });
             save();
             openPageSheet("pasti");
-            toast("Menù settimanale azzerato.");
+            toast(isDiet ? "Dieta Alessandra azzerata." : "Menù famiglia azzerato.");
           });
 
-          document.getElementById("sheetDupMealsBtn").addEventListener("click", duplicateMealsToNextWeek);
+          document.getElementById("sheetDupMealsBtn")?.addEventListener("click", duplicateMealsToNextWeek);
         }
 
         else if (mode === "pulizie") {
@@ -8055,8 +8566,14 @@
         applyCollapsibleChromeUi();
         updateAuthUi();
         updateSoundToggleUi();
-        if (state.lastSync) {
-          document.getElementById("syncStamp").textContent = `Ultima sync: ${state.lastSync}`;
+        const pendingCount = (state.events || []).filter(ev => ev && (!ev.googleEventId || ev.pendingSync)).length;
+        const stampEl = document.getElementById("syncStamp");
+        if (stampEl) {
+          if (pendingCount > 0) {
+            stampEl.textContent = `${state.lastSync ? `Sync: ${state.lastSync} • ` : ""}⏳ ${pendingCount} in attesa di Google`;
+          } else if (state.lastSync) {
+            stampEl.textContent = `Ultima sync: ${state.lastSync}`;
+          }
         }
         renderChips();
         renderCalendar();
@@ -8334,13 +8851,19 @@
         }
 
         const pushPayloadItem = { ...item, _pushDate: pushDate };
-        const pushed = await pushEventToGoogle(pushPayloadItem, Boolean(editId), scope, editingEventMeta);
+        const pushed = await pushEventToGoogle(pushPayloadItem, Boolean(editId), scope, editingEventMeta, { interactiveIfNeeded: true });
         if (pushed) {
           item.googleEventId = pushPayloadItem.googleEventId;
           item.googleCalendarId = pushPayloadItem.googleCalendarId;
           item.recurringEventId = pushPayloadItem.recurringEventId;
-          save();
+          item.pendingSync = false;
+          item._pushError = "";
+        } else {
+          item.pendingSync = true;
+          item._pushError = pushPayloadItem._pushError || "";
         }
+        save();
+        renderAll();
 
         const needsResync = hasValidToken() && pushed && (
           item.repeat !== "none" ||
@@ -8351,7 +8874,11 @@
           await syncCalendarsFromGoogle(false, true);
         }
 
-        toast(editId ? "Impegno aggiornato." : "Impegno salvato.");
+        if (pushed) {
+          toast(editId ? "Impegno aggiornato su Google Calendar." : "Impegno salvato su Google Calendar.");
+        } else {
+          toast(item._pushError ? `Salvato in locale: ${item._pushError}` : "Salvato in locale (in attesa di sincronizzazione Google).");
+        }
       });
 
       document.getElementById("delEvBtn").addEventListener("click", async () => {
@@ -8860,10 +9387,11 @@
             },
             {
               name: "set_meal",
-              description: "Imposta o aggiunge un pasto nella scheda Pasti Settimana.",
+              description: "Imposta o aggiunge un pasto nella scheda Pasti Settimana (per la Famiglia oppure per la Dieta di Alessandra).",
               parameters: {
                 type: "OBJECT",
                 properties: {
+                  person: { type: "STRING", enum: ["famiglia", "alessandra"], description: "Usa 'alessandra' se riguarda la dieta di Alessandra, altrimenti 'famiglia'" },
                   dayKey: { type: "STRING", enum: ["lun", "mar", "mer", "gio", "ven", "sab", "dom"] },
                   slot: { type: "STRING", enum: ["colazione", "spuntinoMattina", "pranzo", "spuntinoPomeriggio", "cena"] },
                   text: { type: "STRING", description: "Descrizione del piatto o pasto" },
@@ -9023,41 +9551,61 @@
 
           state.events.push(item);
           save();
-          renderCalendar();
+          renderAll();
           if (document.getElementById("pageSheetOverlay").classList.contains("open")) {
             openPageSheet(currentActiveSheet);
           }
 
           const pushPayload = { ...item, _pushDate: item.date };
-          const pushed = await pushEventToGoogle(pushPayload, false, "single");
+          const pushed = await pushEventToGoogle(pushPayload, false, "single", null, { interactiveIfNeeded: true });
           if (pushed) {
             item.googleEventId = pushPayload.googleEventId;
             item.googleCalendarId = pushPayload.googleCalendarId;
+            item.pendingSync = false;
+            item._pushError = "";
             save();
+            renderAll();
             if (item.repeat !== "none") await syncCalendarsFromGoogle(false, true);
+          } else {
+            item.pendingSync = true;
+            item._pushError = pushPayload._pushError || "Sincronizzazione Google non riuscita.";
+            save();
+            renderAll();
           }
           const msg = pushed
-            ? `Impegno "${item.title}" creato e sincronizzato su Google Calendar.`
-            : `Impegno "${item.title}" salvato in locale (premi Accedi per sincronizzare con Google).`;
+            ? `Impegno "${item.title}" creato e sincronizzato su Google Calendar (${cal.label}).`
+            : `Salvato solo in locale: ${item._pushError}`;
           toast(msg);
-          return { ok: true, syncedToGoogle: Boolean(pushed), message: msg };
+          return {
+            ok: true,
+            syncedToGoogle: Boolean(pushed),
+            error: item._pushError || "",
+            itemId: item.id,
+            calendarLabel: cal.label,
+            message: msg
+          };
         }
 
         if (name === "set_meal") {
+          const isDiet = args.person === "alessandra";
           const dk = WEEK_MEAL_DAYS.some(d => d.key === args.dayKey) ? args.dayKey : todayMealDayKey();
           const validSlots = ["colazione", "spuntinoMattina", "pranzo", "spuntinoPomeriggio", "cena"];
           const slot = validSlots.includes(args.slot) ? args.slot : "cena";
           const txt = String(args.text || "").trim();
           if (!txt) return { ok: false, error: "Testo pasto mancante." };
-          if (!state.weeklyMeals[dk]) state.weeklyMeals[dk] = { colazione: "", spuntinoMattina: "", pranzo: "", spuntinoPomeriggio: "", cena: "" };
-          const prev = state.weeklyMeals[dk][slot] || "";
-          state.weeklyMeals[dk][slot] = (args.append && prev) ? `${prev}, ${txt}` : txt;
+          const store = isDiet
+            ? (state.alessandraDietMeals || (state.alessandraDietMeals = normalizeWeeklyMeals(null)))
+            : state.weeklyMeals;
+          if (!store[dk]) store[dk] = { colazione: "", spuntinoMattina: "", pranzo: "", spuntinoPomeriggio: "", cena: "" };
+          const prev = store[dk][slot] || "";
+          store[dk][slot] = (args.append && prev) ? `${prev} + ${txt}` : txt;
           save();
           if (document.getElementById("pageSheetOverlay").classList.contains("open") && ["pasti", "riepilogo"].includes(currentActiveSheet)) {
             openPageSheet(currentActiveSheet);
           }
-          toast(`Pasto aggiornato: ${txt}`);
-          return { ok: true, message: `Aggiornato ${slot} di ${dk}: ${state.weeklyMeals[dk][slot]}` };
+          const whoLbl = isDiet ? "Dieta Alessandra" : "Pasti Famiglia";
+          toast(`${whoLbl} aggiornata: ${txt}`);
+          return { ok: true, message: `Aggiornato ${whoLbl} (${slot} di ${dk}): ${store[dk][slot]}` };
         }
 
         if (name === "add_shopping_or_task") {
@@ -9137,9 +9685,55 @@
             `;
             const btnsWrap = card.querySelector(".gem-action-btns");
             card.querySelector(".gem-act-confirm").addEventListener("click", async () => {
-              btnsWrap.innerHTML = `<span class="hint">Salvataggio in corso...</span>`;
+              btnsWrap.innerHTML = `<span class="hint">Salvataggio e sincronizzazione Google in corso...</span>`;
               const res = await executeGeminiTool(fc.name, fc.args || {});
-              btnsWrap.innerHTML = `<span style="color:#86efac; font-weight:800;">✅ ${esc(res.message || "Eseguito!")}</span>`;
+              if (fc.name === "create_calendar_event" && !res.syncedToGoogle) {
+                btnsWrap.innerHTML = `
+                  <div style="display:flex; flex-direction:column; gap:8px; width:100%;">
+                    <span style="color:#fde047; font-weight:800;">⚠️ ${esc(res.message || "Non sincronizzato su Google")}</span>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                      <button type="button" class="btn btn-xs btn-primary gem-retry-gcal">🔄 Riprova sync Google</button>
+                      <button type="button" class="btn btn-xs gem-save-primary">📅 Salva sul calendario principale</button>
+                    </div>
+                  </div>
+                `;
+                btnsWrap.querySelector(".gem-retry-gcal")?.addEventListener("click", async () => {
+                  const evObj = state.events.find(x => x.id === res.itemId);
+                  if (!evObj) return;
+                  const pCopy = { ...evObj, _pushDate: evObj.date };
+                  const ok2 = await pushEventToGoogle(pCopy, false, "single", null, { interactiveIfNeeded: true });
+                  if (ok2) {
+                    evObj.googleEventId = pCopy.googleEventId;
+                    evObj.googleCalendarId = pCopy.googleCalendarId;
+                    evObj.pendingSync = false;
+                    save();
+                    renderAll();
+                    btnsWrap.innerHTML = `<span style="color:#86efac; font-weight:800;">✅ Sincronizzato su Google Calendar!</span>`;
+                  } else {
+                    toast(pCopy._pushError || "Errore Google Calendar.");
+                  }
+                });
+                btnsWrap.querySelector(".gem-save-primary")?.addEventListener("click", async () => {
+                  const evObj = state.events.find(x => x.id === res.itemId);
+                  if (!evObj) return;
+                  evObj.calendarId = "francescomartorino@gmail.com";
+                  evObj.googleCalendarId = "primary";
+                  const pCopy = { ...evObj, _pushDate: evObj.date };
+                  const ok2 = await pushEventToGoogle(pCopy, false, "single", null, { interactiveIfNeeded: true });
+                  if (ok2) {
+                    evObj.googleEventId = pCopy.googleEventId;
+                    evObj.googleCalendarId = pCopy.googleCalendarId;
+                    evObj.pendingSync = false;
+                    save();
+                    renderAll();
+                    btnsWrap.innerHTML = `<span style="color:#86efac; font-weight:800;">✅ Salvato e sincronizzato sul calendario principale!</span>`;
+                  } else {
+                    toast(pCopy._pushError || "Errore Google Calendar.");
+                  }
+                });
+              } else {
+                btnsWrap.innerHTML = `<span style="color:#86efac; font-weight:800;">✅ ${esc(res.message || "Eseguito!")}</span>`;
+              }
             });
             const editBtn = card.querySelector(".gem-act-edit");
             if (editBtn) {
@@ -9492,7 +10086,31 @@
       loadWeather();
       loadAnsaNews();
 
+      // Auto-jump to current day & background Google Calendar sync when tablet wakes up or stays open
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) {
+          ensureCurrentDayActive(false);
+          if (state.clientId && Date.now() - lastGoogleSyncAtMs > 90000) {
+            syncCalendarsFromGoogle(false, true);
+          }
+        }
+      });
+      window.addEventListener("focus", () => {
+        ensureCurrentDayActive(false);
+        if (state.clientId && Date.now() - lastGoogleSyncAtMs > 120000) {
+          syncCalendarsFromGoogle(false, true);
+        }
+      });
+
+      setInterval(() => {
+        ensureCurrentDayActive(false);
+        if (state.clientId && hasValidToken() && Date.now() - lastGoogleSyncAtMs > 180000) {
+          syncCalendarsFromGoogle(false, true);
+        }
+      }, 60000);
+
       window.addEventListener("load", () => {
+        ensureCurrentDayActive(false);
         if (state.calView === "fc" && !fcInstance && typeof window.FullCalendar !== "undefined") {
           renderCalendar();
         }
