@@ -2513,7 +2513,7 @@
           <button class="btn btn-sm btn-live" id="geminiOpenBtn" type="button">✨ Gemini</button>
           <button class="btn btn-sm btn-primary" id="newEvBtn" type="button">+ Impegno</button>
           <button class="btn btn-sm" id="zenModeBtn" type="button" title="Nascondi o mostra tutte le barre superiori">✨ Pulito</button>
-          <button class="btn btn-sm" id="classicWallOpenBtn" type="button" title="Visualizza solo il calendario mensile da parete a tutto schermo">🗓️ Classico</button>
+          <button class="btn btn-sm" id="classicWallOpenBtn" type="button" title="Visualizza solo il calendario mensile da parete a tutto schermo">🗓️</button>
           <button class="btn btn-sm btn-icon-only" id="fullscreenBtn" type="button" title="Attiva o esci da schermo intero" aria-label="Schermo intero">⛶</button>
 
           <div class="more-menu-wrap" id="moreMenuWrap">
@@ -5394,7 +5394,7 @@
 
         const zenBtn = document.getElementById("zenModeBtn");
         if (zenBtn) {
-          zenBtn.textContent = zen ? "☰ Mostra Barre" : "✨ Pulito";
+          zenBtn.textContent = zen ? "☰ Mostra" : "✨ Pulito";
           zenBtn.classList.toggle("btn-primary", zen);
         }
       }
