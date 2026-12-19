@@ -2722,6 +2722,179 @@
       background-position: center center;
       background-size: contain;
       opacity: var(--cw-scene-opacity, 0.42);
+      transition: opacity 0.35s ease;
+    }
+    .classic-wall-overlay[data-cw-photo-mode="bg"]::before {
+      background-image: var(--cw-photo-url, none);
+      background-size: cover;
+      background-position: center center;
+      opacity: var(--cw-photo-opacity, 0.55);
+    }
+    .classic-wall-overlay[data-cw-photo-mode="bg"] {
+      --cw-cell-bg: rgba(255, 255, 255, 0.36);
+      --cw-cell-other-bg: rgba(241, 245, 249, 0.30);
+      --cw-cell-sun-bg: rgba(254, 242, 242, 0.40);
+      --cw-cell-today-bg: rgba(254, 240, 138, 0.65);
+    }
+    .classic-wall-overlay[data-cw-photo-mode="bg"][data-cw-theme="lavagna"],
+    .classic-wall-overlay[data-cw-photo-mode="bg"][data-cw-theme="pergamena"] {
+      --cw-cell-bg: rgba(15, 23, 42, 0.42);
+      --cw-cell-other-bg: rgba(15, 23, 42, 0.36);
+      --cw-cell-sun-bg: rgba(45, 16, 28, 0.46);
+      --cw-cell-today-bg: rgba(30, 41, 59, 0.70);
+    }
+    .cw-main-body {
+      position: relative;
+      z-index: 1;
+      flex: 1 1 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .cw-cal-pane {
+      flex: 1 1 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .cw-photo-pane {
+      display: none;
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+      border-radius: 18px;
+      border: 2.5px solid var(--cw-border);
+      overflow: hidden;
+      background: #0b1120;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25);
+      align-items: center;
+      justify-content: center;
+    }
+    .cw-photo-blur-bg {
+      position: absolute;
+      inset: -18px;
+      background-size: cover;
+      background-position: center center;
+      filter: blur(20px) brightness(0.62);
+      transform: scale(1.08);
+      z-index: 0;
+    }
+    .cw-photo-img {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .cw-photo-empty {
+      position: relative;
+      z-index: 1;
+      color: #e2e8f0;
+      text-align: center;
+      padding: 20px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .cw-photo-bar {
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: 10px;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.72);
+      color: #ffffff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 13px;
+      font-weight: 800;
+      backdrop-filter: blur(6px);
+    }
+    .cw-photo-bar-btn {
+      min-width: 34px;
+      min-height: 34px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 10px;
+    }
+    .classic-wall-overlay[data-cw-photo-mode="split"] .cw-main-body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.06fr);
+      gap: 10px;
+    }
+    .classic-wall-overlay[data-cw-photo-mode="split"] .cw-photo-pane {
+      display: flex;
+    }
+    .classic-wall-overlay[data-cw-photo-mode="split"] .cw-day-num {
+      font-size: min(5.4vw, calc(64dvh / var(--cw-weeks, 3)));
+    }
+    @media (orientation: portrait), (max-width: 900px) {
+      .classic-wall-overlay[data-cw-photo-mode="split"] .cw-main-body {
+        grid-template-columns: 1fr;
+        grid-template-rows: minmax(0, 0.92fr) minmax(0, 1.08fr);
+        gap: 8px;
+      }
+      .classic-wall-overlay[data-cw-photo-mode="split"] .cw-day-num {
+        font-size: min(11.4vw, calc(34dvh / var(--cw-weeks, 3)));
+      }
+    }
+    .cw-thumb-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .cw-thumb-item {
+      position: relative;
+      aspect-ratio: 1 / 1;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 2px solid var(--cw-btn-border, #cbd5e1);
+      cursor: pointer;
+      background: #0f172a;
+    }
+    .cw-thumb-item.active {
+      border-color: var(--cw-badge-bg, #2563eb);
+      box-shadow: 0 0 0 2px var(--cw-badge-bg, #2563eb);
+    }
+    .cw-thumb-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .cw-thumb-del {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(220, 38, 38, 0.92);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 900;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
     .classic-wall-overlay[data-cw-theme="crema"] {
       --cw-bg: #fef7d0;
@@ -3832,8 +4005,14 @@
         <button class="cw-btn cw-btn-exit" id="cwCloseBtn" type="button" title="Torna alla Dashboard">✕ Torna</button>
       </div>
     </div>
-    <div class="cw-dow-row" id="cwDowRow"></div>
-    <div class="cw-grid" id="cwGrid"></div>
+    <div class="cw-main-body" id="cwMainBody">
+      <div class="cw-photo-pane" id="cwPhotoPane"></div>
+      <div class="cw-cal-pane">
+        <div class="cw-dow-row" id="cwDowRow"></div>
+        <div class="cw-grid" id="cwGrid"></div>
+      </div>
+    </div>
+    <input type="file" id="cwPhotoFileInput" accept="image/*" multiple hidden />
   </div>
 
   <div class="toast" id="toast"></div>
@@ -4080,6 +4259,10 @@
           theme: "dark",
           classicWallTheme: "auto",
           classicWallBg: "auto",
+          classicWallPhotoMode: "off",
+          classicWallPhotoOpacity: "medium",
+          classicWallPhotoIntervalMs: 15000,
+          classicWallPhotoIdx: 0,
           fontScale: 1,
           spanDays: 3,
           weather: { city: "Floridia", lat: 37.0819, lon: 15.1517 },
@@ -4239,6 +4422,10 @@
           theme: ["dark", "light", "cream", "sepia"].includes(p.theme) ? p.theme : "dark",
           classicWallTheme: ["auto", "carta", "crema", "lavagna", "salvia", "pergamena", "natale", "mare", "pasqua", "carnevale", "compleanno"].includes(p.classicWallTheme) ? p.classicWallTheme : "auto",
           classicWallBg: ["auto", "none", "natale", "mare", "sabbia", "vacanza", "scuola", "aereo", "compleanno", "girasoli", "margherite", "fiori", "pasqua", "carnevale"].includes(p.classicWallBg) ? p.classicWallBg : "auto",
+          classicWallPhotoMode: ["off", "bg", "split"].includes(p.classicWallPhotoMode) ? p.classicWallPhotoMode : "off",
+          classicWallPhotoOpacity: ["soft", "medium", "vivid"].includes(p.classicWallPhotoOpacity) ? p.classicWallPhotoOpacity : "medium",
+          classicWallPhotoIntervalMs: [-1, 0, 10000, 15000, 30000, 60000, 300000].includes(Number(p.classicWallPhotoIntervalMs)) ? Number(p.classicWallPhotoIntervalMs) : 15000,
+          classicWallPhotoIdx: Math.max(0, parseInt(p.classicWallPhotoIdx, 10) || 0),
           fontScale: (() => {
             const fs = Number(p.fontScale);
             return Number.isFinite(fs) ? Math.min(1.35, Math.max(0.85, Math.round(fs * 20) / 20)) : 1;
@@ -4425,6 +4612,10 @@
           theme: state.theme,
           classicWallTheme: state.classicWallTheme || "auto",
           classicWallBg: state.classicWallBg || "auto",
+          classicWallPhotoMode: state.classicWallPhotoMode || "off",
+          classicWallPhotoOpacity: state.classicWallPhotoOpacity || "medium",
+          classicWallPhotoIntervalMs: state.classicWallPhotoIntervalMs ?? 15000,
+          classicWallPhotoIdx: Number(state.classicWallPhotoIdx) || 0,
           fontScale: Number(state.fontScale) || 1,
           spanDays: state.spanDays,
           weather: state.weather,
@@ -10415,24 +10606,70 @@
       }
 
       // PHOTOS & FRAME
-      function addPhotoFiles(files) {
+      function compressImageToDataUrl(file, maxDim = 1280, quality = 0.78) {
+        return new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onerror = () => resolve(null);
+          reader.onload = ev => {
+            const rawUrl = ev.target?.result;
+            if (!rawUrl) { resolve(null); return; }
+            if (typeof Image === "undefined") { resolve(rawUrl); return; }
+            const img = new Image();
+            img.onerror = () => resolve(rawUrl);
+            img.onload = () => {
+              try {
+                const w = img.naturalWidth || img.width || 0;
+                const h = img.naturalHeight || img.height || 0;
+                if (!w || !h) { resolve(rawUrl); return; }
+                const ratio = Math.min(1, maxDim / Math.max(w, h));
+                const cw = Math.max(1, Math.round(w * ratio));
+                const ch = Math.max(1, Math.round(h * ratio));
+                const canvas = document.createElement("canvas");
+                canvas.width = cw;
+                canvas.height = ch;
+                const ctx = canvas.getContext("2d");
+                if (!ctx) { resolve(rawUrl); return; }
+                ctx.drawImage(img, 0, 0, cw, ch);
+                const out = canvas.toDataURL("image/jpeg", quality);
+                resolve(out || rawUrl);
+              } catch (_) {
+                resolve(rawUrl);
+              }
+            };
+            img.src = rawUrl;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      async function addPhotoFiles(files, options = {}) {
         if (!files || !files.length) return;
         const imgs = Array.from(files).filter(f => f.type.startsWith("image/"));
-        if (!imgs.length) return;
-        let done = 0;
-        imgs.forEach(f => {
-          const r = new FileReader();
-          r.onload = ev => {
-            state.photos.push({ id: uid(), name: f.name, src: ev.target.result });
-            done++;
-            if (done === imgs.length) {
-              save();
-              renderPhotos();
-              toast(`Caricate ${done} foto.`);
-            }
-          };
-          r.readAsDataURL(f);
-        });
+        if (!imgs.length) {
+          toast("Seleziona file immagine validi (JPG, PNG, WebP, HEIC).");
+          return;
+        }
+        let added = 0;
+        for (const f of imgs) {
+          const src = await compressImageToDataUrl(f, 1280, 0.78);
+          if (src) {
+            state.photos.push({ id: uid(), name: f.name || "Foto famiglia", src });
+            added++;
+          }
+        }
+        if (added > 0) {
+          if (options.activateClassicMode && state.classicWallPhotoMode === "off") {
+            state.classicWallPhotoMode = options.activateClassicMode;
+          }
+          if (added === 1 || options.jumpToLatest) {
+            state.classicWallPhotoIdx = Math.max(0, state.photos.length - added);
+          }
+          save();
+          renderPhotos();
+          if (typeof applyClassicWallTheme === "function") applyClassicWallTheme();
+          if (typeof renderClassicWallPhotoPane === "function") renderClassicWallPhotoPane();
+          toast(`Caricate ${added} foto di famiglia!`);
+        }
       }
 
       function renderPhotos() {
@@ -11097,15 +11334,177 @@
         return "none";
       }
 
+      let cwPhotoTimer = null;
+      let classicWallYear = new Date().getFullYear();
+      let classicWallMonth = new Date().getMonth();
+      let classicWallHalf = new Date().getDate() <= 15 ? 0 : 1;
+
+      function resolveActiveClassicWallPhoto() {
+        if (!Array.isArray(state.photos) || state.photos.length === 0) return null;
+        const len = state.photos.length;
+        let idx = 0;
+        if (Number(state.classicWallPhotoIntervalMs) === -1) {
+          idx = ((classicWallMonth % len) + len) % len;
+        } else {
+          idx = (((Number(state.classicWallPhotoIdx) || 0) % len) + len) % len;
+        }
+        return { photo: state.photos[idx], index: idx, total: len };
+      }
+
+      function stopClassicWallPhotoTimer() {
+        if (cwPhotoTimer) {
+          clearInterval(cwPhotoTimer);
+          cwPhotoTimer = null;
+        }
+      }
+
+      function startClassicWallPhotoTimer() {
+        stopClassicWallPhotoTimer();
+        const ov = document.getElementById("classicWallOverlay");
+        if (!ov || !ov.classList.contains("open")) return;
+        const mode = state.classicWallPhotoMode || "off";
+        const ms = Number(state.classicWallPhotoIntervalMs);
+        if (mode === "off" || !Array.isArray(state.photos) || state.photos.length <= 1 || !Number.isFinite(ms) || ms <= 0) {
+          return;
+        }
+        cwPhotoTimer = setInterval(() => {
+          if (!document.getElementById("classicWallOverlay")?.classList.contains("open")) {
+            stopClassicWallPhotoTimer();
+            return;
+          }
+          state.classicWallPhotoIdx = ((Number(state.classicWallPhotoIdx) || 0) + 1) % state.photos.length;
+          applyClassicWallPhotoVisual();
+        }, ms);
+      }
+
+      function renderClassicWallPhotoPane() {
+        const pane = document.getElementById("cwPhotoPane");
+        if (!pane) return;
+        const active = resolveActiveClassicWallPhoto();
+        if (!active) {
+          pane.innerHTML = `
+            <div class="cw-photo-empty">
+              <div style="font-size:44px;">👨‍👩‍👧‍👦</div>
+              <div style="font-size:18px; font-weight:900;">Nessuna foto caricata</div>
+              <div style="font-size:14px; opacity:0.8; max-width:280px;">Carica le foto di Giorgia e Nicolò dal tablet, Drive o iCloud per farle scorrere qui accanto al calendario.</div>
+              <button type="button" class="cw-btn" id="cwEmptyUploadBtn" style="background:#2563eb; color:#fff; border-color:transparent;">➕ Carica Foto</button>
+            </div>
+          `;
+          pane.querySelector("#cwEmptyUploadBtn")?.addEventListener("click", () => {
+            document.getElementById("cwPhotoFileInput")?.click();
+          });
+          return;
+        }
+        const { photo, index, total } = active;
+        pane.innerHTML = `
+          <div class="cw-photo-blur-bg" style="background-image:url('${photo.src}');"></div>
+          <img class="cw-photo-img" src="${photo.src}" alt="${esc(photo.name || "Foto famiglia")}" />
+          <div class="cw-photo-bar">
+            <div style="display:flex; align-items:center; gap:6px;">
+              <button type="button" class="cw-photo-bar-btn" id="cwPhotoPrevBtn" title="Foto precedente">&lsaquo;</button>
+              <span>${index + 1} / ${total}</span>
+              <button type="button" class="cw-photo-bar-btn" id="cwPhotoNextBtn" title="Foto successiva">&rsaquo;</button>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <button type="button" class="cw-photo-bar-btn" id="cwPhotoAddPaneBtn" title="Carica altre foto">➕</button>
+            </div>
+          </div>
+        `;
+        pane.querySelector("#cwPhotoPrevBtn")?.addEventListener("click", () => {
+          if (!state.photos.length) return;
+          if (Number(state.classicWallPhotoIntervalMs) === -1) state.classicWallPhotoIntervalMs = 0;
+          state.classicWallPhotoIdx = (index - 1 + state.photos.length) % state.photos.length;
+          save();
+          applyClassicWallTheme();
+        });
+        pane.querySelector("#cwPhotoNextBtn")?.addEventListener("click", () => {
+          if (!state.photos.length) return;
+          if (Number(state.classicWallPhotoIntervalMs) === -1) state.classicWallPhotoIntervalMs = 0;
+          state.classicWallPhotoIdx = (index + 1) % state.photos.length;
+          save();
+          applyClassicWallTheme();
+        });
+        pane.querySelector("#cwPhotoAddPaneBtn")?.addEventListener("click", () => {
+          document.getElementById("cwPhotoFileInput")?.click();
+        });
+      }
+
+      function applyClassicWallPhotoVisual() {
+        const overlay = document.getElementById("classicWallOverlay");
+        if (!overlay) return;
+        const mode = ["off", "bg", "split"].includes(state.classicWallPhotoMode) ? state.classicWallPhotoMode : "off";
+        const active = resolveActiveClassicWallPhoto();
+        const effectiveMode = (mode === "bg" && !active) ? "off" : mode;
+        overlay.setAttribute("data-cw-photo-mode", effectiveMode);
+
+        const opMap = { soft: "0.34", medium: "0.55", vivid: "0.75" };
+        overlay.style.setProperty("--cw-photo-opacity", opMap[state.classicWallPhotoOpacity] || "0.55");
+        if (effectiveMode === "bg" && active) {
+          overlay.style.setProperty("--cw-photo-url", `url("${active.photo.src}")`);
+        } else {
+          overlay.style.removeProperty("--cw-photo-url");
+        }
+        renderClassicWallPhotoPane();
+      }
+
       function renderClassicWallThemePicker() {
         const picker = document.getElementById("cwThemePicker");
         if (!picker) return;
         const curTheme = state.classicWallTheme || "auto";
         const curBg = state.classicWallBg || "auto";
+        const curPhotoMode = state.classicWallPhotoMode || "off";
+        const curPhotoOp = state.classicWallPhotoOpacity || "medium";
+        const curInt = Number(state.classicWallPhotoIntervalMs ?? 15000);
+        const activePhoto = resolveActiveClassicWallPhoto();
+        const activePhotoIdx = activePhoto ? activePhoto.index : -1;
+        const photosList = Array.isArray(state.photos) ? state.photos : [];
+
         picker.innerHTML = `
           <div class="cw-picker-head">
-            <span>🎨 Stile &amp; Font Calendario</span>
+            <span>👨‍👩‍👧‍👦 Foto dei Figli (${photosList.length})</span>
             <button type="button" class="cw-btn" id="cwPickerDoneBtn" style="min-height:30px; padding:3px 10px; font-size:12.5px;">✓ Fatto</button>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+            <button type="button" class="cw-theme-opt" id="cwUploadPhotosBtn" style="flex:1; justify-content:center; background:var(--cw-badge-bg); color:#fff; border-color:transparent;">
+              <span>➕ Carica Foto (Tablet / Drive / iCloud)</span>
+            </button>
+          </div>
+          <div class="cw-picker-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+            <button type="button" class="cw-theme-opt ${curPhotoMode === "off" ? "active" : ""}" data-cw-pmode="off"><span>🚫 Off</span></button>
+            <button type="button" class="cw-theme-opt ${curPhotoMode === "bg" ? "active" : ""}" data-cw-pmode="bg"><span>🖼️ Sfondo</span></button>
+            <button type="button" class="cw-theme-opt ${curPhotoMode === "split" ? "active" : ""}" data-cw-pmode="split"><span>📸 Metà &amp; 15g</span></button>
+          </div>
+          ${photosList.length > 0 ? `
+            <div style="display:grid; grid-template-columns: 1fr auto; gap:6px; align-items:center;">
+              <select id="cwPhotoIntervalSel" class="cw-btn" style="min-height:34px; padding:4px 8px; font-size:12.5px;">
+                <option value="-1" ${curInt === -1 ? "selected" : ""}>📅 Cambia con il mese</option>
+                <option value="0" ${curInt === 0 ? "selected" : ""}>📌 Foto fissa (manuale)</option>
+                <option value="10000" ${curInt === 10000 ? "selected" : ""}>⏱️ Scorri ogni 10 sec</option>
+                <option value="15000" ${curInt === 15000 ? "selected" : ""}>⏱️ Scorri ogni 15 sec</option>
+                <option value="30000" ${curInt === 30000 ? "selected" : ""}>⏱️ Scorri ogni 30 sec</option>
+                <option value="60000" ${curInt === 60000 ? "selected" : ""}>⏱️ Scorri ogni 1 min</option>
+                <option value="300000" ${curInt === 300000 ? "selected" : ""}>⏱️ Scorri ogni 5 min</option>
+              </select>
+              ${curPhotoMode === "bg" ? `
+                <div style="display:flex; gap:4px;">
+                  <button type="button" class="cw-theme-opt ${curPhotoOp === "soft" ? "active" : ""}" data-cw-pop="soft" style="padding:5px 7px; font-size:11.5px;">Tenue</button>
+                  <button type="button" class="cw-theme-opt ${curPhotoOp === "medium" ? "active" : ""}" data-cw-pop="medium" style="padding:5px 7px; font-size:11.5px;">Media</button>
+                  <button type="button" class="cw-theme-opt ${curPhotoOp === "vivid" ? "active" : ""}" data-cw-pop="vivid" style="padding:5px 7px; font-size:11.5px;">Viva</button>
+                </div>
+              ` : ""}
+            </div>
+            <div class="cw-thumb-strip">
+              ${photosList.map((ph, idx) => `
+                <div class="cw-thumb-item ${idx === activePhotoIdx ? "active" : ""}" data-cw-photo-idx="${idx}" title="${esc(ph.name || "Foto")}">
+                  <img src="${ph.src}" alt="" />
+                  <button type="button" class="cw-thumb-del" data-cw-photo-del="${ph.id}" title="Rimuovi foto">&times;</button>
+                </div>
+              `).join("")}
+            </div>
+          ` : `<div style="font-size:12px; opacity:0.75;">Carica una o più foto: puoi usarle come sfondo del calendario oppure a metà schermo accanto ai 15 giorni!</div>`}
+
+          <div class="cw-picker-head" style="margin-top:4px; border-top:1px solid var(--cw-btn-border); padding-top:8px;">
+            <span>🎨 Stile &amp; Font Calendario</span>
           </div>
           <div class="cw-picker-grid">
             ${CW_THEME_ORDER.map(key => `
@@ -11130,6 +11529,70 @@
           picker.classList.remove("open");
           document.getElementById("cwThemeBtn")?.setAttribute("aria-expanded", "false");
         });
+        picker.querySelector("#cwUploadPhotosBtn")?.addEventListener("click", (e) => {
+          e.stopPropagation();
+          document.getElementById("cwPhotoFileInput")?.click();
+        });
+        picker.querySelectorAll("[data-cw-pmode]").forEach(b => {
+          b.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const nextMode = b.dataset.cwPmode || "off";
+            if (nextMode === "bg" && (!state.photos || !state.photos.length)) {
+              state.classicWallPhotoMode = "bg";
+              save();
+              document.getElementById("cwPhotoFileInput")?.click();
+              toast("Seleziona almeno una foto da mettere come sfondo!");
+              return;
+            }
+            state.classicWallPhotoMode = nextMode;
+            save();
+            applyClassicWallTheme();
+            renderClassicWallCalendar();
+            startClassicWallPhotoTimer();
+          });
+        });
+        picker.querySelector("#cwPhotoIntervalSel")?.addEventListener("change", (e) => {
+          e.stopPropagation();
+          state.classicWallPhotoIntervalMs = parseInt(e.target.value, 10);
+          save();
+          applyClassicWallTheme();
+          startClassicWallPhotoTimer();
+        });
+        picker.querySelectorAll("[data-cw-pop]").forEach(b => {
+          b.addEventListener("click", (e) => {
+            e.stopPropagation();
+            state.classicWallPhotoOpacity = b.dataset.cwPop || "medium";
+            save();
+            applyClassicWallTheme();
+          });
+        });
+        picker.querySelectorAll("[data-cw-photo-idx]").forEach(el => {
+          el.addEventListener("click", (e) => {
+            if (e.target.closest("[data-cw-photo-del]")) return;
+            e.stopPropagation();
+            if (Number(state.classicWallPhotoIntervalMs) === -1) state.classicWallPhotoIntervalMs = 0;
+            state.classicWallPhotoIdx = parseInt(el.dataset.cwPhotoIdx, 10) || 0;
+            if (state.classicWallPhotoMode === "off") state.classicWallPhotoMode = "split";
+            save();
+            applyClassicWallTheme();
+            renderClassicWallCalendar();
+            startClassicWallPhotoTimer();
+          });
+        });
+        picker.querySelectorAll("[data-cw-photo-del]").forEach(btn => {
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const id = btn.dataset.cwPhotoDel;
+            state.photos = (state.photos || []).filter(x => x.id !== id);
+            if (state.classicWallPhotoIdx >= state.photos.length) state.classicWallPhotoIdx = 0;
+            if (!state.photos.length && state.classicWallPhotoMode === "bg") state.classicWallPhotoMode = "off";
+            save();
+            renderPhotos();
+            applyClassicWallTheme();
+            renderClassicWallCalendar();
+            startClassicWallPhotoTimer();
+          });
+        });
         picker.querySelectorAll("[data-cw-pick]").forEach(b => {
           b.addEventListener("click", (e) => {
             e.stopPropagation();
@@ -11143,6 +11606,7 @@
           b.addEventListener("click", (e) => {
             e.stopPropagation();
             state.classicWallBg = b.dataset.cwBgPick || "auto";
+            if (state.classicWallPhotoMode === "bg") state.classicWallPhotoMode = "off";
             save();
             applyClassicWallTheme();
             toast(`Sfondo: ${CW_BG_LABELS[state.classicWallBg]}`);
@@ -11158,6 +11622,7 @@
         overlay.setAttribute("data-cw-theme", effective);
         overlay.setAttribute("data-cw-bg", effectiveScene);
         overlay.style.setProperty("--cw-scene-url", getClassicWallSceneDataUri(effectiveScene));
+        applyClassicWallPhotoVisual();
         const btn = document.getElementById("cwThemeBtn");
         if (btn) {
           const cur = CW_THEME_LABELS[state.classicWallTheme] || CW_THEME_LABELS.auto;
@@ -13596,9 +14061,6 @@
         setTimeout(() => { checkMedicineAlerts(false); }, 3500);
       });
     
-          let classicWallYear = new Date().getFullYear();
-      let classicWallMonth = new Date().getMonth();
-
       function openClassicDayModal(cellIso) {
         const [y, m, d] = String(cellIso || "").split("-").map(Number);
         const dt = new Date(y || classicWallYear, (m || 1) - 1, d || 1);
@@ -13672,18 +14134,35 @@
         ];
         const dowsIt = ["LUN", "MAR", "MER", "GIO", "VEN", "SAB", "DOM"];
 
-        document.getElementById("cwMonthTitle").innerHTML =
-          `${monthsIt[classicWallMonth]} <span class="cw-year-badge">${classicWallYear}</span>`;
-
+        const isSplit = state.classicWallPhotoMode === "split";
         const firstOfMonth = new Date(classicWallYear, classicWallMonth, 1);
-        const startDow = (firstOfMonth.getDay() + 6) % 7; // 0 = Lunedì, 6 = Domenica
-        const gridStart = new Date(classicWallYear, classicWallMonth, 1 - startDow);
-
         const lastOfMonth = new Date(classicWallYear, classicWallMonth + 1, 0);
-        const weeksCount = Math.ceil((startDow + lastOfMonth.getDate()) / 7);
-        const totalCells = weeksCount * 7;
-        const gridEnd = new Date(gridStart);
-        gridEnd.setDate(gridStart.getDate() + totalCells - 1);
+        const lastDom = lastOfMonth.getDate();
+
+        let rangeStartDay = 1;
+        let rangeEndDay = lastDom;
+        if (isSplit) {
+          if (classicWallHalf === 0) {
+            rangeStartDay = 1;
+            rangeEndDay = Math.min(15, lastDom);
+          } else {
+            rangeStartDay = 16;
+            rangeEndDay = lastDom;
+          }
+        }
+
+        const spanSuffix = isSplit ? ` <span style="font-size:0.55em; font-weight:800; opacity:0.85;">(${rangeStartDay}–${rangeEndDay})</span>` : "";
+        document.getElementById("cwMonthTitle").innerHTML =
+          `${monthsIt[classicWallMonth]}${spanSuffix} <span class="cw-year-badge">${classicWallYear}</span>`;
+
+        const spanStartDate = new Date(classicWallYear, classicWallMonth, rangeStartDay);
+        const spanEndDate = new Date(classicWallYear, classicWallMonth, rangeEndDay);
+        const startDow = (spanStartDate.getDay() + 6) % 7; // 0 = Lunedì, 6 = Domenica
+        const gridStart = new Date(classicWallYear, classicWallMonth, rangeStartDay - startDow);
+        const endDow = (spanEndDate.getDay() + 6) % 7;
+        const gridEnd = new Date(classicWallYear, classicWallMonth, rangeEndDay + (6 - endDow));
+        const totalCells = Math.round((gridEnd.getTime() - gridStart.getTime()) / 86400000) + 1;
+        const weeksCount = Math.max(1, Math.round(totalCells / 7));
 
         const visibleSet = new Set(state.calendars.filter(c => c.visible).map(c => c.id));
         const rangeEvs = getEventsInRange(isoDate(gridStart), isoDate(gridEnd), visibleSet);
@@ -13704,7 +14183,9 @@
           const cellDate = new Date(gridStart);
           cellDate.setDate(gridStart.getDate() + i);
           const cellIso = isoDate(cellDate);
-          const isOther = cellDate.getMonth() !== classicWallMonth;
+          const inTargetMonth = cellDate.getMonth() === classicWallMonth;
+          const inTargetHalf = !isSplit || (inTargetMonth && cellDate.getDate() >= rangeStartDay && cellDate.getDate() <= rangeEndDay);
+          const isOther = !inTargetMonth || !inTargetHalf;
           const isSun = cellDate.getDay() === 0;
           const isToday = cellIso === todayStr;
           const saint = getSaintForDate(cellDate);
@@ -13730,24 +14211,41 @@
             if (iso) openClassicDayModal(iso);
           });
         });
+
+        if (Number(state.classicWallPhotoIntervalMs) === -1) {
+          applyClassicWallPhotoVisual();
+        }
       }
 
       function openClassicWallCalendar() {
         const now = new Date();
         classicWallYear = now.getFullYear();
         classicWallMonth = now.getMonth();
-        applyClassicWallTheme();
-        renderClassicWallCalendar();
+        classicWallHalf = now.getDate() <= 15 ? 0 : 1;
         document.body.classList.add("classic-wall-mode");
         document.getElementById("classicWallOverlay").classList.add("open");
+        applyClassicWallTheme();
+        renderClassicWallCalendar();
+        startClassicWallPhotoTimer();
         updateFullscreenUi();
       }
 
       function closeClassicWallCalendar() {
+        stopClassicWallPhotoTimer();
         document.body.classList.remove("classic-wall-mode");
         document.getElementById("classicWallOverlay").classList.remove("open");
       }
 
+      document.getElementById("cwPhotoFileInput")?.addEventListener("change", async (e) => {
+        const files = e.target.files;
+        if (files && files.length) {
+          const targetMode = state.classicWallPhotoMode === "off" ? "split" : state.classicWallPhotoMode;
+          await addPhotoFiles(files, { activateClassicMode: targetMode, jumpToLatest: true });
+          renderClassicWallCalendar();
+          startClassicWallPhotoTimer();
+        }
+        e.target.value = "";
+      });
       document.getElementById("classicWallOpenBtn")?.addEventListener("click", openClassicWallCalendar);
       document.getElementById("cwCloseBtn")?.addEventListener("click", closeClassicWallCalendar);
       document.getElementById("cwFullscreenBtn")?.addEventListener("click", toggleFullscreen);
@@ -13769,19 +14267,40 @@
         }
       });
       document.getElementById("cwPrevMonthBtn")?.addEventListener("click", () => {
-        classicWallMonth--;
-        if (classicWallMonth < 0) { classicWallMonth = 11; classicWallYear--; }
+        if (state.classicWallPhotoMode === "split") {
+          if (classicWallHalf === 1) {
+            classicWallHalf = 0;
+          } else {
+            classicWallMonth--;
+            if (classicWallMonth < 0) { classicWallMonth = 11; classicWallYear--; }
+            classicWallHalf = 1;
+          }
+        } else {
+          classicWallMonth--;
+          if (classicWallMonth < 0) { classicWallMonth = 11; classicWallYear--; }
+        }
         renderClassicWallCalendar();
       });
       document.getElementById("cwNextMonthBtn")?.addEventListener("click", () => {
-        classicWallMonth++;
-        if (classicWallMonth > 11) { classicWallMonth = 0; classicWallYear++; }
+        if (state.classicWallPhotoMode === "split") {
+          if (classicWallHalf === 0) {
+            classicWallHalf = 1;
+          } else {
+            classicWallMonth++;
+            if (classicWallMonth > 11) { classicWallMonth = 0; classicWallYear++; }
+            classicWallHalf = 0;
+          }
+        } else {
+          classicWallMonth++;
+          if (classicWallMonth > 11) { classicWallMonth = 0; classicWallYear++; }
+        }
         renderClassicWallCalendar();
       });
       document.getElementById("cwTodayMonthBtn")?.addEventListener("click", () => {
         const now = new Date();
         classicWallYear = now.getFullYear();
         classicWallMonth = now.getMonth();
+        classicWallHalf = now.getDate() <= 15 ? 0 : 1;
         renderClassicWallCalendar();
       });
   })();
