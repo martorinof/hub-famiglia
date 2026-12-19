@@ -2553,13 +2553,15 @@
           </button>
           <button class="dock-pill-btn" id="toggleFilterDrawerBtn" type="button" aria-expanded="false">
             <span>🔍 Filtri Calendari</span>
-            <span class="dock-badge-count" id="activeFiltersCountBadge">9/9</span>
+            <span class="dock-badge-count" id="activeFiltersCountBadge">10/10</span>
             <span id="filterDrawerArrow">▾</span>
           </button>
         </div>
 
         <div class="dock-group">
           <button class="btn btn-xs" id="quickTodayDockBtn" type="button" title="Apri Riepilogo di Oggi">📊 Oggi</button>
+          <button class="btn btn-xs" id="quickSpesaDockBtn" type="button" title="Apri Lista della Spesa">🛒 Spesa</button>
+          <button class="btn btn-xs" id="quickTasseDockBtn" type="button" title="Apri Tasse e Pagamenti mensili">💶 Tasse</button>
           <button class="btn btn-xs" id="quickDiffDockBtn" type="button" title="Cosa esporre stasera">♻️ Differenziata</button>
           <button class="btn btn-xs" id="quickPremiDockBtn" type="button" title="Premi bambini">🌟 Premi</button>
         </div>
@@ -2573,13 +2575,16 @@
         <button class="nav-tab" data-view="pasti" type="button">🍽️ Pasti Settimana</button>
         <button class="nav-tab diff-tab" data-view="differenziata" type="button">♻️ Differenziata</button>
         <button class="nav-tab" data-view="pulizie" type="button">🧹 Pulizie &amp; Punti</button>
-        <button class="nav-tab" data-view="spesa" type="button">🛒 Spesa &amp; Scadenze</button>
+        <button class="nav-tab" data-view="spesa" type="button">🛒 Lista della Spesa</button>
+        <button class="nav-tab" data-view="tasse" type="button">💶 Tasse &amp; Pagamenti</button>
       </nav>
 
       <!-- SUBCALENDAR CHIPS (COLLASSABILI) -->
       <section class="filter-bar compact-mode collapsible-drawer is-collapsed" id="filterDrawer">
         <div class="chips" id="chipsBox"></div>
-        <div class="filter-meta">
+        <div class="filter-meta" style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn btn-xs" id="filterOnlyTasseBtn" type="button" title="Mostra solo Tasse_CoseDaPagare in calendario">💶 Solo Tasse</button>
+          <button class="btn btn-xs" id="filterShowAllCalsBtn" type="button" title="Mostra tutti i calendari">👁️ Tutti</button>
           <button class="btn btn-xs" id="hideFiltersInlineBtn" type="button">▲ Nascondi filtri</button>
         </div>
       </section>
@@ -2864,6 +2869,18 @@
           </div>
         </div>
         <div class="field full">
+          <label class="lbl" for="setTodoistToken">Todoist API Token (Piano Gratuito — Lista Spesa Famiglia)</label>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <input class="input" id="setTodoistToken" type="password" autocomplete="off" placeholder="Incolla il tuo Token API Todoist..." style="flex:1;" />
+            <button class="btn btn-sm" id="toggleTodoistTokenVisBtn" type="button">Mostra</button>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center; margin-top:8px; flex-wrap:wrap;">
+            <input class="input" id="setTodoistProjectName" type="text" placeholder="Nome progetto Todoist (es. Spesa Famiglia)" style="flex:1; min-width:210px;" />
+            <button class="btn btn-sm" id="testTodoistBtn" type="button" title="Verifica il Token e rileva il progetto su Todoist">🔄 Verifica Progetto</button>
+          </div>
+          <span class="hint" id="setTodoistStatusHint" style="font-size:13px;">Salvato solo in locale su questo dispositivo (esportabile nel Backup JSON). Lascia invariato "Spesa Famiglia" se il progetto si chiama così.</span>
+        </div>
+        <div class="field full">
           <label class="lbl">Avvisi Sonori Tablet (Promemoria Impegni)</label>
           <div class="backup-box" style="padding:10px 12px; gap:8px;">
             <label style="display:flex; align-items:center; gap:10px; cursor:pointer; font-weight:700;">
@@ -3085,6 +3102,7 @@
         { id: "alessandra.prestipino@gmail.com", label: "alessandra.prestipino@gmail.com", chipLabel: "Alessandra", who: "Alessandra", color: "#f59e0b", writable: true },
         { id: "Pasti_Casa", label: "Pasti_Casa", who: "Pasti", color: "#22c55e", writable: true },
         { id: "Pulizie_Casa", label: "Pulizie_Casa", who: "Pulizie", color: "#14b8a6", writable: true },
+        { id: "Tasse_CoseDaPagare", label: "Tasse_CoseDaPagare", chipLabel: "Tasse", who: "Tasse & Pagamenti", color: "#f43f5e", writable: true },
         { id: "Festività in Italia", label: "Festività in Italia", chipLabel: "Feste", who: "Festività", color: "#06b6d4", writable: false }
 
       ];
@@ -3227,6 +3245,10 @@
           geminiApiKey: "",
           geminiModel: DEFAULT_GEMINI_MODEL,
           geminiAutoExec: false,
+          todoistToken: "",
+          todoistProjectName: "Spesa Famiglia",
+          todoistProjectId: "",
+          lastTodoistSync: "",
           soundAlertsEnabled: true,
           voiceAlertsEnabled: true,
           lastSync: "",
@@ -3244,6 +3266,8 @@
           events: [],
           tasks: [],
           shoppingCalEventId: "",
+          taxEventMeta: {},
+          taxOccurrenceState: {},
           weeklyMeals: normalizeWeeklyMeals(null),
           alessandraDietMeals: normalizeWeeklyMeals(null),
 
@@ -3374,6 +3398,10 @@
           geminiApiKey,
           geminiModel,
           geminiAutoExec: Boolean(p.geminiAutoExec),
+          todoistToken: typeof p.todoistToken === "string" ? p.todoistToken.trim() : "",
+          todoistProjectName: (typeof p.todoistProjectName === "string" && p.todoistProjectName.trim()) ? p.todoistProjectName.trim() : "Spesa Famiglia",
+          todoistProjectId: typeof p.todoistProjectId === "string" ? p.todoistProjectId.trim() : "",
+          lastTodoistSync: typeof p.lastTodoistSync === "string" ? p.lastTodoistSync : "",
           soundAlertsEnabled: typeof p.soundAlertsEnabled === "boolean" ? p.soundAlertsEnabled : true,
           voiceAlertsEnabled: typeof p.voiceAlertsEnabled === "boolean" ? p.voiceAlertsEnabled : true,
           lastSync: preserveEvents ? (state?.lastSync || p.lastSync || "") : (p.lastSync || ""),
@@ -3411,9 +3439,12 @@
             text: t.text || "",
             amount: Number.isFinite(Number(t.amount)) ? Number(t.amount) : 0,
             dueDate: typeof t.dueDate === "string" ? t.dueDate : "",
-            done: Boolean(t.done)
+            done: Boolean(t.done),
+            todoistId: typeof t.todoistId === "string" ? t.todoistId : ""
           })) : [],
           shoppingCalEventId: typeof p.shoppingCalEventId === "string" ? p.shoppingCalEventId : "",
+          taxEventMeta: (p.taxEventMeta && typeof p.taxEventMeta === "object" && !Array.isArray(p.taxEventMeta)) ? p.taxEventMeta : {},
+          taxOccurrenceState: (p.taxOccurrenceState && typeof p.taxOccurrenceState === "object" && !Array.isArray(p.taxOccurrenceState)) ? p.taxOccurrenceState : {},
           weeklyMeals: normalizeWeeklyMeals(p.weeklyMeals, p.meals),
           alessandraDietMeals: normalizeWeeklyMeals(p.alessandraDietMeals, null),
           weeklyCleaning: (() => {
@@ -3538,6 +3569,9 @@
           geminiApiKey: state.geminiApiKey || "",
           geminiModel: normalizeGeminiModelId(state.geminiModel),
           geminiAutoExec: Boolean(state.geminiAutoExec),
+          todoistToken: state.todoistToken || "",
+          todoistProjectName: state.todoistProjectName || "Spesa Famiglia",
+          todoistProjectId: state.todoistProjectId || "",
           soundAlertsEnabled: state.soundAlertsEnabled !== false,
           voiceAlertsEnabled: state.voiceAlertsEnabled !== false,
           theme: state.theme,
@@ -3553,6 +3587,8 @@
           })),
           tasks: state.tasks,
           shoppingCalEventId: state.shoppingCalEventId || "",
+          taxEventMeta: state.taxEventMeta || {},
+          taxOccurrenceState: state.taxOccurrenceState || {},
           weeklyMeals: state.weeklyMeals,
           alessandraDietMeals: state.alessandraDietMeals || normalizeWeeklyMeals(null),
           uiNavOpen: Boolean(state.uiNavOpen),
@@ -3584,11 +3620,14 @@
         const g = state.kids.giorgia;
         const n = state.kids.nicolo;
         const cleanCount = WEEK_MEAL_DAYS.reduce((sum, d) => sum + (state.weeklyCleaning[d.key]?.length || 0), 0);
+        const spesaCount = (state.tasks || []).filter(t => t && t.type === "spesa").length;
+        const taxMetaCount = Object.keys(state.taxEventMeta || {}).length + Object.keys(state.taxOccurrenceState || {}).length;
         const list = document.getElementById("backupStatsList");
         list.innerHTML = `
           <li><strong>Bambini:</strong> Giorgia (${g.points || 0} pt, ${g.stars || 0} ⭐, ${g.cupsWon || 0} 🏆${g.photoSrc ? ", foto" : ""}) • Nicolò Santi (${n.points || 0} pt, ${n.stars || 0} ⭐, ${n.cupsWon || 0} 🏆${n.photoSrc ? ", foto" : ""})</li>
           <li><strong>Preset premi:</strong> ${state.rewardPresets.length} voci personalizzate</li>
-          <li><strong>Spesa &amp; Scadenze:</strong> ${state.tasks.length} voci</li>
+          <li><strong>Lista della Spesa:</strong> ${spesaCount} prodotti (totale voci: ${state.tasks.length}) • <strong>Todoist:</strong> ${state.todoistToken ? "Token salvato" : "non configurato"}</li>
+          <li><strong>Tasse &amp; Pagamenti:</strong> ${taxMetaCount} importi/stati associati</li>
           <li><strong>Pulizie:</strong> ${cleanCount} attività settimanali • <strong>Foto cornice:</strong> ${state.photos.length}</li>
           <li><strong>Calendario Google:</strong> escluso dal file (viene sempre sincronizzato da Google Calendar)</li>
         `;
@@ -4206,6 +4245,7 @@
         if (summary.includes("nicol")) return getCal("Nicolò Santi");
         if (summary.includes("pasti") || summary.includes("menu")) return getCal("Pasti_Casa");
         if (summary.includes("puliz")) return getCal("Pulizie_Casa");
+        if (summary.includes("tasse") || summary.includes("cosedapagare")) return getCal("Tasse_CoseDaPagare");
         if (summary.includes("festiv")) return getCal("Festività in Italia");
         if (summary.includes("famiglia")) return getCal("francescomartorino@gmail.com");
         return null;
@@ -5226,6 +5266,325 @@
           openPageSheet(currentActiveSheet);
         }
         toast(`Importati ${importedSpesa.length} articoli da Pasti_Casa.`);
+      }
+
+      // ============================================================
+      // TODOIST API v1 (PIANO GRATUITO) — SYNC LISTA DELLA SPESA
+      // ============================================================
+      let todoistSyncInFlight = false;
+
+      async function todoistFetch(path, options = {}, tokenOverride = null) {
+        const token = String(tokenOverride ?? state.todoistToken ?? "").trim();
+        if (!token) throw new Error("Token Todoist non configurato.");
+        const headers = {
+          Authorization: `Bearer ${token}`,
+          ...(options.headers || {})
+        };
+        if (options.body && !headers["Content-Type"]) {
+          headers["Content-Type"] = "application/json";
+        }
+        const res = await fetch(`https://api.todoist.com/api/v1${path}`, {
+          ...options,
+          headers
+        });
+        if (!res.ok) {
+          const txt = await res.text().catch(() => "");
+          throw new Error(`Todoist ${res.status}: ${txt.slice(0, 140) || res.statusText}`);
+        }
+        if (res.status === 204) return null;
+        return res.json();
+      }
+
+      async function todoistFetchPaginated(basePath, tokenOverride = null) {
+        const all = [];
+        let cursor = "";
+        for (let page = 0; page < 15; page++) {
+          const sep = basePath.includes("?") ? "&" : "?";
+          const urlPath = cursor ? `${basePath}${sep}cursor=${encodeURIComponent(cursor)}` : basePath;
+          const data = await todoistFetch(urlPath, {}, tokenOverride);
+          if (Array.isArray(data)) {
+            all.push(...data);
+            break;
+          }
+          if (Array.isArray(data?.results)) {
+            all.push(...data.results);
+          }
+          cursor = data?.next_cursor || "";
+          if (!cursor) break;
+        }
+        return all;
+      }
+
+      async function resolveTodoistProject(forceRefresh = false, tokenOverride = null, nameOverride = null) {
+        const targetName = String(nameOverride ?? state.todoistProjectName ?? "Spesa Famiglia").trim() || "Spesa Famiglia";
+        if (!forceRefresh && state.todoistProjectId && !tokenOverride && !nameOverride) {
+          return { id: state.todoistProjectId, name: targetName };
+        }
+        const projects = await todoistFetchPaginated("/projects", tokenOverride);
+        const norm = (s) => String(s || "").trim().toLowerCase();
+        let match = projects.find(p => norm(p.name) === norm(targetName));
+        if (!match) {
+          match = projects.find(p => norm(p.name).includes(norm(targetName)));
+        }
+        if (!match) {
+          throw new Error(`Progetto "${targetName}" non trovato su Todoist (trovati: ${projects.map(p => p.name).join(", ") || "nessuno"}).`);
+        }
+        if (!tokenOverride) {
+          state.todoistProjectId = String(match.id);
+          state.todoistProjectName = match.name || targetName;
+          save();
+        }
+        return { id: String(match.id), name: match.name || targetName };
+      }
+
+      function buildTodoistTaskDescription(item) {
+        const parts = [];
+        if (Number(item.amount) > 0) parts.push(`€ ${Number(item.amount).toFixed(2)}`);
+        if (item.dueDate) parts.push(`[${item.dueDate}]`);
+        return parts.join(" • ");
+      }
+
+      function parseTodoistAmountFromDesc(desc) {
+        const m = String(desc || "").match(/€\s*([0-9]+(?:[.,][0-9]+)?)/);
+        if (!m) return null;
+        const val = parseFloat(m[1].replace(",", "."));
+        return Number.isFinite(val) && val >= 0 ? val : null;
+      }
+
+      async function pushTodoistNewItem(item) {
+        if (!state.todoistToken || !item || item.type !== "spesa") return false;
+        try {
+          const proj = await resolveTodoistProject(false);
+          const created = await todoistFetch("/tasks", {
+            method: "POST",
+            body: JSON.stringify({
+              content: String(item.text || "").trim(),
+              project_id: proj.id,
+              description: buildTodoistTaskDescription(item)
+            })
+          });
+          if (created?.id) {
+            item.todoistId = String(created.id);
+            if (item.done) {
+              await todoistFetch(`/tasks/${encodeURIComponent(item.todoistId)}/close`, { method: "POST" });
+            }
+            save();
+            updateSpesaTodoistBadge();
+            return true;
+          }
+        } catch (_) {}
+        return false;
+      }
+
+      async function updateTodoistItemContent(item) {
+        if (!state.todoistToken || !item || !item.todoistId) return false;
+        try {
+          await todoistFetch(`/tasks/${encodeURIComponent(item.todoistId)}`, {
+            method: "POST",
+            body: JSON.stringify({
+              content: String(item.text || "").trim(),
+              description: buildTodoistTaskDescription(item)
+            })
+          });
+          updateSpesaTodoistBadge();
+          return true;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      async function toggleTodoistItemDone(item) {
+        if (!state.todoistToken || !item || item.type !== "spesa") return false;
+        if (!item.todoistId) {
+          if (!item.done) return pushTodoistNewItem(item);
+          return false;
+        }
+        try {
+          const ep = item.done ? "close" : "reopen";
+          await todoistFetch(`/tasks/${encodeURIComponent(item.todoistId)}/${ep}`, { method: "POST" });
+          updateSpesaTodoistBadge();
+          return true;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      async function deleteTodoistItemById(todoistId) {
+        if (!state.todoistToken || !todoistId) return false;
+        try {
+          await todoistFetch(`/tasks/${encodeURIComponent(todoistId)}`, { method: "DELETE" });
+          updateSpesaTodoistBadge();
+          return true;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      function updateSpesaTodoistBadge() {
+        const el = document.getElementById("spesaTodoistStatusLbl");
+        if (!el) return;
+        if (!state.todoistToken) {
+          el.textContent = "Todoist non configurato (inserisci Token in ⚙️ Impostazioni)";
+          el.style.color = "var(--muted)";
+        } else if (state.lastTodoistSync) {
+          el.textContent = `✅ Todoist (${state.todoistProjectName || "Spesa Famiglia"}) • Sync ${state.lastTodoistSync}`;
+          el.style.color = "#86efac";
+        } else {
+          el.textContent = `🟢 Todoist pronto (${state.todoistProjectName || "Spesa Famiglia"})`;
+          el.style.color = "#7dd3fc";
+        }
+      }
+
+      async function syncTodoistShoppingList(opts = {}) {
+        const quiet = Boolean(opts.quiet);
+        if (!state.todoistToken) {
+          if (!quiet) toast("Inserisci prima il Todoist API Token nelle Impostazioni.");
+          return false;
+        }
+        if (todoistSyncInFlight) return false;
+        todoistSyncInFlight = true;
+        try {
+          const proj = await resolveTodoistProject(false);
+          const remoteTasks = await todoistFetchPaginated(`/tasks?project_id=${encodeURIComponent(proj.id)}`);
+          const remoteMap = new Map(remoteTasks.map(rt => [String(rt.id), rt]));
+          const linkedRemoteIds = new Set();
+
+          // 1. Reconcile existing local shopping items
+          const spesaItems = (state.tasks || []).filter(t => t && t.type === "spesa");
+          for (const item of spesaItems) {
+            if (item.todoistId) {
+              const r = remoteMap.get(String(item.todoistId));
+              if (r) {
+                linkedRemoteIds.add(String(r.id));
+                if (r.content && r.content.trim()) item.text = r.content.trim();
+                const parsedAmt = parseTodoistAmountFromDesc(r.description);
+                if (parsedAmt !== null) item.amount = parsedAmt;
+                item.done = false;
+              } else {
+                // Completed or deleted on phone -> mark done locally
+                if (!item.done) item.done = true;
+              }
+            }
+          }
+
+          // 2. Import new tasks created on phones via Todoist
+          let addedFromTodoist = 0;
+          for (const rt of remoteTasks) {
+            const rid = String(rt.id);
+            if (linkedRemoteIds.has(rid)) continue;
+            const rContent = String(rt.content || "").trim();
+            if (!rContent) continue;
+
+            // Link to matching unlinked active local item if same text
+            const unlinkedMatch = spesaItems.find(
+              t => !t.todoistId && !t.done && String(t.text || "").trim().toLowerCase() === rContent.toLowerCase()
+            );
+            if (unlinkedMatch) {
+              unlinkedMatch.todoistId = rid;
+              linkedRemoteIds.add(rid);
+              continue;
+            }
+
+            const parsedAmt = parseTodoistAmountFromDesc(rt.description);
+            state.tasks.unshift({
+              id: uid(),
+              type: "spesa",
+              text: rContent,
+              amount: parsedAmt !== null ? parsedAmt : 0,
+              dueDate: "",
+              done: false,
+              todoistId: rid
+            });
+            addedFromTodoist++;
+          }
+
+          // 3. Push any local unlinked active shopping items up to Todoist
+          let pushedToTodoist = 0;
+          for (const item of (state.tasks || [])) {
+            if (item && item.type === "spesa" && !item.done && !item.todoistId) {
+              const created = await todoistFetch("/tasks", {
+                method: "POST",
+                body: JSON.stringify({
+                  content: String(item.text || "").trim(),
+                  project_id: proj.id,
+                  description: buildTodoistTaskDescription(item)
+                })
+              });
+              if (created?.id) {
+                item.todoistId = String(created.id);
+                pushedToTodoist++;
+              }
+            }
+          }
+
+          state.lastTodoistSync = new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+          save();
+          scheduleShoppingCalendarSync();
+          updateSpesaTodoistBadge();
+
+          if (document.getElementById("pageSheetOverlay")?.classList.contains("open") && ["spesa", "riepilogo"].includes(currentActiveSheet)) {
+            openPageSheet(currentActiveSheet);
+          }
+          if (!quiet) {
+            toast(`Todoist sincronizzato (${remoteTasks.length} attivi, +${addedFromTodoist} dai telefoni, +${pushedToTodoist} inviati).`);
+          }
+          return true;
+        } catch (err) {
+          if (!quiet) toast(`Errore Todoist: ${err.message}`);
+          return false;
+        } finally {
+          todoistSyncInFlight = false;
+        }
+      }
+
+      // ============================================================
+      // TASSE & PAGAMENTI (CALENDARIO Tasse_CoseDaPagare + PREZZI)
+      // ============================================================
+      let taxViewYear = new Date().getFullYear();
+      let taxViewMonth = new Date().getMonth();
+
+      function getTaxSeriesKey(ev) {
+        return String(ev?.recurringEventId || ev?.googleEventId || ev?.id || "");
+      }
+
+      function getTaxOccurrenceKey(ev) {
+        return `${getTaxSeriesKey(ev)}_${ev?.date || ""}`;
+      }
+
+      function getTaxEventEffectiveInfo(ev) {
+        const seriesKey = getTaxSeriesKey(ev);
+        const occKey = getTaxOccurrenceKey(ev);
+        const seriesMeta = state.taxEventMeta?.[seriesKey] || null;
+        const occState = state.taxOccurrenceState?.[occKey] || null;
+        const hasOverride = Boolean(occState && occState.amount !== null && occState.amount !== undefined && Number.isFinite(Number(occState.amount)));
+        const amount = hasOverride ? Number(occState.amount) : (Number(seriesMeta?.amount) || 0);
+        return {
+          seriesKey,
+          occKey,
+          amount,
+          paid: Boolean(occState?.paid),
+          hasOverride
+        };
+      }
+
+      function filterCalendarOnlyTaxes() {
+        state.calendars.forEach(c => {
+          c.visible = (c.id === "Tasse_CoseDaPagare");
+        });
+        save();
+        if (document.getElementById("pageSheetOverlay")?.classList.contains("open")) {
+          closePageSheet();
+        } else {
+          renderAll();
+        }
+        toast("Calendario filtrato su: Tasse_CoseDaPagare");
+      }
+
+      function showAllCalendarsFilter() {
+        state.calendars.forEach(c => { c.visible = true; });
+        save();
+        renderAll();
+        toast("Tutti i calendari visibili.");
       }
 
       // SANTI DEL GIORNO (CALENDARIO ITALIANO COMPLETO 366 GIORNI)
@@ -6338,7 +6697,8 @@
           pasti: "🍽️ Pasti Settimana",
           differenziata: "♻️ Differenziata",
           pulizie: "🧹 Pulizie & Punti",
-          spesa: "🛒 Spesa & Scadenze"
+          spesa: "🛒 Lista della Spesa",
+          tasse: "💶 Tasse & Pagamenti"
         };
         const badge = document.getElementById("activeSectionBadge");
         if (badge && labels[activeKey]) badge.textContent = labels[activeKey];
@@ -6355,12 +6715,18 @@
 
       document.getElementById("closePageSheetBtn").addEventListener("click", closePageSheet);
 
+      let lastTodoistAutoPullAt = 0;
+
       function openPageSheet(mode) {
         if (mode === "calendario") {
           closePageSheet();
           return;
         }
         updateNavTabs(mode);
+        if (mode === "spesa" && state.todoistToken && Date.now() - lastTodoistAutoPullAt > 20000) {
+          lastTodoistAutoPullAt = Date.now();
+          setTimeout(() => { syncTodoistShoppingList({ quiet: true }); }, 60);
+        }
 
         const ov = document.getElementById("pageSheetOverlay");
         const titleEl = document.getElementById("pageSheetTitle");
@@ -7355,7 +7721,8 @@
             ...(state.weeklyMeals[dayKey] || {})
           };
           const todayClean = state.weeklyCleaning[dayKey] || [];
-          const todayTasks = state.tasks.filter(t => !t.done && (!t.dueDate || t.dueDate === todayIso));
+          const todayTasks = state.tasks.filter(t => t && t.type === "spesa" && !t.done && (!t.dueDate || t.dueDate === todayIso));
+          const todayTaxes = getEventsInRange(todayIso, todayIso, new Set(["Tasse_CoseDaPagare"]));
 
           const g = state.kids.giorgia;
           const n = state.kids.nicolo;
@@ -7492,17 +7859,31 @@
                 </div>
                 <div class="list-box" style="max-height:140px;">
                   ${
-                    todayTasks.length === 0
-                      ? `<div class="hint">Nessuna spesa o scadenza urgente per oggi.</div>`
-                      : todayTasks.slice(0, 5).map(t => `
-                          <div class="item-row" style="padding:8px 12px;">
-                            <div class="item-left">
-                              <span class="tag">${esc(t.type)}</span>
-                              <span class="item-txt">${esc(t.text)}</span>
+                    todayTasks.length === 0 && todayTaxes.length === 0
+                      ? `<div class="hint">Nessuna spesa da prendere o tassa in scadenza oggi.</div>`
+                      : [
+                          ...todayTaxes.map(ev => {
+                            const info = getTaxEventEffectiveInfo(ev);
+                            return `
+                              <div class="item-row" style="padding:8px 12px; border-left:4px solid #f43f5e;">
+                                <div class="item-left">
+                                  <span class="tag">tassa</span>
+                                  <span class="item-txt ${info.paid ? "done" : ""}">${esc(ev.title)}</span>
+                                </div>
+                                <strong>€ ${info.amount.toFixed(2)}</strong>
+                              </div>
+                            `;
+                          }),
+                          ...todayTasks.slice(0, 5).map(t => `
+                            <div class="item-row" style="padding:8px 12px;">
+                              <div class="item-left">
+                                <span class="tag">${esc(t.type)}</span>
+                                <span class="item-txt">${esc(t.text)}</span>
+                              </div>
+                              <strong>€ ${(Number(t.amount) || 0).toFixed(2)}</strong>
                             </div>
-                            <strong>€ ${(Number(t.amount) || 0).toFixed(2)}</strong>
-                          </div>
-                        `).join("")
+                          `)
+                        ].join("")
                   }
                 </div>
               </div>
@@ -8225,8 +8606,8 @@
         }
 
         else if (mode === "spesa") {
-          titleEl.textContent = "🛒 Lista Spesa, Tasse & Scadenze";
-          subEl.textContent = "Sincronizzata sull'evento di oggi del calendario Pasti_Casa • Tendina supermercato";
+          titleEl.textContent = "🛒 Lista della Spesa Famiglia";
+          subEl.textContent = "Sincronizzata con Todoist (telefoni) e sull'evento di oggi di Pasti_Casa • Tocca il prezzo per modificarlo";
 
           const SUPERMARKET_CATALOG = [
             { group: "🥛 Latticini, Uova & Colazione", items: [
@@ -8282,29 +8663,33 @@
             return html;
           };
 
-          const totalAll = state.tasks.reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
-          const totalPaid = state.tasks.filter(t => t.done).reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
+          const spesaTasks = (state.tasks || []).filter(t => t && t.type === "spesa");
+          const legacyOtherCount = (state.tasks || []).filter(t => t && t.type !== "spesa").length;
+          const totalAll = spesaTasks.reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
+          const totalPaid = spesaTasks.filter(t => t.done).reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
           const totalDue = Math.max(0, totalAll - totalPaid);
-          const quickItems = ["Latte", "Biscotti", "Pane", "Acqua naturale", "Frutta & Verdura mista", "Carta igienica", "TARI / Tassa", "Bolletta Luce"];
+          const quickItems = ["Latte", "Biscotti", "Pane", "Acqua naturale", "Acqua frizzante", "Frutta & Verdura mista", "Uova", "Carta igienica"];
 
           bodyEl.innerHTML = `
             <div class="totals-strip">
-              <div class="tot-box"><span class="tot-lbl">Totale Generale</span><span class="tot-val">€ ${totalAll.toFixed(2)}</span></div>
-              <div class="tot-box"><span class="tot-lbl">Pagato / Fatto</span><span class="tot-val" style="color:#86efac;">€ ${totalPaid.toFixed(2)}</span></div>
+              <div class="tot-box"><span class="tot-lbl">Totale Stimato Spesa</span><span class="tot-val">€ ${totalAll.toFixed(2)}</span></div>
+              <div class="tot-box"><span class="tot-lbl">Nel Carrello / Presi</span><span class="tot-val" style="color:#86efac;">€ ${totalPaid.toFixed(2)}</span></div>
               <div class="tot-box"><span class="tot-lbl">Ancora da Spendere</span><span class="tot-val" style="color:#fde047;">€ ${totalDue.toFixed(2)}</span></div>
             </div>
 
             <div class="card">
               <div class="card-head">
-                <div>
-                  <h3 class="card-title">Inserimento Rapido &amp; Sync Pasti_Casa</h3>
-                  <span class="hint" id="spesaSyncStatusLbl" style="font-size:13.5px; font-weight:700;">—</span>
+                <div style="display:flex; flex-direction:column; gap:3px;">
+                  <h3 class="card-title">Inserimento Rapido &amp; Sync Telefoni</h3>
+                  <span class="hint" id="spesaTodoistStatusLbl" style="font-size:13px; font-weight:700;">—</span>
+                  <span class="hint" id="spesaSyncStatusLbl" style="font-size:13px; font-weight:700;">—</span>
                 </div>
                 <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                  <button class="btn btn-sm" id="sheetSyncSpesaCalBtn" type="button" title="Invia/aggiorna subito l'evento di oggi su Pasti_Casa">📅 Sync su Pasti_Casa</button>
+                  <button class="btn btn-sm btn-primary" id="sheetSyncTodoistBtn" type="button" title="Sincronizza lista bidirezionale con Todoist">${state.todoistToken ? "✅ Sync Todoist" : "⚙️ Configura Todoist"}</button>
+                  <button class="btn btn-sm" id="sheetSyncSpesaCalBtn" type="button" title="Invia/aggiorna subito l'evento di oggi su Pasti_Casa">📅 Sync Pasti_Casa</button>
                   <button class="btn btn-sm" id="sheetImportSpesaCalBtn" type="button" title="Leggi le modifiche fatte da telefono nell'evento Pasti_Casa">📥 Leggi da Pasti_Casa</button>
-                  <button class="btn btn-sm btn-primary" id="sheetAddTouchTaskBtn" type="button">+ Nuova Voce (Cursore €)</button>
-                  <button class="btn btn-xs btn-danger" id="sheetClearTasksBtn" type="button">↺ Azzera Tutto</button>
+                  <button class="btn btn-sm" id="sheetAddTouchTaskBtn" type="button">+ Prodotto con €</button>
+                  <button class="btn btn-xs btn-danger" id="sheetClearTasksBtn" type="button">↺ Svuota Spesa</button>
                 </div>
               </div>
 
@@ -8321,23 +8706,23 @@
               <div class="quick-chips-row">
                 ${quickItems.map(q => `<button class="quick-chip sheet-qtask" data-q="${esc(q)}" type="button">+ ${esc(q)}</button>`).join("")}
               </div>
+              ${legacyOtherCount > 0 ? `<div style="margin-top:10px;"><button class="btn btn-xs" id="spesaGoTasseBtn" type="button">💶 Hai ${legacyOtherCount} vecchie scadenze nella sezione Tasse &amp; Pagamenti &rarr;</button></div>` : ""}
             </div>
 
             <div class="card">
               <div class="list-box" style="max-height:460px;">
                 ${
-                  state.tasks.length === 0
-                    ? `<div class="empty-txt">Nessuna voce presente. Usa la tendina supermercato, i pulsanti rapidi o + Nuova Voce.</div>`
-                    : state.tasks.map(t => `
+                  spesaTasks.length === 0
+                    ? `<div class="empty-txt">Nessun prodotto in lista. Usa la tendina supermercato, i pulsanti rapidi o Todoist.</div>`
+                    : spesaTasks.map(t => `
                         <div class="item-row">
                           <div class="item-left">
                             <input type="checkbox" class="s-task-chk" data-id="${t.id}" ${t.done ? "checked" : ""} />
-                            <span class="tag">${esc(t.type)}</span>
-                            <span class="item-txt ${t.done ? "done" : ""}">${esc(t.text)}</span>
-                            ${t.dueDate ? `<span class="hint">(${esc(t.dueDate)})</span>` : ""}
+                            ${t.todoistId ? `<span class="tag" title="Sincronizzato su Todoist" style="border-color:rgba(239,68,68,0.45); color:#fca5a5;">Todoist</span>` : ""}
+                            <span class="item-txt s-task-edit ${t.done ? "done" : ""}" data-id="${t.id}" style="cursor:pointer;" title="Tocca per modificare nome o prezzo">${esc(t.text)}</span>
                           </div>
-                          <div style="display:flex; gap:10px; align-items:center;">
-                            <strong style="font-size:20px;">€ ${(Number(t.amount) || 0).toFixed(2)}</strong>
+                          <div style="display:flex; gap:8px; align-items:center;">
+                            <button type="button" class="btn btn-xs s-task-edit" data-id="${t.id}" title="Modifica nome o prezzo €" style="font-size:16px; font-weight:900; font-variant-numeric:tabular-nums;">€ ${(Number(t.amount) || 0).toFixed(2)} ✏️</button>
                             <button class="x-btn s-task-del" data-id="${t.id}" type="button">&times;</button>
                           </div>
                         </div>
@@ -8348,20 +8733,79 @@
           `;
 
           updateSpesaCalendarSyncBadge();
+          updateSpesaTodoistBadge();
 
-          const addQuickShoppingItem = (label, type = "spesa", amount = 0, dueDate = "") => {
+          const openEditShoppingItemModal = (item) => {
+            if (!item) return;
+            const curAmt = Number(item.amount) || 0;
+            openTouchAddModal({
+              title: "✏️ Modifica Prodotto & Prezzo",
+              html: `
+                <div class="field full">
+                  <span class="lbl">Prodotto</span>
+                  <input class="input" id="tmEditSpesaText" type="text" value="${esc(item.text)}" />
+                </div>
+                <div class="field full">
+                  <span class="lbl">Prezzo Esatto (€)</span>
+                  <input class="input" id="tmEditSpesaNum" type="number" step="0.01" min="0" value="${curAmt.toFixed(2)}" style="font-size:22px; font-weight:900;" />
+                </div>
+                <div class="field full">
+                  <div class="slider-box">
+                    <div class="slider-row"><span>Regolazione Rapida</span><strong id="tmEditSpesaSliderLbl">€ ${curAmt.toFixed(2)}</strong></div>
+                    <input class="touch-slider" id="tmEditSpesaSlider" type="range" min="0" max="150" step="0.5" value="${Math.min(150, curAmt)}" />
+                  </div>
+                </div>
+              `,
+              onMount: (b) => {
+                const num = b.querySelector("#tmEditSpesaNum");
+                const sl = b.querySelector("#tmEditSpesaSlider");
+                const lbl = b.querySelector("#tmEditSpesaSliderLbl");
+                sl.addEventListener("input", () => {
+                  const v = parseFloat(sl.value) || 0;
+                  num.value = v.toFixed(2);
+                  lbl.textContent = `€ ${v.toFixed(2)}`;
+                });
+                num.addEventListener("input", () => {
+                  const v = Math.max(0, parseFloat(num.value) || 0);
+                  sl.value = String(Math.min(150, v));
+                  lbl.textContent = `€ ${v.toFixed(2)}`;
+                });
+              },
+              onConfirm: (b) => {
+                const nextText = b.querySelector("#tmEditSpesaText").value.trim();
+                const nextAmt = Math.max(0, parseFloat(b.querySelector("#tmEditSpesaNum").value) || 0);
+                if (!nextText) { toast("Inserisci il nome del prodotto."); return false; }
+                item.text = nextText;
+                item.amount = nextAmt;
+                save();
+                scheduleShoppingCalendarSync();
+                if (state.todoistToken && item.todoistId) {
+                  updateTodoistItemContent(item);
+                }
+                openPageSheet("spesa");
+                toast(`Aggiornato: ${nextText} (€ ${nextAmt.toFixed(2)})`);
+              }
+            });
+          };
+
+          const addQuickShoppingItem = (label, amount = 0) => {
             const clean = String(label || "").trim();
             if (!clean) return;
-            state.tasks.unshift({
+            const newItem = {
               id: uid(),
-              type,
+              type: "spesa",
               text: clean,
-              amount,
-              dueDate,
-              done: false
-            });
+              amount: Math.max(0, Number(amount) || 0),
+              dueDate: "",
+              done: false,
+              todoistId: ""
+            };
+            state.tasks.unshift(newItem);
             save();
-            if (type === "spesa") scheduleShoppingCalendarSync();
+            scheduleShoppingCalendarSync();
+            if (state.todoistToken) {
+              pushTodoistNewItem(newItem);
+            }
             openPageSheet("spesa");
           };
 
@@ -8371,7 +8815,7 @@
               const val = supSel.value;
               if (!val) return;
               supSel.value = "";
-              addQuickShoppingItem(val, "spesa", 0);
+              addQuickShoppingItem(val, 0);
               toast(`🛒 Aggiunto alla spesa: ${val}`);
             });
           }
@@ -8385,7 +8829,7 @@
               return;
             }
             quickInput.value = "";
-            addQuickShoppingItem(txt, "spesa", 0);
+            addQuickShoppingItem(txt, 0);
             toast(`🛒 Aggiunto alla spesa: ${txt}`);
           };
           quickBtn?.addEventListener("click", submitQuickSpesa);
@@ -8396,6 +8840,15 @@
             }
           });
 
+          document.getElementById("sheetSyncTodoistBtn")?.addEventListener("click", async () => {
+            if (!state.todoistToken) {
+              openSettings();
+              toast("Incolla il tuo Token API Todoist nelle Impostazioni.");
+              return;
+            }
+            await syncTodoistShoppingList({ quiet: false });
+          });
+
           document.getElementById("sheetSyncSpesaCalBtn")?.addEventListener("click", async () => {
             await syncShoppingListToCalendarNow({ interactiveIfNeeded: true, quiet: false });
           });
@@ -8404,57 +8857,62 @@
             await importShoppingFromCalendarEvent();
           });
 
+          document.getElementById("spesaGoTasseBtn")?.addEventListener("click", () => openPageSheet("tasse"));
+
           bodyEl.querySelectorAll(".sheet-qtask").forEach(qb => {
             qb.addEventListener("click", () => {
-              const isTax = qb.dataset.q.includes("TARI") || qb.dataset.q.includes("Bolletta");
-              addQuickShoppingItem(qb.dataset.q, isTax ? "scadenza" : "spesa", isTax ? 60 : 0);
+              addQuickShoppingItem(qb.dataset.q, 0);
+              toast(`🛒 Aggiunto: ${qb.dataset.q}`);
             });
           });
 
           document.getElementById("sheetAddTouchTaskBtn").addEventListener("click", () => {
             openTouchAddModal({
-              title: "🛒 Nuova Voce Spesa / Scadenza",
+              title: "🛒 Nuovo Prodotto da Comprare",
               html: `
                 <div class="field full">
-                  <span class="lbl">Categoria</span>
-                  <select class="select" id="tmTaskType">
-                    <option value="spesa">🛒 Spesa</option>
-                    <option value="scadenza">📅 Scadenza</option>
-                    <option value="tassa">💶 Tassa</option>
-                    <option value="impegno">📌 Impegno</option>
-                  </select>
+                  <span class="lbl">Prodotto</span>
+                  <input class="input" id="tmTaskText" type="text" placeholder="Es. Latte, Olio, Biscotti..." />
                 </div>
                 <div class="field full">
-                  <span class="lbl">Descrizione</span>
-                  <input class="input" id="tmTaskText" type="text" placeholder="Es. Latte, TARI, Bolletta..." />
+                  <span class="lbl">Prezzo Stimato (€)</span>
+                  <input class="input" id="tmTaskNum" type="number" step="0.01" min="0" value="0.00" style="font-size:22px; font-weight:900;" />
                 </div>
                 <div class="field full">
                   <div class="slider-box">
-                    <div class="slider-row"><span>Importo Stimato</span><strong id="tmTaskAmtVal">€ 10</strong></div>
-                    <input class="touch-slider" id="tmTaskAmtSlider" type="range" min="0" max="500" step="5" value="10" />
+                    <div class="slider-row"><span>Cursore Rapido €</span><strong id="tmTaskAmtVal">€ 0.00</strong></div>
+                    <input class="touch-slider" id="tmTaskAmtSlider" type="range" min="0" max="150" step="0.5" value="0" />
                   </div>
-                </div>
-                <div class="field full">
-                  <span class="lbl">Data Scadenza (opzionale)</span>
-                  <input class="input" id="tmTaskDate" type="date" />
                 </div>
               `,
               onMount: (b) => {
                 const sl = b.querySelector("#tmTaskAmtSlider");
+                const num = b.querySelector("#tmTaskNum");
                 const lbl = b.querySelector("#tmTaskAmtVal");
-                sl.addEventListener("input", () => { lbl.textContent = `€ ${sl.value}`; });
+                sl.addEventListener("input", () => {
+                  const v = parseFloat(sl.value) || 0;
+                  num.value = v.toFixed(2);
+                  lbl.textContent = `€ ${v.toFixed(2)}`;
+                });
+                num.addEventListener("input", () => {
+                  const v = Math.max(0, parseFloat(num.value) || 0);
+                  sl.value = String(Math.min(150, v));
+                  lbl.textContent = `€ ${v.toFixed(2)}`;
+                });
               },
               onConfirm: (b) => {
-                const type = b.querySelector("#tmTaskType").value;
                 const text = b.querySelector("#tmTaskText").value.trim();
-                const amount = parseFloat(b.querySelector("#tmTaskAmtSlider").value) || 0;
-                const dueDate = b.querySelector("#tmTaskDate").value || "";
-                if (!text) { toast("Inserisci una descrizione."); return false; }
-                state.tasks.unshift({ id: uid(), type, text, amount, dueDate, done: false });
-                save();
-                if (type === "spesa") scheduleShoppingCalendarSync();
-                openPageSheet("spesa");
+                const amount = Math.max(0, parseFloat(b.querySelector("#tmTaskNum").value) || 0);
+                if (!text) { toast("Inserisci il nome del prodotto."); return false; }
+                addQuickShoppingItem(text, amount);
               }
+            });
+          });
+
+          bodyEl.querySelectorAll(".s-task-edit").forEach(el => {
+            el.addEventListener("click", () => {
+              const found = state.tasks.find(x => x.id === el.dataset.id);
+              if (found) openEditShoppingItemModal(found);
             });
           });
 
@@ -8464,7 +8922,8 @@
               if (found) {
                 found.done = chk.checked;
                 save();
-                if (found.type === "spesa") scheduleShoppingCalendarSync();
+                scheduleShoppingCalendarSync();
+                if (state.todoistToken) toggleTodoistItemDone(found);
                 openPageSheet("spesa");
               }
             });
@@ -8475,18 +8934,277 @@
               const target = state.tasks.find(x => x.id === btn.dataset.id);
               state.tasks = state.tasks.filter(x => x.id !== btn.dataset.id);
               save();
-              if (target?.type === "spesa") scheduleShoppingCalendarSync();
+              scheduleShoppingCalendarSync();
+              if (state.todoistToken && target?.todoistId) {
+                deleteTodoistItemById(target.todoistId);
+              }
               openPageSheet("spesa");
             });
           });
 
           document.getElementById("sheetClearTasksBtn").addEventListener("click", () => {
-            const hadSpesa = state.tasks.some(x => x && x.type === "spesa");
-            state.tasks = [];
+            const oldSpesa = (state.tasks || []).filter(x => x && x.type === "spesa");
+            state.tasks = (state.tasks || []).filter(x => x && x.type !== "spesa");
             save();
-            if (hadSpesa) scheduleShoppingCalendarSync();
+            if (oldSpesa.length > 0) scheduleShoppingCalendarSync();
+            if (state.todoistToken) {
+              oldSpesa.forEach(x => { if (x.todoistId) deleteTodoistItemById(x.todoistId); });
+            }
             openPageSheet("spesa");
-            toast("Tutte le voci azzerate.");
+            toast("Lista della spesa svuotata.");
+          });
+        }
+
+        else if (mode === "tasse") {
+          const monthNames = [
+            "Gennaio", "Febbraio", "Marzo", "Aprile", "Maggio", "Giugno",
+            "Luglio", "Agosto", "Settembre", "Ottobre", "Novembre", "Dicembre"
+          ];
+          const dayShort = ["Dom", "Lun", "Mar", "Mer", "Gio", "Ven", "Sab"];
+          const mLabel = `${monthNames[taxViewMonth]} ${taxViewYear}`;
+          const lastDayNum = new Date(taxViewYear, taxViewMonth + 1, 0).getDate();
+          const mStartIso = `${taxViewYear}-${String(taxViewMonth + 1).padStart(2, "0")}-01`;
+          const mEndIso = `${taxViewYear}-${String(taxViewMonth + 1).padStart(2, "0")}-${String(lastDayNum).padStart(2, "0")}`;
+
+          titleEl.textContent = `💶 Tasse & Pagamenti — ${mLabel}`;
+          subEl.textContent = "Letti dal calendario Tasse_CoseDaPagare • Associa prezzi modificabili e segna i pagamenti mensili";
+
+          const taxEvents = getEventsInRange(mStartIso, mEndIso, new Set(["Tasse_CoseDaPagare"]));
+          let monthTotal = 0;
+          let monthPaid = 0;
+          taxEvents.forEach(ev => {
+            const info = getTaxEventEffectiveInfo(ev);
+            monthTotal += info.amount;
+            if (info.paid) monthPaid += info.amount;
+          });
+          const monthRemaining = Math.max(0, monthTotal - monthPaid);
+
+          const legacyNonSpesa = (state.tasks || []).filter(t => t && t.type !== "spesa");
+
+          bodyEl.innerHTML = `
+            <div class="totals-strip">
+              <div class="tot-box"><span class="tot-lbl">Totale ${esc(mLabel)}</span><span class="tot-val">€ ${monthTotal.toFixed(2)}</span></div>
+              <div class="tot-box"><span class="tot-lbl">Già Pagato</span><span class="tot-val" style="color:#86efac;">€ ${monthPaid.toFixed(2)}</span></div>
+              <div class="tot-box"><span class="tot-lbl">Ancora da Pagare</span><span class="tot-val" style="color:#fda4af;">€ ${monthRemaining.toFixed(2)}</span></div>
+              <div class="tot-box"><span class="tot-lbl">Scadenze nel Mese</span><span class="tot-val">${taxEvents.length}</span></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                  <button class="btn btn-sm" id="taxPrevMonthBtn" type="button">&lsaquo; Prec</button>
+                  <button class="btn btn-sm" id="taxCurMonthBtn" type="button">Mese Corrente</button>
+                  <button class="btn btn-sm" id="taxNextMonthBtn" type="button">Succ &rsaquo;</button>
+                  <span class="badge" style="font-size:15px;">📅 ${esc(mLabel)}</span>
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button class="btn btn-sm btn-primary" id="taxAddNewEventBtn" type="button">+ Nuovo Pagamento su Tasse_CoseDaPagare</button>
+                  <button class="btn btn-sm" id="taxFilterCalOnlyBtn" type="button">📅 Mostra solo Tasse in Calendario</button>
+                  <button class="btn btn-sm" id="taxSyncGoogleBtn" type="button">🔄 Sync Google</button>
+                </div>
+              </div>
+
+              <div class="list-box" style="max-height:480px;">
+                ${
+                  taxEvents.length === 0
+                    ? `<div class="empty-txt">Nessun pagamento trovato nel calendario <strong>Tasse_CoseDaPagare</strong> per ${esc(mLabel)}.<br>Premi <strong>+ Nuovo Pagamento su Tasse_CoseDaPagare</strong> oppure <strong>🔄 Sync Google</strong> se li hai già creati dal telefono.</div>`
+                    : taxEvents.map((ev, idx) => {
+                        const info = getTaxEventEffectiveInfo(ev);
+                        const isRec = Boolean(ev.recurringEventId || (ev.repeat && ev.repeat !== "none"));
+                        const [ey, em, ed] = String(ev.date || "").split("-").map(Number);
+                        const dObj = new Date(ey || taxViewYear, (em || 1) - 1, ed || 1);
+                        const dowLbl = dayShort[dObj.getDay()] || "";
+                        return `
+                          <div class="item-row" style="border-left:5px solid #f43f5e;">
+                            <div class="item-left" style="flex-wrap:wrap;">
+                              <input type="checkbox" class="tax-paid-chk" data-idx="${idx}" ${info.paid ? "checked" : ""} title="Segna come pagato per questo mese" />
+                              <span class="tag">${esc(dowLbl)} ${esc(formatItDate(ev.date))}</span>
+                              <span class="item-txt ${info.paid ? "done" : ""}">${esc(ev.title)}${isRec ? " 🔁" : ""}</span>
+                              ${info.hasOverride ? `<span class="hint" style="font-size:12px;">(prezzo solo ${esc(monthNames[taxViewMonth])})</span>` : ""}
+                              ${ev.notes ? `<span class="hint" style="font-size:12.5px;">• ${esc(ev.notes)}</span>` : ""}
+                            </div>
+                            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                              <button type="button" class="btn btn-sm ${info.amount > 0 ? "" : "btn-primary"} tax-edit-price-btn" data-idx="${idx}" style="font-weight:900; font-variant-numeric:tabular-nums;">
+                                ${info.amount > 0 ? `€ ${info.amount.toFixed(2)} ✏️` : "+ Associa €"}
+                              </button>
+                              <button type="button" class="btn btn-xs tax-edit-ev-btn" data-idx="${idx}" title="Modifica evento su Google Calendar">📅</button>
+                            </div>
+                          </div>
+                        `;
+                      }).join("")
+                }
+              </div>
+            </div>
+
+            ${
+              legacyNonSpesa.length > 0
+                ? `
+                  <div class="card">
+                    <div class="card-head">
+                      <h3 class="card-title">📌 Vecchie scadenze locali (precedenti al calendario Tasse_CoseDaPagare)</h3>
+                    </div>
+                    <div class="list-box" style="max-height:240px;">
+                      ${legacyNonSpesa.map(t => `
+                        <div class="item-row">
+                          <div class="item-left">
+                            <input type="checkbox" class="tax-leg-chk" data-id="${t.id}" ${t.done ? "checked" : ""} />
+                            <span class="tag">${esc(t.type)}</span>
+                            <span class="item-txt ${t.done ? "done" : ""}">${esc(t.text)}</span>
+                            ${t.dueDate ? `<span class="hint">(${esc(formatItDate(t.dueDate))})</span>` : ""}
+                          </div>
+                          <div style="display:flex; gap:8px; align-items:center;">
+                            <strong style="font-size:18px;">€ ${(Number(t.amount) || 0).toFixed(2)}</strong>
+                            <button class="x-btn tax-leg-del" data-id="${t.id}" type="button">&times;</button>
+                          </div>
+                        </div>
+                      `).join("")}
+                    </div>
+                  </div>
+                `
+                : ""
+            }
+          `;
+
+          document.getElementById("taxPrevMonthBtn")?.addEventListener("click", () => {
+            const d = new Date(taxViewYear, taxViewMonth - 1, 1);
+            taxViewYear = d.getFullYear();
+            taxViewMonth = d.getMonth();
+            openPageSheet("tasse");
+          });
+          document.getElementById("taxCurMonthBtn")?.addEventListener("click", () => {
+            const d = new Date();
+            taxViewYear = d.getFullYear();
+            taxViewMonth = d.getMonth();
+            openPageSheet("tasse");
+          });
+          document.getElementById("taxNextMonthBtn")?.addEventListener("click", () => {
+            const d = new Date(taxViewYear, taxViewMonth + 1, 1);
+            taxViewYear = d.getFullYear();
+            taxViewMonth = d.getMonth();
+            openPageSheet("tasse");
+          });
+
+          document.getElementById("taxAddNewEventBtn")?.addEventListener("click", () => {
+            const defaultDate = `${taxViewYear}-${String(taxViewMonth + 1).padStart(2, "0")}-01`;
+            openEvModal(null, {
+              calendarId: "Tasse_CoseDaPagare",
+              date: (taxViewYear === new Date().getFullYear() && taxViewMonth === new Date().getMonth()) ? isoDate(new Date()) : defaultDate,
+              allDay: true,
+              repeat: "monthly"
+            });
+          });
+
+          document.getElementById("taxFilterCalOnlyBtn")?.addEventListener("click", filterCalendarOnlyTaxes);
+          document.getElementById("taxSyncGoogleBtn")?.addEventListener("click", async () => {
+            await syncCalendarsFromGoogle(true);
+          });
+
+          bodyEl.querySelectorAll(".tax-paid-chk").forEach(chk => {
+            chk.addEventListener("change", () => {
+              const ev = taxEvents[Number(chk.dataset.idx)];
+              if (!ev) return;
+              const info = getTaxEventEffectiveInfo(ev);
+              if (!state.taxOccurrenceState || typeof state.taxOccurrenceState !== "object") state.taxOccurrenceState = {};
+              const prev = state.taxOccurrenceState[info.occKey] || { paid: false, amount: null };
+              state.taxOccurrenceState[info.occKey] = { ...prev, paid: chk.checked };
+              save();
+              openPageSheet("tasse");
+            });
+          });
+
+          bodyEl.querySelectorAll(".tax-edit-price-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+              const ev = taxEvents[Number(btn.dataset.idx)];
+              if (!ev) return;
+              const info = getTaxEventEffectiveInfo(ev);
+              const isRec = Boolean(ev.recurringEventId || (ev.repeat && ev.repeat !== "none"));
+              openTouchAddModal({
+                title: `💶 Prezzo — ${ev.title}`,
+                html: `
+                  <div class="field full">
+                    <span class="lbl">Importo (€)</span>
+                    <input class="input" id="tmTaxPriceNum" type="number" step="0.01" min="0" value="${info.amount.toFixed(2)}" style="font-size:24px; font-weight:900;" />
+                  </div>
+                  <div class="field full">
+                    <div class="slider-box">
+                      <div class="slider-row"><span>Cursore Rapido €</span><strong id="tmTaxPriceVal">€ ${info.amount.toFixed(2)}</strong></div>
+                      <input class="touch-slider" id="tmTaxPriceSlider" type="range" min="0" max="1500" step="5" value="${Math.min(1500, info.amount)}" />
+                    </div>
+                  </div>
+                  ${
+                    isRec
+                      ? `
+                        <div class="field full">
+                          <span class="lbl">Applica importo a:</span>
+                          <select class="select" id="tmTaxScopeSel">
+                            <option value="series" ${!info.hasOverride ? "selected" : ""}>Tutte le ricorrenze mensili (predefinito)</option>
+                            <option value="single" ${info.hasOverride ? "selected" : ""}>Solo questa data (${esc(formatItDate(ev.date))})</option>
+                          </select>
+                        </div>
+                      `
+                      : ""
+                  }
+                `,
+                onMount: (b) => {
+                  const num = b.querySelector("#tmTaxPriceNum");
+                  const sl = b.querySelector("#tmTaxPriceSlider");
+                  const lbl = b.querySelector("#tmTaxPriceVal");
+                  sl.addEventListener("input", () => {
+                    const v = parseFloat(sl.value) || 0;
+                    num.value = v.toFixed(2);
+                    lbl.textContent = `€ ${v.toFixed(2)}`;
+                  });
+                  num.addEventListener("input", () => {
+                    const v = Math.max(0, parseFloat(num.value) || 0);
+                    sl.value = String(Math.min(1500, v));
+                    lbl.textContent = `€ ${v.toFixed(2)}`;
+                  });
+                },
+                onConfirm: (b) => {
+                  const val = Math.max(0, parseFloat(b.querySelector("#tmTaxPriceNum").value) || 0);
+                  const scope = isRec ? (b.querySelector("#tmTaxScopeSel")?.value || "series") : "series";
+                  if (!state.taxEventMeta || typeof state.taxEventMeta !== "object") state.taxEventMeta = {};
+                  if (!state.taxOccurrenceState || typeof state.taxOccurrenceState !== "object") state.taxOccurrenceState = {};
+
+                  if (scope === "single") {
+                    const prev = state.taxOccurrenceState[info.occKey] || { paid: false, amount: null };
+                    state.taxOccurrenceState[info.occKey] = { ...prev, amount: val };
+                  } else {
+                    state.taxEventMeta[info.seriesKey] = { amount: val };
+                    if (state.taxOccurrenceState[info.occKey]) {
+                      state.taxOccurrenceState[info.occKey].amount = null;
+                    }
+                  }
+                  save();
+                  openPageSheet("tasse");
+                  toast(`Importo salvato: € ${val.toFixed(2)}`);
+                }
+              });
+            });
+          });
+
+          bodyEl.querySelectorAll(".tax-edit-ev-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+              const ev = taxEvents[Number(btn.dataset.idx)];
+              if (!ev) return;
+              const targetEv = ev._masterEventId ? (state.events.find(x => x.id === ev._masterEventId) || ev) : ev;
+              openEvModal(targetEv);
+            });
+          });
+
+          bodyEl.querySelectorAll(".tax-leg-chk").forEach(chk => {
+            chk.addEventListener("change", () => {
+              const found = state.tasks.find(x => x.id === chk.dataset.id);
+              if (found) { found.done = chk.checked; save(); openPageSheet("tasse"); }
+            });
+          });
+
+          bodyEl.querySelectorAll(".tax-leg-del").forEach(btn => {
+            btn.addEventListener("click", () => {
+              state.tasks = state.tasks.filter(x => x.id !== btn.dataset.id);
+              save();
+              openPageSheet("tasse");
+            });
           });
         }
 
@@ -8861,6 +9579,23 @@
           gKeyInp.type = "password";
           const tBtn = document.getElementById("toggleGeminiKeyVisBtn");
           if (tBtn) tBtn.textContent = "Mostra";
+        }
+        const tTokInp = document.getElementById("setTodoistToken");
+        if (tTokInp) {
+          tTokInp.value = state.todoistToken || "";
+          tTokInp.type = "password";
+          const ttBtn = document.getElementById("toggleTodoistTokenVisBtn");
+          if (ttBtn) ttBtn.textContent = "Mostra";
+        }
+        const tProjInp = document.getElementById("setTodoistProjectName");
+        if (tProjInp) {
+          tProjInp.value = state.todoistProjectName || "Spesa Famiglia";
+        }
+        const tHint = document.getElementById("setTodoistStatusHint");
+        if (tHint) {
+          tHint.textContent = state.todoistProjectId
+            ? `Progetto collegato: "${state.todoistProjectName || "Spesa Famiglia"}" (ID ${state.todoistProjectId}).`
+            : `Salvato solo in locale su questo dispositivo (esportabile nel Backup JSON). Lascia invariato "Spesa Famiglia" se il progetto si chiama così.`;
         }
         const gModelSel = document.getElementById("setGeminiModel");
         if (gModelSel) {
@@ -9332,8 +10067,12 @@
       });
 
       document.getElementById("quickTodayDockBtn")?.addEventListener("click", () => openPageSheet("riepilogo"));
+      document.getElementById("quickSpesaDockBtn")?.addEventListener("click", () => openPageSheet("spesa"));
+      document.getElementById("quickTasseDockBtn")?.addEventListener("click", () => openPageSheet("tasse"));
       document.getElementById("quickDiffDockBtn")?.addEventListener("click", () => openPageSheet("differenziata"));
       document.getElementById("quickPremiDockBtn")?.addEventListener("click", () => openPageSheet("premi"));
+      document.getElementById("filterOnlyTasseBtn")?.addEventListener("click", filterCalendarOnlyTaxes);
+      document.getElementById("filterShowAllCalsBtn")?.addEventListener("click", showAllCalendarsFilter);
 
       document.getElementById("openAnsaBtn").addEventListener("click", async () => {
         if (!ansaCache.length) await loadAnsaNews();
@@ -9645,6 +10384,47 @@
         });
       }
 
+      const toggleTodoistVisBtn = document.getElementById("toggleTodoistTokenVisBtn");
+      if (toggleTodoistVisBtn) {
+        toggleTodoistVisBtn.addEventListener("click", () => {
+          const inp = document.getElementById("setTodoistToken");
+          if (!inp) return;
+          const isPwd = inp.type === "password";
+          inp.type = isPwd ? "text" : "password";
+          toggleTodoistVisBtn.textContent = isPwd ? "Nascondi" : "Mostra";
+        });
+      }
+
+      const testTodoistBtn = document.getElementById("testTodoistBtn");
+      if (testTodoistBtn) {
+        testTodoistBtn.addEventListener("click", async () => {
+          const tok = (document.getElementById("setTodoistToken")?.value || state.todoistToken || "").trim();
+          const projName = (document.getElementById("setTodoistProjectName")?.value || "Spesa Famiglia").trim() || "Spesa Famiglia";
+          const hint = document.getElementById("setTodoistStatusHint");
+          if (!tok) {
+            toast("Incolla prima il Token API Todoist.");
+            return;
+          }
+          testTodoistBtn.disabled = true;
+          testTodoistBtn.textContent = "...";
+          try {
+            const proj = await resolveTodoistProject(true, tok, projName);
+            state.todoistToken = tok;
+            state.todoistProjectName = proj.name;
+            state.todoistProjectId = proj.id;
+            save();
+            if (hint) hint.textContent = `✅ Connesso! Progetto "${proj.name}" trovato (ID ${proj.id}).`;
+            toast(`Todoist connesso al progetto "${proj.name}"!`);
+          } catch (err) {
+            if (hint) hint.textContent = `⚠️ ${err.message}`;
+            toast(`Todoist: ${err.message}`);
+          } finally {
+            testTodoistBtn.disabled = false;
+            testTodoistBtn.textContent = "🔄 Verifica Progetto";
+          }
+        });
+      }
+
       document.getElementById("resetCalColorsBtn").addEventListener("click", () => {
         DEFAULT_CALS.forEach(def => { draftColors[def.id] = def.color; });
         paintCalColorList();
@@ -9657,16 +10437,24 @@
         const nextClientId = document.getElementById("setClientId").value.trim();
         const nextGeminiKey = (document.getElementById("setGeminiKey")?.value || "").trim();
         const nextGeminiModel = normalizeGeminiModelId(document.getElementById("setGeminiModel")?.value || DEFAULT_GEMINI_MODEL);
+        const nextTodoistToken = (document.getElementById("setTodoistToken")?.value || "").trim();
+        const nextTodoistProjName = (document.getElementById("setTodoistProjectName")?.value || "Spesa Famiglia").trim() || "Spesa Famiglia";
 
         if (nextAccount && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextAccount)) {
           toast("Inserisci un indirizzo email Google valido (oppure lascia vuoto).");
           return;
         }
 
+        const todoistChanged = nextTodoistToken !== (state.todoistToken || "") || nextTodoistProjName !== (state.todoistProjectName || "Spesa Famiglia");
         state.account = nextAccount;
         state.clientId = nextClientId;
         state.geminiApiKey = nextGeminiKey;
         state.geminiModel = nextGeminiModel;
+        state.todoistToken = nextTodoistToken;
+        state.todoistProjectName = nextTodoistProjName;
+        if (todoistChanged) {
+          state.todoistProjectId = "";
+        }
         const sndChk = document.getElementById("setSoundAlertsChk");
         if (sndChk) state.soundAlertsEnabled = Boolean(sndChk.checked);
         const voxChk = document.getElementById("setVoiceAlertsChk");
@@ -9691,10 +10479,16 @@
         renderAll();
         toast("Impostazioni salvate.");
         if (state.clientId) await syncCalendarsFromGoogle(true);
+        if (state.todoistToken && todoistChanged) {
+          await syncTodoistShoppingList({ quiet: false });
+        }
       });
 
       document.getElementById("syncNowBtn").addEventListener("click", async () => {
         await syncCalendarsFromGoogle(true);
+        if (state.todoistToken) {
+          await syncTodoistShoppingList({ quiet: true });
+        }
       });
 
       document.getElementById("frameFileInput").addEventListener("change", e => { addPhotoFiles(e.target.files); e.target.value = ""; });
@@ -10388,21 +11182,26 @@
           const text = String(args.text || "").trim();
           if (!text) return { ok: false, error: "Descrizione mancante." };
           const type = ["spesa", "scadenza", "tassa", "impegno"].includes(args.type) ? args.type : "spesa";
-          state.tasks.unshift({
+          const newTask = {
             id: uid(),
             type,
             text,
             amount: Number.isFinite(Number(args.amount)) ? Math.max(0, Number(args.amount)) : 0,
             dueDate: typeof args.dueDate === "string" ? args.dueDate : "",
-            done: false
-          });
+            done: false,
+            todoistId: ""
+          };
+          state.tasks.unshift(newTask);
           save();
-          if (type === "spesa") scheduleShoppingCalendarSync();
-          if (document.getElementById("pageSheetOverlay").classList.contains("open") && ["spesa", "riepilogo"].includes(currentActiveSheet)) {
+          if (type === "spesa") {
+            scheduleShoppingCalendarSync();
+            if (state.todoistToken) pushTodoistNewItem(newTask);
+          }
+          if (document.getElementById("pageSheetOverlay").classList.contains("open") && ["spesa", "tasse", "riepilogo"].includes(currentActiveSheet)) {
             openPageSheet(currentActiveSheet);
           }
           toast(`Aggiunto a ${type}: ${text}`);
-          return { ok: true, message: `Voce "${text}" aggiunta in ${type}${type === "spesa" ? " e aggiornata su Pasti_Casa" : ""}.` };
+          return { ok: true, message: `Voce "${text}" aggiunta in ${type}${type === "spesa" ? " e sincronizzata" : ""}.` };
         }
 
         if (name === "reward_kid_points") {
