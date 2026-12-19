@@ -20,6 +20,7 @@
       --ok: #22c55e;
       --danger: #ef4444;
       --radius: 16px;
+      --ui-font-scale: 1;
     }
 
     :root[data-theme="light"] {
@@ -33,17 +34,38 @@
       --text-soft: #334155;
       --muted: #64748b;
     }
+    :root[data-theme="cream"] {
+      --bg-app: #fef9d7;
+      --bg-panel: #fffdf0;
+      --bg-panel-2: #f7ecc1;
+      --bg-input: #fffef7;
+      --border: rgba(146, 108, 22, 0.22);
+      --border-strong: rgba(146, 108, 22, 0.38);
+      --text: #1e293b;
+      --text-soft: #334155;
+      --muted: #64748b;
+      --accent: #4f46e5;
+      --accent-hover: #4338ca;
+    }
     :root[data-theme="light"] .ev-bubble,
-    :root[data-theme="light"] .hr-pill {
+    :root[data-theme="light"] .hr-pill,
+    :root[data-theme="cream"] .ev-bubble,
+    :root[data-theme="cream"] .hr-pill {
       background: rgba(255, 255, 255, 0.96);
       color: #0f172a;
     }
     :root[data-theme="light"] .ev-title,
-    :root[data-theme="light"] .hr-pill {
+    :root[data-theme="light"] .hr-pill,
+    :root[data-theme="cream"] .ev-title,
+    :root[data-theme="cream"] .hr-pill {
       color: #0f172a;
     }
     :root[data-theme="light"] .hour-tbl th {
       background: #e2e8f0;
+      color: #0f172a;
+    }
+    :root[data-theme="cream"] .hour-tbl th {
+      background: #f3e6ae;
       color: #0f172a;
     }
 
@@ -103,6 +125,7 @@
       display: flex;
       flex-direction: column;
       gap: 12px;
+      zoom: var(--ui-font-scale, 1);
     }
 
     /* COMPACT & COLLAPSIBLE HEADER / NAV / FILTERS */
@@ -139,7 +162,8 @@
       text-transform: uppercase;
       color: #facc15;
     }
-    :root[data-theme="light"] .saint-lbl {
+    :root[data-theme="light"] .saint-lbl,
+    :root[data-theme="cream"] .saint-lbl {
       color: #b45309;
     }
     .saint-name {
@@ -306,7 +330,8 @@
       color: #a5b4fc;
     }
 
-    :root[data-theme="light"] .date-dow { color: #4338ca; }
+    :root[data-theme="light"] .date-dow,
+    :root[data-theme="cream"] .date-dow { color: #4338ca; }
 
     .date-str {
       font-size: 20px;
@@ -347,6 +372,9 @@
     :root[data-theme="light"] .btn:hover {
       background: #cbd5e1;
     }
+    :root[data-theme="cream"] .btn:hover {
+      background: #efe09e;
+    }
 
     .btn-sm { min-height: 42px; padding: 7px 12px; font-size: 14.5px; }
     .btn-xs { min-height: 38px; padding: 6px 10px; font-size: 13.5px; }
@@ -363,35 +391,35 @@
       border-color: rgba(239, 68, 68, 0.45);
       color: #fca5a5;
     }
-    :root[data-theme="light"] .btn-yt { color: #b91c1c; }
+    :root[data-theme="light"] .btn-yt, :root[data-theme="cream"] .btn-yt { color: #b91c1c; }
 
     .btn-live {
       background: rgba(56, 189, 248, 0.16);
       border-color: rgba(56, 189, 248, 0.45);
       color: #7dd3fc;
     }
-    :root[data-theme="light"] .btn-live { color: #0369a1; }
+    :root[data-theme="light"] .btn-live, :root[data-theme="cream"] .btn-live { color: #0369a1; }
 
     .btn-frame {
       background: rgba(168, 85, 247, 0.16);
       border-color: rgba(168, 85, 247, 0.45);
       color: #d8b4fe;
     }
-    :root[data-theme="light"] .btn-frame { color: #6b21a8; }
+    :root[data-theme="light"] .btn-frame, :root[data-theme="cream"] .btn-frame { color: #6b21a8; }
 
     .btn-backup {
       background: rgba(20, 184, 166, 0.16);
       border-color: rgba(20, 184, 166, 0.45);
       color: #5eead4;
     }
-    :root[data-theme="light"] .btn-backup { color: #0f766e; }
+    :root[data-theme="light"] .btn-backup, :root[data-theme="cream"] .btn-backup { color: #0f766e; }
 
     .btn-danger {
       background: rgba(239, 68, 68, 0.16);
       border-color: rgba(239, 68, 68, 0.45);
       color: #fca5a5;
     }
-    :root[data-theme="light"] .btn-danger { color: #b91c1c; }
+    :root[data-theme="light"] .btn-danger, :root[data-theme="cream"] .btn-danger { color: #b91c1c; }
 
     .status-pill {
       display: inline-flex;
@@ -641,6 +669,11 @@
       background: #cbd5e1;
       border-color: var(--accent);
     }
+    :root[data-theme="cream"] .chip.active {
+      color: #0f172a;
+      background: #eedc97;
+      border-color: var(--accent);
+    }
 
     .chip-dot {
       width: 11px;
@@ -715,9 +748,15 @@
       border-color: var(--accent);
       color: #c7d2fe;
     }
-    :root[data-theme="light"] .dock-pill-btn.is-open {
+    :root[data-theme="light"] .dock-pill-btn.is-open,
+    :root[data-theme="cream"] .dock-pill-btn.is-open {
       color: #3730a3;
       background: rgba(79, 70, 229, 0.14);
+    }
+    .dock-section-btn.active {
+      background: var(--accent);
+      border-color: transparent;
+      color: #ffffff;
     }
 
     .dock-badge-count {
@@ -843,7 +882,8 @@
       border: 1px solid rgba(99, 102, 241, 0.4);
     }
 
-    :root[data-theme="light"] .badge {
+    :root[data-theme="light"] .badge,
+    :root[data-theme="cream"] .badge {
       color: #3730a3;
       background: rgba(79, 70, 229, 0.12);
     }
@@ -884,7 +924,8 @@
       border-color: rgba(239, 68, 68, 0.34);
     }
 
-    :root[data-theme="light"] .day-box.weekend {
+    :root[data-theme="light"] .day-box.weekend,
+    :root[data-theme="cream"] .day-box.weekend {
       background: linear-gradient(180deg, rgba(239, 68, 68, 0.11) 0%, rgba(239, 68, 68, 0.04) 100%), var(--bg-panel-2);
       border-color: rgba(220, 38, 38, 0.30);
     }
@@ -893,7 +934,8 @@
       color: #fca5a5;
     }
 
-    :root[data-theme="light"] .day-box.weekend .day-lbl {
+    :root[data-theme="light"] .day-box.weekend .day-lbl,
+    :root[data-theme="cream"] .day-box.weekend .day-lbl {
       color: #dc2626;
     }
 
@@ -902,7 +944,8 @@
       color: #fca5a5;
     }
 
-    :root[data-theme="light"] .hour-tbl th.weekend-col {
+    :root[data-theme="light"] .hour-tbl th.weekend-col,
+    :root[data-theme="cream"] .hour-tbl th.weekend-col {
       background: rgba(239, 68, 68, 0.14);
       color: #b91c1c;
     }
@@ -1068,6 +1111,7 @@
       display: flex;
       flex-direction: column;
       gap: 16px;
+      zoom: var(--ui-font-scale, 1);
     }
 
     .page-sheet-top {
@@ -1109,7 +1153,7 @@
     }
 
     :root { color-scheme: dark; }
-    :root[data-theme="light"] { color-scheme: light; }
+    :root[data-theme="light"], :root[data-theme="cream"] { color-scheme: light; }
 
     input[type="date"]::-webkit-calendar-picker-indicator,
     input[type="time"]::-webkit-calendar-picker-indicator {
@@ -1129,7 +1173,9 @@
     }
 
     :root[data-theme="light"] input[type="date"]::-webkit-calendar-picker-indicator,
-    :root[data-theme="light"] input[type="time"]::-webkit-calendar-picker-indicator {
+    :root[data-theme="light"] input[type="time"]::-webkit-calendar-picker-indicator,
+    :root[data-theme="cream"] input[type="date"]::-webkit-calendar-picker-indicator,
+    :root[data-theme="cream"] input[type="time"]::-webkit-calendar-picker-indicator {
       filter: none;
       opacity: 0.85;
     }
@@ -1197,7 +1243,8 @@
       flex-shrink: 0;
     }
 
-    :root[data-theme="light"] .tag {
+    :root[data-theme="light"] .tag,
+    :root[data-theme="cream"] .tag {
       color: #3730a3;
     }
 
@@ -1272,7 +1319,8 @@
       color: #a5b4fc;
     }
 
-    :root[data-theme="light"] .day-meal-hdr { color: #4338ca; }
+    :root[data-theme="light"] .day-meal-hdr,
+    :root[data-theme="cream"] .day-meal-hdr { color: #4338ca; }
 
     .meal-slot {
       display: flex;
@@ -1497,7 +1545,8 @@
     .giorgia-card .kid-big-name {
       color: #7dd3fc;
     }
-    :root[data-theme="light"] .giorgia-card .kid-big-name {
+    :root[data-theme="light"] .giorgia-card .kid-big-name,
+    :root[data-theme="cream"] .giorgia-card .kid-big-name {
       color: #0369a1;
     }
 
@@ -1519,7 +1568,8 @@
       border-color: rgba(250, 204, 21, 0.65);
       color: #fde047;
     }
-    :root[data-theme="light"] .giorgia-card .kid-bday-pill:not(.is-birthday) {
+    :root[data-theme="light"] .giorgia-card .kid-bday-pill:not(.is-birthday),
+    :root[data-theme="cream"] .giorgia-card .kid-bday-pill:not(.is-birthday) {
       color: #0369a1;
       background: rgba(250, 204, 21, 0.25);
     }
@@ -1693,7 +1743,8 @@
       color: #facc15;
     }
 
-    :root[data-theme="light"] .kid-stat-val { color: #d97706; }
+    :root[data-theme="light"] .kid-stat-val,
+    :root[data-theme="cream"] .kid-stat-val { color: #d97706; }
 
     .kid-stat-lbl {
       font-size: 13.5px;
@@ -1806,6 +1857,7 @@
       border: 2px solid var(--border-strong);
       border-radius: 20px;
       padding: 20px;
+      zoom: var(--ui-font-scale, 1);
     }
 
     .modal-top {
@@ -2587,13 +2639,9 @@
         </div>
       </header>
 
-      <!-- BARRA COMPATTA A SCOMPARSA PER SEZIONI E FILTRI CALENDARIO -->
+      <!-- BARRA COMPATTA SEZIONI E FILTRI CALENDARIO -->
       <div class="quick-dock-bar" id="quickDockBar">
         <div class="dock-group">
-          <button class="dock-pill-btn" id="toggleNavDrawerBtn" type="button" aria-expanded="false">
-            <span id="activeSectionBadge">📅 Calendario</span>
-            <span id="navDrawerArrow">▾ Sezioni</span>
-          </button>
           <button class="dock-pill-btn" id="toggleFilterDrawerBtn" type="button" aria-expanded="false">
             <span>🔍 Filtri Calendari</span>
             <span class="dock-badge-count" id="activeFiltersCountBadge">10/10</span>
@@ -2601,26 +2649,17 @@
           </button>
         </div>
 
-        <div class="dock-group">
-          <button class="btn btn-xs" id="quickTodayDockBtn" type="button" title="Apri Riepilogo di Oggi">📊 Oggi</button>
-          <button class="btn btn-xs" id="quickSpesaDockBtn" type="button" title="Apri Lista della Spesa">🛒 Spesa</button>
-          <button class="btn btn-xs" id="quickTasseDockBtn" type="button" title="Apri Tasse e Pagamenti mensili">💶 Tasse</button>
-          <button class="btn btn-xs" id="quickDiffDockBtn" type="button" title="Cosa esporre stasera">♻️ Differenziata</button>
-          <button class="btn btn-xs" id="quickPremiDockBtn" type="button" title="Premi bambini">🌟 Premi</button>
+        <div class="dock-group" id="dockSectionsGroup" aria-label="Sezioni Hub Famiglia">
+          <button class="btn btn-xs dock-section-btn active" data-view="calendario" type="button" title="Vista Calendario">📅 Calendario</button>
+          <button class="btn btn-xs dock-section-btn" data-view="riepilogo" id="quickTodayDockBtn" type="button" title="Apri Riepilogo di Oggi">📊 Oggi</button>
+          <button class="btn btn-xs dock-section-btn" data-view="spesa" id="quickSpesaDockBtn" type="button" title="Apri Lista della Spesa">🛒 Spesa</button>
+          <button class="btn btn-xs dock-section-btn" data-view="tasse" id="quickTasseDockBtn" type="button" title="Apri Tasse e Pagamenti mensili">💶 Tasse</button>
+          <button class="btn btn-xs dock-section-btn" data-view="pasti" id="quickPastiDockBtn" type="button" title="Apri Pasti della Settimana">🍽️ Pasti</button>
+          <button class="btn btn-xs dock-section-btn" data-view="pulizie" id="quickPulizieDockBtn" type="button" title="Apri Pulizie e Punti">🧹 Pulizie</button>
+          <button class="btn btn-xs dock-section-btn" data-view="differenziata" id="quickDiffDockBtn" type="button" title="Cosa esporre stasera">♻️ Differenziata</button>
+          <button class="btn btn-xs dock-section-btn" data-view="premi" id="quickPremiDockBtn" type="button" title="Premi bambini">🌟 Premi</button>
         </div>
       </div>
-
-      <!-- SCHEDE PRINCIPALI (COLLASSABILI) -->
-      <nav class="nav-bar collapsible-drawer is-collapsed" id="navDrawer" aria-label="Sezioni Hub Famiglia">
-        <button class="nav-tab active" data-view="calendario" type="button">📅 Calendario</button>
-        <button class="nav-tab today-tab" data-view="riepilogo" type="button">📊 Riepilogo Oggi</button>
-        <button class="nav-tab kids-tab" data-view="premi" type="button">🌟 Premi Bambini</button>
-        <button class="nav-tab" data-view="pasti" type="button">🍽️ Pasti Settimana</button>
-        <button class="nav-tab diff-tab" data-view="differenziata" type="button">♻️ Differenziata</button>
-        <button class="nav-tab" data-view="pulizie" type="button">🧹 Pulizie &amp; Punti</button>
-        <button class="nav-tab" data-view="spesa" type="button">🛒 Lista della Spesa</button>
-        <button class="nav-tab" data-view="tasse" type="button">💶 Tasse &amp; Pagamenti</button>
-      </nav>
 
       <!-- SUBCALENDAR CHIPS (COLLASSABILI) -->
       <section class="filter-bar compact-mode collapsible-drawer is-collapsed" id="filterDrawer">
@@ -2922,6 +2961,19 @@
             <button class="btn btn-sm" id="testTodoistBtn" type="button" title="Verifica il Token e rileva il progetto su Todoist">🔄 Verifica Progetto</button>
           </div>
           <span class="hint" id="setTodoistStatusHint" style="font-size:13px;">Salvato solo in locale su questo dispositivo (esportabile nel Backup JSON). Lascia invariato "Spesa Famiglia" se il progetto si chiama così.</span>
+        </div>
+        <div class="field full">
+          <label class="lbl">Dimensione Testo Interfaccia</label>
+          <div class="slider-box">
+            <div class="slider-row">
+              <span>Scala Caratteri (leggibilità da lontano)</span>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <strong id="setFontScaleLbl">100%</strong>
+                <button class="btn btn-xs" id="resetFontScaleBtn" type="button">↺ 100%</button>
+              </div>
+            </div>
+            <input class="touch-slider" id="setFontScaleSlider" type="range" min="0.85" max="1.35" step="0.05" value="1" />
+          </div>
         </div>
         <div class="field full">
           <label class="lbl">Avvisi Sonori Tablet (Promemoria Impegni)</label>
@@ -3316,6 +3368,16 @@
         return cleaned.length > 0 ? cleaned : makeDefaultSupermarketCatalog();
       }
 
+      function makeDefaultQuickShoppingChips() {
+        return ["Latte", "Biscotti", "Pane", "Acqua naturale", "Acqua frizzante", "Frutta & Verdura mista", "Uova", "Carta igienica"];
+      }
+
+      function normalizeQuickShoppingChips(raw) {
+        if (!Array.isArray(raw)) return makeDefaultQuickShoppingChips();
+        const cleaned = raw.map(x => String(x || "").trim()).filter(Boolean);
+        return cleaned;
+      }
+
       function resolveRewardAvatar(titleText, explicitEmoji = "") {
         if (explicitEmoji) {
           const matchedByEm = REWARD_AVATARS.find(x => x.emoji === explicitEmoji);
@@ -3358,6 +3420,7 @@
           voiceAlertsEnabled: true,
           lastSync: "",
           theme: "dark",
+          fontScale: 1,
           spanDays: 3,
           weather: { city: "Floridia", lat: 37.0819, lon: 15.1517 },
           calView: "fc",
@@ -3409,6 +3472,7 @@
           },
           rewardPresets: makeDefaultRewardPresets(),
           supermarketCatalog: makeDefaultSupermarketCatalog(),
+          quickShoppingChips: makeDefaultQuickShoppingChips(),
           sharedReward: null,
           kidsChallenges: [
             { id: "ch1", title: "Lavare i denti mattina e sera", pts: 2, star: 0, doneBy: [] },
@@ -3511,7 +3575,11 @@
           soundAlertsEnabled: typeof p.soundAlertsEnabled === "boolean" ? p.soundAlertsEnabled : true,
           voiceAlertsEnabled: typeof p.voiceAlertsEnabled === "boolean" ? p.voiceAlertsEnabled : true,
           lastSync: preserveEvents ? (state?.lastSync || p.lastSync || "") : (p.lastSync || ""),
-          theme: ["dark", "light", "sepia"].includes(p.theme) ? p.theme : "dark",
+          theme: ["dark", "light", "cream", "sepia"].includes(p.theme) ? p.theme : "dark",
+          fontScale: (() => {
+            const fs = Number(p.fontScale);
+            return Number.isFinite(fs) ? Math.min(1.35, Math.max(0.85, Math.round(fs * 20) / 20)) : 1;
+          })(),
           spanDays: [1, 3, 7].includes(Number(p.spanDays)) ? Number(p.spanDays) : 3,
           weather: {
             city: (p.weather?.city || "Floridia").trim() || "Floridia",
@@ -3578,6 +3646,7 @@
           },
           rewardPresets: normalizePresets(p.rewardPresets),
           supermarketCatalog: normalizeSupermarketCatalog(p.supermarketCatalog),
+          quickShoppingChips: normalizeQuickShoppingChips(p.quickShoppingChips),
           sharedReward: p.sharedReward && p.sharedReward.title && Number(p.sharedReward.cost) > 0
             ? {
                 title: String(p.sharedReward.title),
@@ -3682,6 +3751,7 @@
           soundAlertsEnabled: state.soundAlertsEnabled !== false,
           voiceAlertsEnabled: state.voiceAlertsEnabled !== false,
           theme: state.theme,
+          fontScale: Number(state.fontScale) || 1,
           spanDays: state.spanDays,
           weather: state.weather,
           calView: state.calView,
@@ -3707,6 +3777,7 @@
           kids: state.kids,
           rewardPresets: state.rewardPresets,
           supermarketCatalog: normalizeSupermarketCatalog(state.supermarketCatalog),
+          quickShoppingChips: normalizeQuickShoppingChips(state.quickShoppingChips),
           sharedReward: state.sharedReward,
           kidsChallenges: state.kidsChallenges,
           rewardsHistory: state.rewardsHistory,
@@ -4900,6 +4971,11 @@
         }
 
         const localCal = getCal(item.calendarId);
+        if (localCal.id === "Pasti_Casa" && !localCal.googleId) {
+          item.pendingSync = true;
+          item._pushError = `Calendario "${localCal.label}" non trovato su questo account Google.`;
+          return false;
+        }
         const targetCalId = localCal.googleId || (localCal.id === "alessandra.prestipino@gmail.com" ? "alessandra.prestipino@gmail.com" : "primary");
 
         if (localCal.googleAccessRole === "reader" || localCal.googleAccessRole === "freeBusyReader") {
@@ -5236,7 +5312,15 @@
           if (!mealsCal?.googleId) {
             try { await refreshGoogleCalendarMappings(); } catch (_) {}
           }
-          const targetCalId = mealsCal?.googleId || "primary";
+          const targetCalId = mealsCal?.googleId || "";
+          if (!targetCalId) {
+            ev.pendingSync = true;
+            ev._pushError = "Calendario Pasti_Casa non trovato su questo account Google.";
+            save();
+            updateSpesaCalendarSyncBadge();
+            if (!quiet) toast("Calendario Pasti_Casa non trovato su questo account Google.");
+            return false;
+          }
 
           if (!ev.googleEventId) {
             const remote = await findRemoteShoppingEventOnGoogle(targetCalId);
@@ -6194,29 +6278,18 @@
       }
 
       function applyCollapsibleChromeUi() {
-        const navOpen = Boolean(state.uiNavOpen);
         const filtersOpen = Boolean(state.uiFiltersOpen);
         const zen = Boolean(state.uiZenMode);
 
         document.body.classList.toggle("zen-clean", zen);
         const topbar = document.getElementById("mainTopbar");
-        if (topbar) topbar.classList.toggle("compact-clock", !navOpen && !filtersOpen);
+        if (topbar) topbar.classList.toggle("compact-clock", !filtersOpen);
 
         const quickDock = document.getElementById("quickDockBar");
-        const navDrawer = document.getElementById("navDrawer");
         const filterDrawer = document.getElementById("filterDrawer");
 
         if (quickDock) quickDock.style.display = zen ? "none" : "flex";
-        if (navDrawer) navDrawer.classList.toggle("is-collapsed", zen || !navOpen);
         if (filterDrawer) filterDrawer.classList.toggle("is-collapsed", zen || !filtersOpen);
-
-        const navBtn = document.getElementById("toggleNavDrawerBtn");
-        const navArr = document.getElementById("navDrawerArrow");
-        if (navBtn) {
-          navBtn.classList.toggle("is-open", navOpen && !zen);
-          navBtn.setAttribute("aria-expanded", String(navOpen && !zen));
-        }
-        if (navArr) navArr.textContent = navOpen ? "▴ Chiudi" : "▾ Sezioni";
 
         const fltBtn = document.getElementById("toggleFilterDrawerBtn");
         const fltArr = document.getElementById("filterDrawerArrow");
@@ -6801,19 +6874,7 @@
       // ============================================================
       function updateNavTabs(activeKey) {
         currentActiveSheet = activeKey;
-        const labels = {
-          calendario: "📅 Calendario",
-          riepilogo: "📊 Riepilogo Oggi",
-          premi: "🌟 Premi Bambini",
-          pasti: "🍽️ Pasti Settimana",
-          differenziata: "♻️ Differenziata",
-          pulizie: "🧹 Pulizie & Punti",
-          spesa: "🛒 Lista della Spesa",
-          tasse: "💶 Tasse & Pagamenti"
-        };
-        const badge = document.getElementById("activeSectionBadge");
-        if (badge && labels[activeKey]) badge.textContent = labels[activeKey];
-        document.querySelectorAll(".nav-tab").forEach(btn => {
+        document.querySelectorAll(".nav-tab, .dock-section-btn").forEach(btn => {
           btn.classList.toggle("active", btn.dataset.view === activeKey);
         });
       }
@@ -8744,7 +8805,8 @@
           const totalAll = spesaTasks.reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
           const totalPaid = spesaTasks.filter(t => t.done).reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
           const totalDue = Math.max(0, totalAll - totalPaid);
-          const quickItems = ["Latte", "Biscotti", "Pane", "Acqua naturale", "Acqua frizzante", "Frutta & Verdura mista", "Uova", "Carta igienica"];
+          state.quickShoppingChips = normalizeQuickShoppingChips(state.quickShoppingChips);
+          const quickItems = state.quickShoppingChips;
 
           bodyEl.innerHTML = `
             <div class="totals-strip">
@@ -8761,6 +8823,7 @@
                   <span class="hint" id="spesaSyncStatusLbl" style="font-size:13px; font-weight:700;">—</span>
                 </div>
                 <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button class="btn btn-sm btn-live" id="sheetSpesaGeminiBtn" type="button">✨ Parla con Gemini</button>
                   <button class="btn btn-sm btn-primary" id="sheetSyncTodoistBtn" type="button" title="Sincronizza lista bidirezionale con Todoist">${state.todoistToken ? "✅ Sync Todoist" : "⚙️ Configura Todoist"}</button>
                   <button class="btn btn-sm" id="sheetSyncSpesaCalBtn" type="button" title="Invia/aggiorna subito l'evento di oggi su Pasti_Casa">📅 Sync Pasti_Casa</button>
                   <button class="btn btn-sm" id="sheetImportSpesaCalBtn" type="button" title="Leggi le modifiche fatte da telefono nell'evento Pasti_Casa">📥 Leggi da Pasti_Casa</button>
@@ -8774,7 +8837,7 @@
                   <select class="select" id="sheetSupermarketSelect" aria-label="Tendina prodotti supermercato" style="flex:1;">
                     ${buildSupermarketOptionsHtml()}
                   </select>
-                  <button class="btn btn-sm" id="sheetManageSupermarketBtn" type="button" title="Aggiungi o rimuovi alimenti e categorie nella tendina">⚙️ Gestisci</button>
+                  <button class="btn btn-sm" id="sheetManageSupermarketBtn" type="button" title="Gestisci fumetti rapidi, alimenti e categorie nella tendina">⚙️ Gestisci</button>
                 </div>
                 <div style="display:flex; gap:8px;">
                   <input class="input" id="sheetQuickSpesaInput" type="text" placeholder="Scrivi altro prodotto (es. Pesto, Zucchero)..." />
@@ -8782,8 +8845,10 @@
                 </div>
               </div>
 
-              <div class="quick-chips-row">
-                ${quickItems.map(q => `<button class="quick-chip sheet-qtask" data-q="${esc(q)}" type="button">+ ${esc(q)}</button>`).join("")}
+              <div class="quick-chips-row" id="sheetQuickChipsContainer">
+                ${quickItems.length === 0
+                  ? `<span class="hint" style="font-size:13.5px;">Nessun fumetto rapido configurato. Premi ⚙️ Gestisci per aggiungerne.</span>`
+                  : quickItems.map(q => `<button class="quick-chip sheet-qtask" data-q="${esc(q)}" type="button">+ ${esc(q)}</button>`).join("")}
               </div>
               ${legacyOtherCount > 0 ? `<div style="margin-top:10px;"><button class="btn btn-xs" id="spesaGoTasseBtn" type="button">💶 Hai ${legacyOtherCount} vecchie scadenze nella sezione Tasse &amp; Pagamenti &rarr;</button></div>` : ""}
             </div>
@@ -8902,10 +8967,32 @@
           const openSupermarketCatalogModal = () => {
             const renderCatalogEditor = (body) => {
               const cats = state.supermarketCatalog || [];
+              const qChips = normalizeQuickShoppingChips(state.quickShoppingChips);
               const catOpts = cats.map((c, idx) => `<option value="${idx}">${esc(c.group)}</option>`).join("");
               body.innerHTML = `
                 <div class="field full" style="background:var(--bg-panel-2); border:1.5px solid var(--border); border-radius:12px; padding:10px;">
-                  <span class="lbl">Aggiungi un nuovo prodotto in una categoria</span>
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <span class="lbl">💬 Fumetti Aggiunta Rapida (${qChips.length})</span>
+                    <button class="btn btn-xs btn-danger" id="supResetQuickBtn" type="button">↺ Fumetti Default</button>
+                  </div>
+                  <div style="display:flex; gap:8px; margin-top:6px;">
+                    <input class="input" id="supNewQuickInp" type="text" placeholder="Es. Biscotti Plasmon, Nutella..." style="flex:1;" />
+                    <button class="btn btn-sm btn-primary" id="supAddQuickBtn" type="button">+ Fumetto</button>
+                  </div>
+                  <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;">
+                    ${qChips.length === 0
+                      ? `<span class="hint" style="font-size:13px;">Nessun fumetto rapido presente</span>`
+                      : qChips.map((qc, qIdx) => `
+                          <span class="chip" style="min-height:32px; padding:4px 10px; font-size:13px; gap:6px;">
+                            <span>+ ${esc(qc)}</span>
+                            <button type="button" class="x-btn sup-del-quick" data-qidx="${qIdx}" style="width:22px; height:22px; min-height:22px; font-size:14px; border:none;">&times;</button>
+                          </span>
+                        `).join("")}
+                  </div>
+                </div>
+
+                <div class="field full" style="background:var(--bg-panel-2); border:1.5px solid var(--border); border-radius:12px; padding:10px;">
+                  <span class="lbl">🛒 Aggiungi un prodotto nella tendina</span>
                   <div style="display:grid; grid-template-columns: 1fr 1fr auto; gap:8px; margin-top:6px;">
                     <select class="select" id="supCatTargetSel">${catOpts}</select>
                     <input class="input" id="supNewItemInp" type="text" placeholder="Es. Biscotti Plasmon..." />
@@ -8922,7 +9009,7 @@
                   </div>
                 </div>
 
-                <div class="field full" style="max-height:340px; overflow-y:auto; display:flex; flex-direction:column; gap:10px; padding-right:4px;">
+                <div class="field full" style="max-height:280px; overflow-y:auto; display:flex; flex-direction:column; gap:10px; padding-right:4px;">
                   ${cats.map((c, cIdx) => `
                     <div style="border:1px solid var(--border); border-radius:12px; padding:10px; background:var(--bg-panel);">
                       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
@@ -8943,6 +9030,42 @@
                   `).join("")}
                 </div>
               `;
+
+              const addQuickChip = () => {
+                const val = (body.querySelector("#supNewQuickInp")?.value || "").trim();
+                if (!val) { toast("Scrivi il nome del fumetto rapido."); return; }
+                const arr = normalizeQuickShoppingChips(state.quickShoppingChips);
+                if (arr.some(x => x.toLowerCase() === val.toLowerCase())) {
+                  toast("Fumetto già presente.");
+                  return;
+                }
+                arr.push(val);
+                state.quickShoppingChips = arr;
+                save();
+                renderCatalogEditor(body);
+                toast(`Fumetto "+ ${val}" aggiunto.`);
+              };
+
+              body.querySelector("#supAddQuickBtn")?.addEventListener("click", addQuickChip);
+              body.querySelector("#supNewQuickInp")?.addEventListener("keydown", (e) => {
+                if (e.key === "Enter") { e.preventDefault(); addQuickChip(); }
+              });
+              body.querySelector("#supResetQuickBtn")?.addEventListener("click", () => {
+                state.quickShoppingChips = makeDefaultQuickShoppingChips();
+                save();
+                renderCatalogEditor(body);
+                toast("Fumetti rapidi ripristinati.");
+              });
+              body.querySelectorAll(".sup-del-quick").forEach(btn => {
+                btn.addEventListener("click", () => {
+                  const qi = parseInt(btn.dataset.qidx, 10);
+                  const arr = normalizeQuickShoppingChips(state.quickShoppingChips);
+                  arr.splice(qi, 1);
+                  state.quickShoppingChips = arr;
+                  save();
+                  renderCatalogEditor(body);
+                });
+              });
 
               const addProd = () => {
                 const cIdx = parseInt(body.querySelector("#supCatTargetSel")?.value, 10);
@@ -9026,6 +9149,13 @@
           };
 
           document.getElementById("sheetManageSupermarketBtn")?.addEventListener("click", openSupermarketCatalogModal);
+          document.getElementById("sheetSpesaGeminiBtn")?.addEventListener("click", () => {
+            openGeminiModal();
+            const inp = document.getElementById("geminiPromptInput");
+            if (inp) {
+              inp.placeholder = "Es. Aggiungi latte, biscotti e uova alla lista della spesa (oppure usa 🎙️ Parla)...";
+            }
+          });
 
           const quickInput = document.getElementById("sheetQuickSpesaInput");
           const quickBtn = document.getElementById("sheetQuickSpesaBtn");
@@ -9819,6 +9949,11 @@
         if (sndChk) sndChk.checked = state.soundAlertsEnabled !== false;
         const voxChk = document.getElementById("setVoiceAlertsChk");
         if (voxChk) voxChk.checked = state.voiceAlertsEnabled !== false;
+        const fsSlider = document.getElementById("setFontScaleSlider");
+        const fsLbl = document.getElementById("setFontScaleLbl");
+        const curScale = Number(state.fontScale) || 1;
+        if (fsSlider) fsSlider.value = String(curScale);
+        if (fsLbl) fsLbl.textContent = `${Math.round(curScale * 100)}%`;
         draftColors = {};
         state.calendars.forEach(c => { draftColors[c.id] = c.color; });
         paintCalColorList();
@@ -9849,18 +9984,25 @@
       }
 
       function closeSettings() {
+        applyFontScale(state.fontScale);
         document.getElementById("settingsModal").classList.remove("open");
       }
 
-      // THEME
-      const THEME_ORDER = ["dark", "light", "sepia"];
-      const THEME_LABELS = { dark: "Scuro", light: "Chiaro", sepia: "Seppia" };
+      // THEME & FONT SCALE
+      const THEME_ORDER = ["dark", "light", "cream", "sepia"];
+      const THEME_LABELS = { dark: "Scuro", light: "Chiaro", cream: "Giallino", sepia: "Seppia" };
 
       function applyTheme() {
         const t = THEME_LABELS[state.theme] ? state.theme : "dark";
         document.documentElement.setAttribute("data-theme", t);
         const btn = document.getElementById("themeBtn");
-        if (btn) btn.textContent = `Tema: ${THEME_LABELS[t]}`;
+        if (btn) btn.textContent = `🎨 Tema: ${THEME_LABELS[t]}`;
+      }
+
+      function applyFontScale(overrideScale = null) {
+        const raw = Number(overrideScale ?? state.fontScale ?? 1);
+        const clamped = Number.isFinite(raw) ? Math.min(1.35, Math.max(0.85, Math.round(raw * 20) / 20)) : 1;
+        document.documentElement.style.setProperty("--ui-font-scale", String(clamped));
       }
 
       function cycleTheme() {
@@ -10196,6 +10338,7 @@
       // RENDER ALL
       function renderAll() {
         applyTheme();
+        applyFontScale();
         applyCollapsibleChromeUi();
         updateAuthUi();
         updateSoundToggleUi();
@@ -10228,7 +10371,7 @@
         if (f) handleKidPhotoUpload("nicolo", f);
       });
 
-      document.querySelectorAll(".nav-tab").forEach(btn => {
+      document.querySelectorAll(".dock-section-btn").forEach(btn => {
         btn.addEventListener("click", () => {
           openPageSheet(btn.dataset.view);
         });
@@ -10258,12 +10401,6 @@
         });
       }
 
-      document.getElementById("toggleNavDrawerBtn")?.addEventListener("click", () => {
-        state.uiNavOpen = !state.uiNavOpen;
-        save();
-        applyCollapsibleChromeUi();
-      });
-
       document.getElementById("toggleFilterDrawerBtn")?.addEventListener("click", () => {
         state.uiFiltersOpen = !state.uiFiltersOpen;
         save();
@@ -10282,11 +10419,6 @@
         applyCollapsibleChromeUi();
       });
 
-      document.getElementById("quickTodayDockBtn")?.addEventListener("click", () => openPageSheet("riepilogo"));
-      document.getElementById("quickSpesaDockBtn")?.addEventListener("click", () => openPageSheet("spesa"));
-      document.getElementById("quickTasseDockBtn")?.addEventListener("click", () => openPageSheet("tasse"));
-      document.getElementById("quickDiffDockBtn")?.addEventListener("click", () => openPageSheet("differenziata"));
-      document.getElementById("quickPremiDockBtn")?.addEventListener("click", () => openPageSheet("premi"));
       document.getElementById("filterOnlyTasseBtn")?.addEventListener("click", filterCalendarOnlyTaxes);
       document.getElementById("filterShowAllCalsBtn")?.addEventListener("click", showAllCalendarsFilter);
 
@@ -10641,6 +10773,21 @@
         });
       }
 
+      const fontScaleSlider = document.getElementById("setFontScaleSlider");
+      const fontScaleLbl = document.getElementById("setFontScaleLbl");
+      if (fontScaleSlider) {
+        fontScaleSlider.addEventListener("input", () => {
+          const val = parseFloat(fontScaleSlider.value) || 1;
+          if (fontScaleLbl) fontScaleLbl.textContent = `${Math.round(val * 100)}%`;
+          applyFontScale(val);
+        });
+      }
+      document.getElementById("resetFontScaleBtn")?.addEventListener("click", () => {
+        if (fontScaleSlider) fontScaleSlider.value = "1";
+        if (fontScaleLbl) fontScaleLbl.textContent = "100%";
+        applyFontScale(1);
+      });
+
       document.getElementById("resetCalColorsBtn").addEventListener("click", () => {
         DEFAULT_CALS.forEach(def => { draftColors[def.id] = def.color; });
         paintCalColorList();
@@ -10675,6 +10822,11 @@
         if (sndChk) state.soundAlertsEnabled = Boolean(sndChk.checked);
         const voxChk = document.getElementById("setVoiceAlertsChk");
         if (voxChk) state.voiceAlertsEnabled = Boolean(voxChk.checked);
+        const fsSliderSave = document.getElementById("setFontScaleSlider");
+        if (fsSliderSave) {
+          const fsVal = parseFloat(fsSliderSave.value);
+          state.fontScale = Number.isFinite(fsVal) ? Math.min(1.35, Math.max(0.85, Math.round(fsVal * 20) / 20)) : 1;
+        }
         state.calendars.forEach(c => {
           if (draftColors[c.id]) c.color = draftColors[c.id];
         });
@@ -11161,7 +11313,7 @@
           "- Se un turno/evento inizia la sera e finisce la mattina dopo (es. 19:30 -> 07:00), imposta endDate al giorno successivo.",
           "- Per aggiungere impegni usa sempre create_calendar_event; per consultarli usa list_calendar_events.",
           "- Per aggiungere o modificare un pasto (colazione, spuntino, pranzo, merenda, cena) usa sempre set_meal (scegliendo 'alessandra' se riguarda la dieta di Alessandra, altrimenti 'famiglia'; se chiedono di metterlo anche sul calendario Pasti_Casa imposta syncToCalendar: true e date YYYY-MM-DD). Per leggere il menù usa get_weekly_meals.",
-          "- Per aggiungere articoli alla lista della spesa, tasse o scadenze usa add_shopping_or_task (le voci di spesa aggiornano automaticamente l'evento condiviso di oggi su Pasti_Casa)."
+          "- Per aggiungere alimenti o prodotti alla lista della spesa usa SEMPRE add_shopping_or_task con type='spesa' (MAI create_calendar_event) e scrivi nel campo 'text' SOLO il nome dell'alimento/prodotto (mai indirizzi email o nomi account)."
         ].join("\n");
       }
 
@@ -11395,8 +11547,8 @@
         }
 
         if (name === "add_shopping_or_task") {
-          const text = String(args.text || "").trim();
-          if (!text) return { ok: false, error: "Descrizione mancante." };
+          let text = String(args.text || "").replace(/\S+@\S+\.\S+/g, "").replace(/\s{2,}/g, " ").trim();
+          if (!text) return { ok: false, error: "Descrizione prodotto mancante o non valida." };
           const type = ["spesa", "scadenza", "tassa", "impegno"].includes(args.type) ? args.type : "spesa";
           const newTask = {
             id: uid(),
