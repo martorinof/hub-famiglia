@@ -3243,6 +3243,7 @@
           calendars: DEFAULT_CALS.map(c => ({ ...c, visible: true, googleId: null })),
           events: [],
           tasks: [],
+          shoppingCalEventId: "",
           weeklyMeals: normalizeWeeklyMeals(null),
           alessandraDietMeals: normalizeWeeklyMeals(null),
 
@@ -3412,6 +3413,7 @@
             dueDate: typeof t.dueDate === "string" ? t.dueDate : "",
             done: Boolean(t.done)
           })) : [],
+          shoppingCalEventId: typeof p.shoppingCalEventId === "string" ? p.shoppingCalEventId : "",
           weeklyMeals: normalizeWeeklyMeals(p.weeklyMeals, p.meals),
           alessandraDietMeals: normalizeWeeklyMeals(p.alessandraDietMeals, null),
           weeklyCleaning: (() => {
@@ -3550,6 +3552,7 @@
             visible: c.visible
           })),
           tasks: state.tasks,
+          shoppingCalEventId: state.shoppingCalEventId || "",
           weeklyMeals: state.weeklyMeals,
           alessandraDietMeals: state.alessandraDietMeals || normalizeWeeklyMeals(null),
           uiNavOpen: Boolean(state.uiNavOpen),
@@ -4613,6 +4616,18 @@
           // Push any locally created/pending events first so Sync never deletes them
           const pendingEvents = (state.events || []).filter(ev => ev && (!ev.googleEventId || ev.pendingSync));
           for (const pEv of pendingEvents) {
+            if ((pEv.notes || "").includes("[HUB_SPESA]") && !pEv.googleEventId) {
+              const pCal = getCal("Pasti_Casa");
+              const pCalId = pCal?.googleId;
+              if (pCalId) {
+                const existingRemote = await findRemoteShoppingEventOnGoogle(pCalId);
+                if (existingRemote?.id) {
+                  pEv.googleEventId = existingRemote.id;
+                  pEv.googleCalendarId = pCalId;
+                  state.shoppingCalEventId = existingRemote.id;
+                }
+              }
+            }
             const payloadCopy = { ...pEv, _pushDate: pEv.date };
             const okPush = await pushEventToGoogle(payloadCopy, Boolean(pEv.googleEventId), "single", null, { interactiveIfNeeded: false });
             if (okPush) {
@@ -4682,6 +4697,10 @@
           });
 
           state.events = [...syncedEvents, ...preservedPending];
+          const syncedShopEv = findLocalShoppingCalendarEvent();
+          if (syncedShopEv?.googleEventId) {
+            state.shoppingCalEventId = syncedShopEv.googleEventId;
+          }
           lastGoogleSyncAtMs = Date.now();
           state.lastSync = new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
           save();
@@ -4865,6 +4884,348 @@
           toast(`Eliminato in locale; errore Google: ${err.message}`);
           return false;
         }
+      }
+
+      // ============================================================
+      // SHOPPING LIST <-> PASTI_CASA GOOGLE CALENDAR SYNC
+      // ============================================================
+      const SHOPPING_CAL_MARKER = "[HUB_SPESA]";
+      let shoppingSyncTimer = null;
+      let shoppingSyncInFlight = false;
+      let shoppingSyncQueued = false;
+      let shoppingSyncInteractiveQueued = false;
+
+      function isShoppingCalendarEventObj(ev) {
+        if (!ev) return false;
+        if ((ev.notes || "").includes(SHOPPING_CAL_MARKER)) return true;
+        if (state.shoppingCalEventId && ev.googleEventId === state.shoppingCalEventId) return true;
+        return ev.calendarId === "Pasti_Casa" && String(ev.title || "").startsWith("🛒 Lista Spesa");
+      }
+
+      function findLocalShoppingCalendarEvent() {
+        const matches = (state.events || []).filter(isShoppingCalendarEventObj);
+        if (matches.length === 0) return null;
+        matches.sort((a, b) => {
+          const aHas = a.googleEventId ? 1 : 0;
+          const bHas = b.googleEventId ? 1 : 0;
+          if (aHas !== bHas) return bHas - aHas;
+          return (b.date || "").localeCompare(a.date || "");
+        });
+        const best = matches[0];
+        if (matches.length > 1) {
+          const dropSet = new Set(matches.slice(1));
+          state.events = state.events.filter(ev => !dropSet.has(ev));
+        }
+        return best;
+      }
+
+      function buildShoppingCalendarData() {
+        const todayIso = isoDate(new Date());
+        const spesaItems = (state.tasks || []).filter(t => t && t.type === "spesa");
+        const pending = spesaItems.filter(t => !t.done);
+        const done = spesaItems.filter(t => t.done);
+
+        let title = "🛒 Lista Spesa (Vuota)";
+        if (pending.length > 0) {
+          title = `🛒 Lista Spesa (${pending.length} da prendere)`;
+        } else if (done.length > 0) {
+          title = "🛒 Lista Spesa (Completata ✓)";
+        }
+
+        const fmtLine = (t, chk) => {
+          const amt = Number(t.amount) > 0 ? ` (€ ${Number(t.amount).toFixed(2)})` : "";
+          const due = t.dueDate ? ` [${t.dueDate}]` : "";
+          return `${chk} ${String(t.text || "").trim()}${amt}${due}`;
+        };
+
+        const blocks = [];
+        if (pending.length > 0) {
+          blocks.push(`🛒 DA COMPRARE (${pending.length}):\n${pending.map(t => fmtLine(t, "☐")).join("\n")}`);
+        }
+        if (done.length > 0) {
+          blocks.push(`✅ NEL CARRELLO (${done.length}):\n${done.map(t => fmtLine(t, "☑")).join("\n")}`);
+        }
+        if (blocks.length === 0) {
+          blocks.push("Nessun articolo in lista.");
+        }
+        blocks.push(SHOPPING_CAL_MARKER);
+
+        return {
+          todayIso,
+          title,
+          notes: blocks.join("\n\n"),
+          pendingCount: pending.length,
+          doneCount: done.length
+        };
+      }
+
+      function upsertLocalShoppingEvent() {
+        const mealsCal = getCal("Pasti_Casa");
+        const data = buildShoppingCalendarData();
+        let ev = findLocalShoppingCalendarEvent();
+        if (!ev) {
+          ev = {
+            id: uid(),
+            googleEventId: state.shoppingCalEventId || null,
+            googleCalendarId: mealsCal?.googleId || mealsCal?.id || "Pasti_Casa",
+            recurringEventId: null,
+            masterDate: data.todayIso,
+            title: data.title,
+            date: data.todayIso,
+            endDate: data.todayIso,
+            allDay: true,
+            start: "Tutto il giorno",
+            end: "",
+            calendarId: "Pasti_Casa",
+            who: mealsCal?.who || "Pasti",
+            notes: data.notes,
+            repeat: "none",
+            repeatInterval: 1,
+            repeatEndMode: "never",
+            repeatUntil: "",
+            repeatCount: null,
+            extraRruleParts: [],
+            alertMinutes: "none",
+            pendingSync: true
+          };
+          state.events.push(ev);
+        } else {
+          ev.calendarId = "Pasti_Casa";
+          ev.who = mealsCal?.who || "Pasti";
+          ev.date = data.todayIso;
+          ev.endDate = data.todayIso;
+          ev.masterDate = data.todayIso;
+          ev.allDay = true;
+          ev.start = "Tutto il giorno";
+          ev.end = "";
+          ev.title = data.title;
+          ev.notes = data.notes;
+          ev.pendingSync = true;
+          if (!ev.googleEventId && state.shoppingCalEventId) {
+            ev.googleEventId = state.shoppingCalEventId;
+          }
+        }
+        save();
+        renderCalendar();
+        updateSpesaCalendarSyncBadge();
+        return ev;
+      }
+
+      async function findRemoteShoppingEventOnGoogle(targetCalId) {
+        if (!targetCalId || !hasValidToken()) return null;
+        try {
+          const res = await gcalFetch(
+            `/calendars/${encodeURIComponent(targetCalId)}/events?q=${encodeURIComponent(SHOPPING_CAL_MARKER)}&singleEvents=true&maxResults=10`
+          );
+          const list = Array.isArray(res?.items) ? res.items : [];
+          const matches = list.filter(it => it && it.status !== "cancelled" && String(it.description || "").includes(SHOPPING_CAL_MARKER));
+          if (matches.length === 0) return null;
+          matches.sort((a, b) => String(b.updated || "").localeCompare(String(a.updated || "")));
+          return matches[0];
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function updateSpesaCalendarSyncBadge() {
+        const el = document.getElementById("spesaSyncStatusLbl");
+        if (!el) return;
+        const ev = findLocalShoppingCalendarEvent();
+        if (!ev) {
+          el.textContent = "Evento Pasti_Casa non ancora creato";
+          el.style.color = "var(--muted)";
+        } else if (ev.googleEventId && !ev.pendingSync) {
+          el.textContent = `✅ Sincronizzato su Pasti_Casa (${formatItDate(ev.date)})`;
+          el.style.color = "#86efac";
+        } else if (ev._pushError) {
+          el.textContent = `⚠️ Locale (${ev._pushError})`;
+          el.style.color = "#fde047";
+        } else {
+          el.textContent = "⏳ In attesa di sincronizzazione su Pasti_Casa";
+          el.style.color = "#fde047";
+        }
+      }
+
+      async function syncShoppingListToCalendarNow(opts = {}) {
+        const interactiveIfNeeded = Boolean(opts.interactiveIfNeeded);
+        const quiet = Boolean(opts.quiet);
+
+        if (shoppingSyncInFlight) {
+          shoppingSyncQueued = true;
+          if (interactiveIfNeeded) shoppingSyncInteractiveQueued = true;
+          return false;
+        }
+
+        shoppingSyncInFlight = true;
+        try {
+          const ev = upsertLocalShoppingEvent();
+
+          if (!state.clientId) {
+            if (!quiet) toast("Lista salvata in locale (configura Google Client ID in Impostazioni per Pasti_Casa).");
+            updateSpesaCalendarSyncBadge();
+            return false;
+          }
+
+          if (!hasValidToken()) {
+            let tok = await requestGoogleToken(false);
+            if (!tok && interactiveIfNeeded) {
+              tok = await requestGoogleToken(true);
+            }
+            if (!tok) {
+              ev.pendingSync = true;
+              ev._pushError = "Connetti Google per aggiornare Pasti_Casa";
+              save();
+              updateSpesaCalendarSyncBadge();
+              if (!quiet) toast("Lista salvata in locale; premi Accedi o Sync per inviarla a Pasti_Casa.");
+              return false;
+            }
+          }
+
+          const mealsCal = getCal("Pasti_Casa");
+          if (!mealsCal?.googleId) {
+            try { await refreshGoogleCalendarMappings(); } catch (_) {}
+          }
+          const targetCalId = mealsCal?.googleId || "primary";
+
+          if (!ev.googleEventId) {
+            const remote = await findRemoteShoppingEventOnGoogle(targetCalId);
+            if (remote?.id) {
+              ev.googleEventId = remote.id;
+              ev.googleCalendarId = targetCalId;
+              state.shoppingCalEventId = remote.id;
+            }
+          }
+
+          const payloadCopy = { ...ev, _pushDate: ev.date };
+          let pushed = await pushEventToGoogle(payloadCopy, Boolean(ev.googleEventId), "single", null, { interactiveIfNeeded: false });
+
+          // If PATCH failed because remote event was deleted on Google, retry once as POST
+          if (!pushed && ev.googleEventId && String(payloadCopy._pushError || "").includes("404")) {
+            ev.googleEventId = null;
+            state.shoppingCalEventId = "";
+            const retryCopy = { ...ev, _pushDate: ev.date };
+            pushed = await pushEventToGoogle(retryCopy, false, "single", null, { interactiveIfNeeded: false });
+            if (pushed) {
+              ev.googleEventId = retryCopy.googleEventId;
+              ev.googleCalendarId = retryCopy.googleCalendarId;
+            }
+          } else if (pushed) {
+            ev.googleEventId = payloadCopy.googleEventId;
+            ev.googleCalendarId = payloadCopy.googleCalendarId;
+          }
+
+          if (pushed) {
+            ev.pendingSync = false;
+            ev._pushError = "";
+            state.shoppingCalEventId = ev.googleEventId || state.shoppingCalEventId;
+            save();
+            renderCalendar();
+            updateSpesaCalendarSyncBadge();
+            if (!quiet) toast("Lista della spesa aggiornata su Pasti_Casa (oggi).");
+            return true;
+          } else {
+            ev.pendingSync = true;
+            ev._pushError = payloadCopy._pushError || "Errore Google Calendar";
+            save();
+            updateSpesaCalendarSyncBadge();
+            return false;
+          }
+        } finally {
+          shoppingSyncInFlight = false;
+          if (shoppingSyncQueued) {
+            const nextInteractive = shoppingSyncInteractiveQueued;
+            shoppingSyncQueued = false;
+            shoppingSyncInteractiveQueued = false;
+            setTimeout(() => {
+              syncShoppingListToCalendarNow({ interactiveIfNeeded: nextInteractive, quiet: true });
+            }, 150);
+          }
+        }
+      }
+
+      function scheduleShoppingCalendarSync() {
+        upsertLocalShoppingEvent();
+        if (shoppingSyncTimer) clearTimeout(shoppingSyncTimer);
+        shoppingSyncTimer = setTimeout(() => {
+          shoppingSyncTimer = null;
+          syncShoppingListToCalendarNow({ interactiveIfNeeded: false, quiet: true });
+        }, 550);
+      }
+
+      function parseShoppingDescriptionToTasks(desc) {
+        const lines = String(desc || "").split(/\r?\n/);
+        const parsed = [];
+        for (const rawLine of lines) {
+          const line = rawLine.trim();
+          if (!line) continue;
+          if (line.includes(SHOPPING_CAL_MARKER)) continue;
+          if (/^(🛒\s*DA COMPRARE|✅\s*NEL CARRELLO|Nessun articolo in lista)/i.test(line)) continue;
+
+          let done = false;
+          let body = line;
+          if (/^(☑|✅|\[x\])/i.test(body)) {
+            done = true;
+            body = body.replace(/^(☑|✅|\[x\])\s*/i, "");
+          } else if (/^(☐|\[ \]|[-*•])\s*/.test(body)) {
+            done = false;
+            body = body.replace(/^(☐|\[ \]|[-*•])\s*/, "");
+          }
+
+          let dueDate = "";
+          const dueMatch = body.match(/\s+\[(\d{4}-\d{2}-\d{2})\]\s*$/);
+          if (dueMatch) {
+            dueDate = dueMatch[1];
+            body = body.slice(0, dueMatch.index).trim();
+          }
+
+          let amount = 0;
+          const amtMatch = body.match(/\s+\(€\s*([0-9]+(?:[.,][0-9]+)?)\)\s*$/);
+          if (amtMatch) {
+            amount = parseFloat(amtMatch[1].replace(",", ".")) || 0;
+            body = body.slice(0, amtMatch.index).trim();
+          }
+
+          if (!body) continue;
+          parsed.push({
+            id: uid(),
+            type: "spesa",
+            text: body,
+            amount,
+            dueDate,
+            done
+          });
+        }
+        return parsed;
+      }
+
+      async function importShoppingFromCalendarEvent() {
+        if (!state.clientId) {
+          toast("Configura Google Client ID in Impostazioni.");
+          return;
+        }
+        const tok = await requestGoogleToken(true);
+        if (!tok) return;
+
+        const mealsCal = getCal("Pasti_Casa");
+        if (!mealsCal?.googleId) {
+          try { await refreshGoogleCalendarMappings(); } catch (_) {}
+        }
+        const targetCalId = mealsCal?.googleId || "primary";
+        const remote = await findRemoteShoppingEventOnGoogle(targetCalId);
+        if (!remote) {
+          toast("Nessun evento Lista Spesa trovato su Pasti_Casa.");
+          return;
+        }
+        state.shoppingCalEventId = remote.id;
+        const importedSpesa = parseShoppingDescriptionToTasks(remote.description || "");
+        const otherTasks = (state.tasks || []).filter(t => t && t.type !== "spesa");
+        state.tasks = [...importedSpesa, ...otherTasks];
+        save();
+        upsertLocalShoppingEvent();
+        if (document.getElementById("pageSheetOverlay").classList.contains("open") && ["spesa", "riepilogo"].includes(currentActiveSheet)) {
+          openPageSheet(currentActiveSheet);
+        }
+        toast(`Importati ${importedSpesa.length} articoli da Pasti_Casa.`);
       }
 
       // SANTI DEL GIORNO (CALENDARIO ITALIANO COMPLETO 366 GIORNI)
@@ -5268,6 +5629,9 @@
           if (document.getElementById("pageSheetOverlay")?.classList.contains("open") &&
               ["riepilogo", "differenziata", "pasti"].includes(currentActiveSheet)) {
             openPageSheet(currentActiveSheet);
+          }
+          if ((state.tasks || []).some(t => t && t.type === "spesa" && !t.done)) {
+            scheduleShoppingCalendarSync();
           }
         }
       }
@@ -7567,6 +7931,7 @@
                 <button class="meals-subtab-btn ${isDiet ? "active diet-active" : ""}" id="mealsTabAleBtn" type="button">🥗 Dieta Alessandra</button>
               </div>
               <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                <button class="btn btn-sm btn-live" id="sheetMealGeminiBtn" type="button">✨ Aggiungi Pasto (Gemini)</button>
                 ${!isDiet ? `<button class="btn btn-sm btn-primary" id="sheetDupMealsBtn" type="button">Duplica pasti su Calendario (+7 gg)</button>` : ""}
                 <button class="btn btn-sm btn-danger" id="sheetResetAllMealsBtn" type="button">↺ Azzera ${isDiet ? "Dieta" : "Settimana"}</button>
               </div>
@@ -7706,6 +8071,15 @@
           });
 
           document.getElementById("sheetDupMealsBtn")?.addEventListener("click", duplicateMealsToNextWeek);
+          document.getElementById("sheetMealGeminiBtn")?.addEventListener("click", () => {
+            openGeminiModal();
+            const inp = document.getElementById("geminiPromptInput");
+            if (inp) {
+              inp.placeholder = isDiet
+                ? "Es. Aggiungi per la dieta di Alessandra oggi a pranzo: 200g pollo..."
+                : "Es. Aggiungi per cena domani pasta al forno (oppure usa 🎙️ Parla)...";
+            }
+          });
         }
 
         else if (mode === "pulizie") {
@@ -7852,12 +8226,66 @@
 
         else if (mode === "spesa") {
           titleEl.textContent = "🛒 Lista Spesa, Tasse & Scadenze";
-          subEl.textContent = "Gestione completa con cursori touch in € e pulsanti rapidi";
+          subEl.textContent = "Sincronizzata sull'evento di oggi del calendario Pasti_Casa • Tendina supermercato";
+
+          const SUPERMARKET_CATALOG = [
+            { group: "🥛 Latticini, Uova & Colazione", items: [
+              "Latte", "Latte senza lattosio / Zimil", "Yogurt", "Burro", "Uova",
+              "Mozzarella", "Ricotta", "Parmigiano / Formaggio grattugiato", "Formaggio spalmabile",
+              "Biscotti", "Fette biscottate", "Cereali", "Caffè", "Zucchero",
+              "Miele", "Marmellata", "Crema spalmabile", "Merendine", "Tè / Tisane"
+            ]},
+            { group: "🥖 Pane, Pasta & Dispensa", items: [
+              "Pane", "Pan bauletto / Pancarrè", "Crackers / Grissini", "Pasta", "Riso",
+              "Farina", "Passata di pomodoro", "Polpa / Pelati", "Olio extravergine",
+              "Olio di semi", "Sale", "Tonno in scatola", "Legumi (ceci/lenticchie/fagioli)",
+              "Maionese", "Aceto", "Dado / Brodo"
+            ]},
+            { group: "🥩 Carne, Pesce & Salumi", items: [
+              "Petto di pollo", "Carne macinata", "Fettine di manzo / vitello", "Hamburger",
+              "Prosciutto cotto", "Prosciutto crudo", "Bresaola", "Salame",
+              "Pesce fresco", "Salmone", "Wurstel"
+            ]},
+            { group: "🍎 Frutta & Verdura", items: [
+              "Frutta & Verdura mista", "Banane", "Mele", "Arance / Mandarini", "Pere",
+              "Pomodori", "Insalata", "Zucchine", "Patate", "Carote",
+              "Cipolle", "Aglio", "Limoni", "Spinaci / Cicoria"
+            ]},
+            { group: "🥤 Bevande & Snack", items: [
+              "Acqua naturale", "Acqua frizzante", "Succo di frutta", "Bibite",
+              "Birra", "Vino", "Patatine", "Cioccolato", "Frutta secca / Mandorle"
+            ]},
+            { group: "🧊 Surgelati", items: [
+              "Pizza surgelata", "Verdure surgelate", "Piselli surgelati",
+              "Bastoncini di pesce", "Gelati"
+            ]},
+            { group: "🧻 Casa, Pulizie & Igiene", items: [
+              "Carta igienica", "Scottex / Rotoloni", "Tovaglioli", "Detersivo lavatrice",
+              "Ammorbidente", "Detersivo piatti", "Pastiglie lavastoviglie", "Sgrassatore / Candeggina",
+              "Sapone mani", "Shampoo", "Bagnoschiuma", "Dentifricio", "Spazzolini",
+              "Deodorante", "Spugne cucina", "Sacchetti spazzatura", "Pellicola / Carta forno / Alluminio"
+            ]},
+            { group: "👶 Bimbi", items: [
+              "Pannolini", "Salviettine umidificate", "Merenda / Succhi bimbi"
+            ]}
+          ];
+
+          const buildSupermarketOptionsHtml = () => {
+            let html = `<option value="">🛒 Scegli prodotto dal supermercato...</option>`;
+            SUPERMARKET_CATALOG.forEach(g => {
+              html += `<optgroup label="${esc(g.group)}">`;
+              g.items.forEach(it => {
+                html += `<option value="${esc(it)}">${esc(it)}</option>`;
+              });
+              html += `</optgroup>`;
+            });
+            return html;
+          };
 
           const totalAll = state.tasks.reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
           const totalPaid = state.tasks.filter(t => t.done).reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
           const totalDue = Math.max(0, totalAll - totalPaid);
-          const quickItems = ["Latte", "Pane", "Frutta & Verdura", "Acqua", "TARI / Tassa", "Bolletta Luce"];
+          const quickItems = ["Latte", "Biscotti", "Pane", "Acqua naturale", "Frutta & Verdura mista", "Carta igienica", "TARI / Tassa", "Bolletta Luce"];
 
           bodyEl.innerHTML = `
             <div class="totals-strip">
@@ -7868,12 +8296,28 @@
 
             <div class="card">
               <div class="card-head">
-                <h3 class="card-title">Inserimento Rapido Touch</h3>
+                <div>
+                  <h3 class="card-title">Inserimento Rapido &amp; Sync Pasti_Casa</h3>
+                  <span class="hint" id="spesaSyncStatusLbl" style="font-size:13.5px; font-weight:700;">—</span>
+                </div>
                 <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button class="btn btn-sm" id="sheetSyncSpesaCalBtn" type="button" title="Invia/aggiorna subito l'evento di oggi su Pasti_Casa">📅 Sync su Pasti_Casa</button>
+                  <button class="btn btn-sm" id="sheetImportSpesaCalBtn" type="button" title="Leggi le modifiche fatte da telefono nell'evento Pasti_Casa">📥 Leggi da Pasti_Casa</button>
                   <button class="btn btn-sm btn-primary" id="sheetAddTouchTaskBtn" type="button">+ Nuova Voce (Cursore €)</button>
                   <button class="btn btn-xs btn-danger" id="sheetClearTasksBtn" type="button">↺ Azzera Tutto</button>
                 </div>
               </div>
+
+              <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:10px; margin-bottom:12px;">
+                <select class="select" id="sheetSupermarketSelect" aria-label="Tendina prodotti supermercato">
+                  ${buildSupermarketOptionsHtml()}
+                </select>
+                <div style="display:flex; gap:8px;">
+                  <input class="input" id="sheetQuickSpesaInput" type="text" placeholder="Scrivi altro prodotto (es. Pesto, Zucchero)..." />
+                  <button class="btn btn-primary" id="sheetQuickSpesaBtn" type="button">+ Aggiungi</button>
+                </div>
+              </div>
+
               <div class="quick-chips-row">
                 ${quickItems.map(q => `<button class="quick-chip sheet-qtask" data-q="${esc(q)}" type="button">+ ${esc(q)}</button>`).join("")}
               </div>
@@ -7883,7 +8327,7 @@
               <div class="list-box" style="max-height:460px;">
                 ${
                   state.tasks.length === 0
-                    ? `<div class="empty-txt">Nessuna voce presente. Usa i pulsanti rapidi o + Nuova Voce.</div>`
+                    ? `<div class="empty-txt">Nessuna voce presente. Usa la tendina supermercato, i pulsanti rapidi o + Nuova Voce.</div>`
                     : state.tasks.map(t => `
                         <div class="item-row">
                           <div class="item-left">
@@ -7903,19 +8347,67 @@
             </div>
           `;
 
+          updateSpesaCalendarSyncBadge();
+
+          const addQuickShoppingItem = (label, type = "spesa", amount = 0, dueDate = "") => {
+            const clean = String(label || "").trim();
+            if (!clean) return;
+            state.tasks.unshift({
+              id: uid(),
+              type,
+              text: clean,
+              amount,
+              dueDate,
+              done: false
+            });
+            save();
+            if (type === "spesa") scheduleShoppingCalendarSync();
+            openPageSheet("spesa");
+          };
+
+          const supSel = document.getElementById("sheetSupermarketSelect");
+          if (supSel) {
+            supSel.addEventListener("change", () => {
+              const val = supSel.value;
+              if (!val) return;
+              supSel.value = "";
+              addQuickShoppingItem(val, "spesa", 0);
+              toast(`🛒 Aggiunto alla spesa: ${val}`);
+            });
+          }
+
+          const quickInput = document.getElementById("sheetQuickSpesaInput");
+          const quickBtn = document.getElementById("sheetQuickSpesaBtn");
+          const submitQuickSpesa = () => {
+            const txt = (quickInput?.value || "").trim();
+            if (!txt) {
+              toast("Scrivi il nome del prodotto da aggiungere.");
+              return;
+            }
+            quickInput.value = "";
+            addQuickShoppingItem(txt, "spesa", 0);
+            toast(`🛒 Aggiunto alla spesa: ${txt}`);
+          };
+          quickBtn?.addEventListener("click", submitQuickSpesa);
+          quickInput?.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              submitQuickSpesa();
+            }
+          });
+
+          document.getElementById("sheetSyncSpesaCalBtn")?.addEventListener("click", async () => {
+            await syncShoppingListToCalendarNow({ interactiveIfNeeded: true, quiet: false });
+          });
+
+          document.getElementById("sheetImportSpesaCalBtn")?.addEventListener("click", async () => {
+            await importShoppingFromCalendarEvent();
+          });
+
           bodyEl.querySelectorAll(".sheet-qtask").forEach(qb => {
             qb.addEventListener("click", () => {
               const isTax = qb.dataset.q.includes("TARI") || qb.dataset.q.includes("Bolletta");
-              state.tasks.unshift({
-                id: uid(),
-                type: isTax ? "scadenza" : "spesa",
-                text: qb.dataset.q,
-                amount: isTax ? 60 : 5,
-                dueDate: "",
-                done: false
-              });
-              save();
-              openPageSheet("spesa");
+              addQuickShoppingItem(qb.dataset.q, isTax ? "scadenza" : "spesa", isTax ? 60 : 0);
             });
           });
 
@@ -7960,6 +8452,7 @@
                 if (!text) { toast("Inserisci una descrizione."); return false; }
                 state.tasks.unshift({ id: uid(), type, text, amount, dueDate, done: false });
                 save();
+                if (type === "spesa") scheduleShoppingCalendarSync();
                 openPageSheet("spesa");
               }
             });
@@ -7968,21 +8461,30 @@
           bodyEl.querySelectorAll(".s-task-chk").forEach(chk => {
             chk.addEventListener("change", () => {
               const found = state.tasks.find(x => x.id === chk.dataset.id);
-              if (found) { found.done = chk.checked; save(); openPageSheet("spesa"); }
+              if (found) {
+                found.done = chk.checked;
+                save();
+                if (found.type === "spesa") scheduleShoppingCalendarSync();
+                openPageSheet("spesa");
+              }
             });
           });
 
           bodyEl.querySelectorAll(".s-task-del").forEach(btn => {
             btn.addEventListener("click", () => {
+              const target = state.tasks.find(x => x.id === btn.dataset.id);
               state.tasks = state.tasks.filter(x => x.id !== btn.dataset.id);
               save();
+              if (target?.type === "spesa") scheduleShoppingCalendarSync();
               openPageSheet("spesa");
             });
           });
 
           document.getElementById("sheetClearTasksBtn").addEventListener("click", () => {
+            const hadSpesa = state.tasks.some(x => x && x.type === "spesa");
             state.tasks = [];
             save();
+            if (hadSpesa) scheduleShoppingCalendarSync();
             openPageSheet("spesa");
             toast("Tutte le voci azzerate.");
           });
@@ -9570,7 +10072,7 @@
             },
             {
               name: "set_meal",
-              description: "Imposta o aggiunge un pasto nella scheda Pasti Settimana (per la Famiglia oppure per la Dieta di Alessandra).",
+              description: "Imposta o aggiunge un pasto nella scheda Pasti Settimana (per la Famiglia oppure per la Dieta di Alessandra) e opzionalmente lo salva anche sul calendario Pasti_Casa.",
               parameters: {
                 type: "OBJECT",
                 properties: {
@@ -9578,9 +10080,22 @@
                   dayKey: { type: "STRING", enum: ["lun", "mar", "mer", "gio", "ven", "sab", "dom"] },
                   slot: { type: "STRING", enum: ["colazione", "spuntinoMattina", "pranzo", "spuntinoPomeriggio", "cena"] },
                   text: { type: "STRING", description: "Descrizione del piatto o pasto" },
-                  append: { type: "BOOLEAN", description: "True per accodare al pasto già presente" }
+                  append: { type: "BOOLEAN", description: "True per accodare al pasto già presente" },
+                  date: { type: "STRING", description: "Data opzionale YYYY-MM-DD se specifica o richiesta sul calendario Pasti_Casa" },
+                  syncToCalendar: { type: "BOOLEAN", description: "True per creare anche l'evento pasto sul calendario Pasti_Casa" }
                 },
                 required: ["dayKey", "slot", "text"]
+              }
+            },
+            {
+              name: "get_weekly_meals",
+              description: "Legge i pasti programmati nella settimana (Famiglia e Dieta Alessandra).",
+              parameters: {
+                type: "OBJECT",
+                properties: {
+                  person: { type: "STRING", enum: ["famiglia", "alessandra", "both"] },
+                  dayKey: { type: "STRING", enum: ["lun", "mar", "mer", "gio", "ven", "sab", "dom"] }
+                }
               }
             },
             {
@@ -9634,7 +10149,9 @@
           "- Risolvi espressioni come 'oggi', 'domani', 'stasera', 'giovedì prossimo' usando la data attuale esatta.",
           "- Se l'utente nomina Francesco usa 'francescomartorino@gmail.com' (o 'Lavoro_Scuola' per scuola/lezioni); Alessandra -> 'alessandra.prestipino@gmail.com' (o 'Lavoro_turniOspedale' per turni in ospedale); Giorgia -> 'martorinogiorgia@gmail.com'; Nicolò -> 'Nicolò Santi'.",
           "- Se un turno/evento inizia la sera e finisce la mattina dopo (es. 19:30 -> 07:00), imposta endDate al giorno successivo.",
-          "- Per aggiungere impegni usa sempre create_calendar_event; per consultarli usa list_calendar_events."
+          "- Per aggiungere impegni usa sempre create_calendar_event; per consultarli usa list_calendar_events.",
+          "- Per aggiungere o modificare un pasto (colazione, spuntino, pranzo, merenda, cena) usa sempre set_meal (scegliendo 'alessandra' se riguarda la dieta di Alessandra, altrimenti 'famiglia'; se chiedono di metterlo anche sul calendario Pasti_Casa imposta syncToCalendar: true e date YYYY-MM-DD). Per leggere il menù usa get_weekly_meals.",
+          "- Per aggiungere articoli alla lista della spesa, tasse o scadenze usa add_shopping_or_task (le voci di spesa aggiornano automaticamente l'evento condiviso di oggi su Pasti_Casa)."
         ].join("\n");
       }
 
@@ -9653,9 +10170,10 @@
         }
         if (name === "set_meal") {
           const dayLbl = WEEK_MEAL_DAYS.find(d => d.key === args.dayKey)?.label || args.dayKey;
+          const whoLbl = args.person === "alessandra" ? "Dieta Alessandra" : "Pasti Famiglia";
           return {
-            title: `🍽️ Pasto (${dayLbl} • ${args.slot})`,
-            details: `${args.text || ""}`
+            title: `🍽️ ${whoLbl} (${dayLbl} • ${args.slot})`,
+            details: `${args.text || ""}${args.syncToCalendar ? `\n+ Evento su Pasti_Casa (${args.date || "data corrispondente"})` : ""}`
           };
         }
         if (name === "add_shopping_or_task") {
@@ -9769,6 +10287,19 @@
           };
         }
 
+        if (name === "get_weekly_meals") {
+          const person = args.person || "both";
+          const dk = args.dayKey && WEEK_MEAL_DAYS.some(d => d.key === args.dayKey) ? args.dayKey : null;
+          const pickDays = dk ? [dk] : WEEK_MEAL_DAYS.map(d => d.key);
+          const fam = {};
+          const ale = {};
+          pickDays.forEach(k => {
+            if (person === "famiglia" || person === "both") fam[k] = state.weeklyMeals?.[k] || {};
+            if (person === "alessandra" || person === "both") ale[k] = state.alessandraDietMeals?.[k] || {};
+          });
+          return { ok: true, famiglia: fam, alessandra: ale };
+        }
+
         if (name === "set_meal") {
           const isDiet = args.person === "alessandra";
           const dk = WEEK_MEAL_DAYS.some(d => d.key === args.dayKey) ? args.dayKey : todayMealDayKey();
@@ -9783,12 +10314,74 @@
           const prev = store[dk][slot] || "";
           store[dk][slot] = (args.append && prev) ? `${prev} + ${txt}` : txt;
           save();
+
+          let calSyncedMsg = "";
+          if (args.syncToCalendar) {
+            const mealsCal = getCal("Pasti_Casa");
+            let targetDate = typeof args.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(args.date) ? args.date : "";
+            if (!targetDate) {
+              const dowMap = { dom: 0, lun: 1, mar: 2, mer: 3, gio: 4, ven: 5, sab: 6 };
+              const targetDow = dowMap[dk];
+              const now = new Date();
+              const diff = (targetDow - now.getDay() + 7) % 7;
+              targetDate = isoDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() + diff));
+            }
+            const slotStartMap = {
+              colazione: ["08:00", "08:30", "☀️ Colazione"],
+              spuntinoMattina: ["10:30", "10:45", "🍎 Spuntino"],
+              pranzo: ["13:00", "14:00", "🍝 Pranzo"],
+              spuntinoPomeriggio: ["16:30", "17:00", "🍪 Merenda"],
+              cena: ["20:00", "21:00", "🌙 Cena"]
+            };
+            const [stHm, enHm, stLbl] = slotStartMap[slot] || ["13:00", "14:00", "🍽️ Pasto"];
+            const evItem = {
+              id: uid(),
+              googleEventId: null,
+              googleCalendarId: mealsCal?.googleId || mealsCal?.id || "Pasti_Casa",
+              recurringEventId: null,
+              masterDate: targetDate,
+              title: `${stLbl}${isDiet ? " (Ale)" : ""}: ${txt}`,
+              date: targetDate,
+              endDate: targetDate,
+              allDay: false,
+              start: stHm,
+              end: enHm,
+              calendarId: "Pasti_Casa",
+              who: mealsCal?.who || "Pasti",
+              notes: isDiet ? "Dieta Alessandra" : "Pasti Famiglia",
+              repeat: "none",
+              repeatInterval: 1,
+              repeatEndMode: "never",
+              repeatUntil: "",
+              repeatCount: null,
+              extraRruleParts: [],
+              alertMinutes: "none"
+            };
+            state.events.push(evItem);
+            save();
+            renderAll();
+            const pCopy = { ...evItem, _pushDate: evItem.date };
+            const okCal = await pushEventToGoogle(pCopy, false, "single", null, { interactiveIfNeeded: false });
+            if (okCal) {
+              evItem.googleEventId = pCopy.googleEventId;
+              evItem.googleCalendarId = pCopy.googleCalendarId;
+              evItem.pendingSync = false;
+              save();
+              renderAll();
+              calSyncedMsg = " (salvato anche su Pasti_Casa)";
+            } else {
+              evItem.pendingSync = true;
+              save();
+              calSyncedMsg = " (in attesa di sync su Pasti_Casa)";
+            }
+          }
+
           if (document.getElementById("pageSheetOverlay").classList.contains("open") && ["pasti", "riepilogo"].includes(currentActiveSheet)) {
             openPageSheet(currentActiveSheet);
           }
           const whoLbl = isDiet ? "Dieta Alessandra" : "Pasti Famiglia";
-          toast(`${whoLbl} aggiornata: ${txt}`);
-          return { ok: true, message: `Aggiornato ${whoLbl} (${slot} di ${dk}): ${store[dk][slot]}` };
+          toast(`${whoLbl} aggiornata: ${txt}${calSyncedMsg}`);
+          return { ok: true, message: `Aggiornato ${whoLbl} (${slot} di ${dk}): ${store[dk][slot]}${calSyncedMsg}` };
         }
 
         if (name === "add_shopping_or_task") {
@@ -9804,11 +10397,12 @@
             done: false
           });
           save();
+          if (type === "spesa") scheduleShoppingCalendarSync();
           if (document.getElementById("pageSheetOverlay").classList.contains("open") && ["spesa", "riepilogo"].includes(currentActiveSheet)) {
             openPageSheet(currentActiveSheet);
           }
           toast(`Aggiunto a ${type}: ${text}`);
-          return { ok: true, message: `Voce "${text}" aggiunta in ${type}.` };
+          return { ok: true, message: `Voce "${text}" aggiunta in ${type}${type === "spesa" ? " e aggiornata su Pasti_Casa" : ""}.` };
         }
 
         if (name === "reward_kid_points") {
@@ -10077,8 +10671,9 @@
               break;
             }
 
-            const readCalls = fnCalls.filter(fc => fc.name === "list_calendar_events");
-            const writeCalls = fnCalls.filter(fc => fc.name !== "list_calendar_events");
+            const READ_TOOLS = new Set(["list_calendar_events", "get_weekly_meals"]);
+            const readCalls = fnCalls.filter(fc => READ_TOOLS.has(fc.name));
+            const writeCalls = fnCalls.filter(fc => !READ_TOOLS.has(fc.name));
 
             if (readCalls.length > 0 || state.geminiAutoExec) {
               const fnResponses = [];
