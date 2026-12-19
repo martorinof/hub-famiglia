@@ -695,9 +695,22 @@
     .top-right {
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
       flex-wrap: wrap;
       justify-content: flex-end;
+      min-width: 0;
+    }
+
+    .top-right .btn-sm {
+      padding: 6px 10px;
+      font-size: 13.5px;
+      min-height: 40px;
+    }
+
+    #weatherBtn {
+      max-width: 190px;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .topbar.compact-clock .clock-now { font-size: 34px; }
@@ -730,26 +743,27 @@
 
     #dockSectionsGroup {
       flex: 1 1 auto;
-      display: grid;
-      grid-template-columns: 42px repeat(8, minmax(0, 1fr));
+      display: flex;
+      flex-wrap: nowrap;
       gap: 5px;
       align-items: center;
       min-width: 0;
     }
 
     #dockSectionsGroup .dock-section-btn {
-      width: 100%;
+      flex: 1 1 auto;
+      width: auto;
       min-width: 0;
-      padding: 6px 5px;
+      padding: 5px 5px;
       min-height: 38px;
-      font-size: 13px;
+      font-size: 12.5px;
       justify-content: center;
-      gap: 4px;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      gap: 3px;
     }
 
     #dockSectionsGroup .dock-icon-btn {
+      flex: 0 0 36px;
+      min-width: 36px;
       font-size: 17px;
       padding: 4px 0;
     }
@@ -768,8 +782,8 @@
 
     body.layout-tight .top-right {
       width: 100%;
-      justify-content: space-between;
-      gap: 6px;
+      justify-content: flex-end;
+      gap: 5px;
     }
 
     body.layout-tight .quick-dock-bar {
@@ -786,23 +800,31 @@
 
     body.layout-tight #dockSectionsGroup {
       width: 100%;
-      grid-template-columns: 38px repeat(8, minmax(0, 1fr));
       gap: 4px;
     }
 
     body.layout-tight #dockSectionsGroup .dock-section-btn {
-      padding: 5px 3px;
+      padding: 5px 4px;
       min-height: 36px;
-      font-size: 12px;
+      font-size: 12.5px;
       gap: 3px;
     }
 
+    body.layout-tight #dockSectionsGroup .dock-icon-btn {
+      flex: 0 0 36px;
+      min-width: 36px;
+    }
+
     body.layout-compact #dockSectionsGroup {
+      display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 6px;
     }
 
-    body.layout-compact #dockSectionsGroup .dock-section-btn {
+    body.layout-compact #dockSectionsGroup .dock-section-btn,
+    body.layout-compact #dockSectionsGroup .dock-icon-btn {
+      flex: none;
+      width: 100%;
       min-height: 40px;
       font-size: 13px;
       padding: 6px 6px;
@@ -2094,6 +2116,7 @@
     .modal-card {
       width: 100%;
       max-width: min(680px, calc(96vw / var(--ui-font-scale, 1)));
+      max-height: calc(90vh / var(--ui-font-scale, 1));
       max-height: calc(92dvh / var(--ui-font-scale, 1));
       overflow-y: auto;
       overscroll-behavior: contain;
@@ -2107,6 +2130,7 @@
     #settingsModal .modal-card {
       zoom: 1;
       max-width: min(680px, 95vw);
+      max-height: 90vh;
       max-height: 92dvh;
     }
 
@@ -2640,19 +2664,148 @@
       display: none !important;
     }
     .classic-wall-overlay {
+      --cw-bg: #f8fafc;
+      --cw-text: #0f172a;
+      --cw-border: #334155;
+      --cw-cell-border: #94a3b8;
+      --cw-dow-bg: #1e293b;
+      --cw-dow-text: #ffffff;
+      --cw-dow-sun-bg: #991b1b;
+      --cw-cell-bg: #ffffff;
+      --cw-cell-hover: #f1f5f9;
+      --cw-cell-other-bg: #f1f5f9;
+      --cw-cell-sun-bg: #fef2f2;
+      --cw-cell-today-bg: #fef08a;
+      --cw-cell-today-ring: #dc2626;
+      --cw-day-color: #0f172a;
+      --cw-sun-color: #dc2626;
+      --cw-saint-color: #475569;
+      --cw-year-color: #b91c1c;
+      --cw-btn-bg: #ffffff;
+      --cw-btn-text: #0f172a;
+      --cw-btn-border: #cbd5e1;
+      --cw-exit-bg: #0f172a;
+      --cw-exit-text: #ffffff;
+      --cw-badge-bg: #2563eb;
+      --cw-badge-text: #ffffff;
+
       position: fixed;
       inset: 0;
       width: 100vw;
       height: 100dvh;
       z-index: 2500;
-      background: #f8fafc;
-      color: #0f172a;
+      background: var(--cw-bg);
+      color: var(--cw-text);
       display: none;
       flex-direction: column;
       padding: 8px 10px 10px;
       overflow: hidden;
       box-sizing: border-box;
       font-family: "Georgia", "Times New Roman", serif;
+    }
+    .classic-wall-overlay[data-cw-theme="crema"] {
+      --cw-bg: #fef7d0;
+      --cw-text: #1e293b;
+      --cw-border: #92400e;
+      --cw-cell-border: #d6c278;
+      --cw-dow-bg: #78350f;
+      --cw-dow-text: #fffbeb;
+      --cw-dow-sun-bg: #b91c1c;
+      --cw-cell-bg: #fffdf2;
+      --cw-cell-hover: #fef3c7;
+      --cw-cell-other-bg: #f5ebbd;
+      --cw-cell-sun-bg: #fff1f2;
+      --cw-cell-today-bg: #fde047;
+      --cw-cell-today-ring: #b91c1c;
+      --cw-day-color: #1e293b;
+      --cw-sun-color: #b91c1c;
+      --cw-saint-color: #78350f;
+      --cw-year-color: #b91c1c;
+      --cw-btn-bg: #fffbeb;
+      --cw-btn-text: #1e293b;
+      --cw-btn-border: #d6c278;
+      --cw-exit-bg: #78350f;
+      --cw-exit-text: #fffbeb;
+      --cw-badge-bg: #4f46e5;
+      --cw-badge-text: #ffffff;
+    }
+    .classic-wall-overlay[data-cw-theme="lavagna"] {
+      --cw-bg: #0b1120;
+      --cw-text: #f8fafc;
+      --cw-border: #334155;
+      --cw-cell-border: #1e293b;
+      --cw-dow-bg: #1e293b;
+      --cw-dow-text: #f8fafc;
+      --cw-dow-sun-bg: #881337;
+      --cw-cell-bg: #111827;
+      --cw-cell-hover: #1e293b;
+      --cw-cell-other-bg: #0a0f1c;
+      --cw-cell-sun-bg: #22121b;
+      --cw-cell-today-bg: #1e293b;
+      --cw-cell-today-ring: #facc15;
+      --cw-day-color: #f8fafc;
+      --cw-sun-color: #fb7185;
+      --cw-saint-color: #94a3b8;
+      --cw-year-color: #facc15;
+      --cw-btn-bg: #1e293b;
+      --cw-btn-text: #f8fafc;
+      --cw-btn-border: #475569;
+      --cw-exit-bg: #f8fafc;
+      --cw-exit-text: #0f172a;
+      --cw-badge-bg: #0ea5e9;
+      --cw-badge-text: #ffffff;
+    }
+    .classic-wall-overlay[data-cw-theme="salvia"] {
+      --cw-bg: #e7f3ec;
+      --cw-text: #0f291e;
+      --cw-border: #166534;
+      --cw-cell-border: #9ec5ae;
+      --cw-dow-bg: #14532d;
+      --cw-dow-text: #f0fdf4;
+      --cw-dow-sun-bg: #9a3412;
+      --cw-cell-bg: #f9fffb;
+      --cw-cell-hover: #dcfce7;
+      --cw-cell-other-bg: #dcebe2;
+      --cw-cell-sun-bg: #fff7ed;
+      --cw-cell-today-bg: #bbf7d0;
+      --cw-cell-today-ring: #15803d;
+      --cw-day-color: #0f291e;
+      --cw-sun-color: #c2410c;
+      --cw-saint-color: #3f6250;
+      --cw-year-color: #c2410c;
+      --cw-btn-bg: #f0fdf4;
+      --cw-btn-text: #0f291e;
+      --cw-btn-border: #86efac;
+      --cw-exit-bg: #14532d;
+      --cw-exit-text: #f0fdf4;
+      --cw-badge-bg: #7c3aed;
+      --cw-badge-text: #ffffff;
+    }
+    .classic-wall-overlay[data-cw-theme="pergamena"] {
+      --cw-bg: #231b12;
+      --cw-text: #fbf3e4;
+      --cw-border: #6b533b;
+      --cw-cell-border: #4a3928;
+      --cw-dow-bg: #3b2d1f;
+      --cw-dow-text: #fbf3e4;
+      --cw-dow-sun-bg: #7f1d1d;
+      --cw-cell-bg: #2f2419;
+      --cw-cell-hover: #3f3021;
+      --cw-cell-other-bg: #221a12;
+      --cw-cell-sun-bg: #3a1f1c;
+      --cw-cell-today-bg: #4a3518;
+      --cw-cell-today-ring: #f59e0b;
+      --cw-day-color: #fbf3e4;
+      --cw-sun-color: #fca5a5;
+      --cw-saint-color: #cbb596;
+      --cw-year-color: #fbbf24;
+      --cw-btn-bg: #3b2d1f;
+      --cw-btn-text: #fbf3e4;
+      --cw-btn-border: #6b533b;
+      --cw-exit-bg: #fbf3e4;
+      --cw-exit-text: #231b12;
+      --cw-badge-bg: #0d9488;
+      --cw-badge-text: #ffffff;
     }
     .classic-wall-overlay.open {
       display: flex;
@@ -2663,7 +2816,7 @@
       justify-content: space-between;
       gap: 10px;
       flex-wrap: wrap;
-      border-bottom: 3px solid #1e293b;
+      border-bottom: 3px solid var(--cw-border);
       padding-bottom: 4px;
       margin-bottom: 4px;
       flex-shrink: 0;
@@ -2673,38 +2826,46 @@
       font-weight: 900;
       letter-spacing: 0.03em;
       text-transform: uppercase;
-      color: #0f172a;
+      color: var(--cw-text);
       margin: 0;
       line-height: 0.98;
     }
     .cw-year-badge {
       font-size: clamp(26px, 4vw, 54px);
       font-weight: 900;
-      color: #b91c1c;
+      color: var(--cw-year-color);
       margin-left: 8px;
     }
     .cw-controls {
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
       flex-wrap: wrap;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
     .cw-btn {
       min-height: 40px;
-      padding: 6px 13px;
+      padding: 6px 12px;
       border-radius: 10px;
-      border: 1.5px solid #cbd5e1;
-      background: #ffffff;
-      color: #0f172a;
+      border: 1.5px solid var(--cw-btn-border);
+      background: var(--cw-btn-bg);
+      color: var(--cw-btn-text);
       font-size: 14.5px;
       font-weight: 800;
       cursor: pointer;
     }
+    .cw-btn-icon {
+      min-width: 40px;
+      padding: 6px 10px;
+      font-size: 17px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
     .cw-btn-exit {
-      background: #0f172a;
-      color: #ffffff;
-      border-color: #0f172a;
+      background: var(--cw-exit-bg);
+      color: var(--cw-exit-text);
+      border-color: var(--cw-exit-bg);
     }
     .cw-btn.is-fs {
       background: #dc2626;
@@ -2715,8 +2876,8 @@
       display: grid;
       grid-template-columns: repeat(7, minmax(0, 1fr));
       flex-shrink: 0;
-      border-top: 2px solid #334155;
-      border-left: 2px solid #334155;
+      border-top: 2px solid var(--cw-border);
+      border-left: 2px solid var(--cw-border);
     }
     .cw-grid {
       flex: 1 1 0;
@@ -2724,37 +2885,37 @@
       display: grid;
       grid-template-columns: repeat(7, minmax(0, 1fr));
       grid-template-rows: repeat(var(--cw-weeks, 5), minmax(0, 1fr));
-      border-left: 2px solid #334155;
-      background: #ffffff;
+      border-left: 2px solid var(--cw-border);
+      background: var(--cw-cell-bg);
       overflow: hidden;
     }
     .cw-dow {
-      background: #1e293b;
-      color: #ffffff;
+      background: var(--cw-dow-bg);
+      color: var(--cw-dow-text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       font-size: clamp(18px, 3vw, 34px);
       font-weight: 900;
       text-align: center;
       padding: 5px 2px;
       letter-spacing: 0.08em;
-      border-right: 1px solid #475569;
-      border-bottom: 2px solid #334155;
+      border-right: 1px solid var(--cw-cell-border);
+      border-bottom: 2px solid var(--cw-border);
       line-height: 1.05;
     }
     .cw-dow.is-sun {
-      background: #991b1b;
+      background: var(--cw-dow-sun-bg);
     }
     .cw-cell {
       position: relative;
-      border-right: 1.5px solid #94a3b8;
-      border-bottom: 1.5px solid #94a3b8;
+      border-right: 1.5px solid var(--cw-cell-border);
+      border-bottom: 1.5px solid var(--cw-cell-border);
       padding: 2px 3px 3px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       gap: 1px;
-      background: #ffffff;
+      background: var(--cw-cell-bg);
       min-width: 0;
       min-height: 0;
       overflow: hidden;
@@ -2762,18 +2923,18 @@
       transition: background 0.12s ease;
     }
     .cw-cell:hover {
-      background: #f1f5f9;
+      background: var(--cw-cell-hover);
     }
     .cw-cell.is-other-month {
-      background: #f1f5f9;
+      background: var(--cw-cell-other-bg);
       opacity: 0.42;
     }
     .cw-cell.is-sunday {
-      background: #fef2f2;
+      background: var(--cw-cell-sun-bg);
     }
     .cw-cell.is-today {
-      background: #fef08a;
-      box-shadow: inset 0 0 0 4px #dc2626;
+      background: var(--cw-cell-today-bg);
+      box-shadow: inset 0 0 0 4px var(--cw-cell-today-ring);
     }
     .cw-day-num {
       flex: 1 1 auto;
@@ -2786,12 +2947,12 @@
       font-weight: 900;
       letter-spacing: -0.05em;
       line-height: 0.85;
-      color: #0f172a;
+      color: var(--cw-day-color);
       font-variant-numeric: tabular-nums;
       user-select: none;
     }
     .cw-cell.is-sunday .cw-day-num {
-      color: #dc2626;
+      color: var(--cw-sun-color);
     }
     .cw-ev-badge {
       position: absolute;
@@ -2799,24 +2960,24 @@
       right: 4px;
       z-index: 2;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      font-size: clamp(10.5px, 1.45dvh, 15px);
+      font-size: clamp(14px, 2.3dvh, 23px);
       font-weight: 900;
-      background: #1e293b;
-      color: #ffffff;
+      min-width: clamp(26px, 3.4dvh, 38px);
+      text-align: center;
+      background: var(--cw-badge-bg);
+      color: var(--cw-badge-text);
+      border: 2px solid var(--cw-cell-bg);
       border-radius: 999px;
-      padding: 2px 7px;
-      line-height: 1.15;
-      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.22);
+      padding: 3px 9px;
+      line-height: 1.1;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.28);
       white-space: nowrap;
-    }
-    .cw-cell.is-today .cw-ev-badge {
-      background: #dc2626;
     }
     .cw-saint {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       font-size: clamp(8.5px, 1.05dvh, 11px);
       font-weight: 700;
-      color: #475569;
+      color: var(--cw-saint-color);
       text-align: center;
       line-height: 1.1;
       width: 100%;
@@ -2890,8 +3051,8 @@
       <!-- BARRA COMPATTA SEZIONI E FILTRI CALENDARIO -->
       <div class="quick-dock-bar" id="quickDockBar">
         <div class="dock-group dock-filter-group">
-          <button class="dock-pill-btn" id="toggleFilterDrawerBtn" type="button" aria-expanded="false">
-            <span>🔍 Filtri Calendari</span>
+          <button class="dock-pill-btn" id="toggleFilterDrawerBtn" type="button" aria-expanded="false" title="Mostra o nascondi filtri calendari">
+            <span>🔍 Filtri</span>
             <span class="dock-badge-count" id="activeFiltersCountBadge">10/10</span>
             <span id="filterDrawerArrow">▾</span>
           </button>
@@ -3420,8 +3581,9 @@
         <button class="cw-btn" id="cwPrevMonthBtn" type="button">&larr; Prec.</button>
         <button class="cw-btn" id="cwTodayMonthBtn" type="button">Oggi</button>
         <button class="cw-btn" id="cwNextMonthBtn" type="button">Succ. &rarr;</button>
-        <button class="cw-btn" id="cwFullscreenBtn" type="button" title="Schermo intero">⛶</button>
-        <button class="cw-btn cw-btn-exit" id="cwCloseBtn" type="button">✕ Dashboard</button>
+        <button class="cw-btn cw-btn-icon" id="cwFullscreenBtn" type="button" title="Schermo intero">⛶</button>
+        <button class="cw-btn cw-btn-icon" id="cwThemeBtn" type="button" title="Cambia tema calendario grande">🎨</button>
+        <button class="cw-btn cw-btn-exit" id="cwCloseBtn" type="button" title="Torna alla Dashboard">✕ Torna</button>
       </div>
     </div>
     <div class="cw-dow-row" id="cwDowRow"></div>
@@ -3670,6 +3832,7 @@
           voiceAlertsEnabled: true,
           lastSync: "",
           theme: "dark",
+          classicWallTheme: "auto",
           fontScale: 1,
           spanDays: 3,
           weather: { city: "Floridia", lat: 37.0819, lon: 15.1517 },
@@ -3827,6 +3990,7 @@
           voiceAlertsEnabled: typeof p.voiceAlertsEnabled === "boolean" ? p.voiceAlertsEnabled : true,
           lastSync: preserveEvents ? (state?.lastSync || p.lastSync || "") : (p.lastSync || ""),
           theme: ["dark", "light", "cream", "sepia"].includes(p.theme) ? p.theme : "dark",
+          classicWallTheme: ["auto", "carta", "crema", "lavagna", "salvia", "pergamena"].includes(p.classicWallTheme) ? p.classicWallTheme : "auto",
           fontScale: (() => {
             const fs = Number(p.fontScale);
             return Number.isFinite(fs) ? Math.min(1.35, Math.max(0.85, Math.round(fs * 20) / 20)) : 1;
@@ -4011,6 +4175,7 @@
           soundAlertsEnabled: state.soundAlertsEnabled !== false,
           voiceAlertsEnabled: state.voiceAlertsEnabled !== false,
           theme: state.theme,
+          classicWallTheme: state.classicWallTheme || "auto",
           fontScale: Number(state.fontScale) || 1,
           spanDays: state.spanDays,
           weather: state.weather,
@@ -10423,6 +10588,7 @@
         document.documentElement.setAttribute("data-theme", t);
         const btn = document.getElementById("themeBtn");
         if (btn) btn.textContent = `🎨 Tema: ${THEME_LABELS[t]}`;
+        if (typeof applyClassicWallTheme === "function") applyClassicWallTheme();
       }
 
       function updateResponsiveLayoutClasses(activeScale = null) {
@@ -10433,8 +10599,8 @@
         const effW = vw / scale;
         document.body.classList.toggle("layout-portrait", isPortrait);
         document.body.classList.toggle("layout-landscape", !isPortrait);
-        document.body.classList.toggle("layout-tight", effW < 1040 || isPortrait);
-        document.body.classList.toggle("layout-compact", effW < 660);
+        document.body.classList.toggle("layout-tight", isPortrait || effW < 860);
+        document.body.classList.toggle("layout-compact", effW < 640);
       }
 
       function applyFontScale(overrideScale = null) {
@@ -10824,6 +10990,24 @@
           const willOpen = !moreMenuPopover.classList.contains("open");
           moreMenuPopover.classList.toggle("open", willOpen);
           moreMenuBtn.setAttribute("aria-expanded", String(willOpen));
+          if (willOpen) {
+            moreMenuPopover.style.left = "";
+            moreMenuPopover.style.right = "";
+            const popRect = moreMenuPopover.getBoundingClientRect();
+            const scale = Number(state.fontScale) || 1;
+            if (popRect.left < 8) {
+              moreMenuPopover.style.right = "auto";
+              moreMenuPopover.style.left = "0";
+              const popRect2 = moreMenuPopover.getBoundingClientRect();
+              if (popRect2.right > window.innerWidth - 8) {
+                const shift = Math.round((window.innerWidth - 8 - popRect2.right) / scale);
+                moreMenuPopover.style.left = `${shift}px`;
+              }
+            } else if (popRect.right > window.innerWidth - 8) {
+              const shiftRight = Math.round((popRect.right - (window.innerWidth - 8)) / scale);
+              moreMenuPopover.style.right = `${shiftRight}px`;
+            }
+          }
         });
         moreMenuPopover.addEventListener("click", (e) => {
           if (e.target.closest("button") || e.target.closest("a")) {
@@ -12964,10 +13148,45 @@
         });
       }
 
+      const CW_THEME_ORDER = ["auto", "carta", "crema", "lavagna", "salvia", "pergamena"];
+      const CW_THEME_LABELS = {
+        auto: "Automatico (Tema Hub)",
+        carta: "Carta Classica",
+        crema: "Giallino Cucina",
+        lavagna: "Lavagna Notturna",
+        salvia: "Verde Salvia",
+        pergamena: "Pergamena Seppia"
+      };
+
+      function resolveEffectiveClassicWallTheme() {
+        const chosen = CW_THEME_LABELS[state.classicWallTheme] ? state.classicWallTheme : "auto";
+        if (chosen !== "auto") return chosen;
+        const mapHub = {
+          dark: "lavagna",
+          light: "carta",
+          cream: "crema",
+          sepia: "pergamena"
+        };
+        return mapHub[state.theme] || "carta";
+      }
+
+      function applyClassicWallTheme() {
+        const overlay = document.getElementById("classicWallOverlay");
+        if (!overlay) return;
+        const effective = resolveEffectiveClassicWallTheme();
+        overlay.setAttribute("data-cw-theme", effective);
+        const btn = document.getElementById("cwThemeBtn");
+        if (btn) {
+          const cur = CW_THEME_LABELS[state.classicWallTheme] || CW_THEME_LABELS.auto;
+          btn.title = `Tema calendario: ${cur} (tocca per cambiare)`;
+        }
+      }
+
       function openClassicWallCalendar() {
         const now = new Date();
         classicWallYear = now.getFullYear();
         classicWallMonth = now.getMonth();
+        applyClassicWallTheme();
         renderClassicWallCalendar();
         document.body.classList.add("classic-wall-mode");
         document.getElementById("classicWallOverlay").classList.add("open");
@@ -12982,6 +13201,13 @@
       document.getElementById("classicWallOpenBtn")?.addEventListener("click", openClassicWallCalendar);
       document.getElementById("cwCloseBtn")?.addEventListener("click", closeClassicWallCalendar);
       document.getElementById("cwFullscreenBtn")?.addEventListener("click", toggleFullscreen);
+      document.getElementById("cwThemeBtn")?.addEventListener("click", () => {
+        const curIdx = CW_THEME_ORDER.indexOf(state.classicWallTheme || "auto");
+        state.classicWallTheme = CW_THEME_ORDER[(curIdx + 1) % CW_THEME_ORDER.length];
+        save();
+        applyClassicWallTheme();
+        toast(`🎨 Tema calendario: ${CW_THEME_LABELS[state.classicWallTheme]}`);
+      });
       document.getElementById("cwPrevMonthBtn")?.addEventListener("click", () => {
         classicWallMonth--;
         if (classicWallMonth < 0) { classicWallMonth = 11; classicWallYear--; }
