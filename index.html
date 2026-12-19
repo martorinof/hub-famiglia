@@ -2326,19 +2326,25 @@
       line-height: 1.45;
     }
         /* MODALITÀ CALENDARIO CLASSICO DA PARETE A TUTTO SCHERMO */
+    body.classic-wall-mode {
+      overflow: hidden;
+    }
     body.classic-wall-mode .container {
       display: none !important;
     }
     .classic-wall-overlay {
       position: fixed;
       inset: 0;
+      width: 100vw;
+      height: 100dvh;
       z-index: 2500;
       background: #f8fafc;
       color: #0f172a;
       display: none;
       flex-direction: column;
-      padding: 12px 18px 16px;
-      overflow-y: auto;
+      padding: 8px 10px 10px;
+      overflow: hidden;
+      box-sizing: border-box;
       font-family: "Georgia", "Times New Roman", serif;
     }
     .classic-wall-overlay.open {
@@ -2348,41 +2354,43 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
       flex-wrap: wrap;
       border-bottom: 3px solid #1e293b;
-      padding-bottom: 8px;
-      margin-bottom: 10px;
+      padding-bottom: 6px;
+      margin-bottom: 6px;
+      flex-shrink: 0;
     }
     .cw-month-title {
-      font-size: 36px;
+      font-size: clamp(24px, 3.2vw, 38px);
       font-weight: 900;
       letter-spacing: 0.04em;
       text-transform: uppercase;
       color: #0f172a;
       margin: 0;
+      line-height: 1;
     }
     .cw-year-badge {
-      font-size: 28px;
+      font-size: clamp(20px, 2.6vw, 30px);
       font-weight: 900;
       color: #b91c1c;
-      margin-left: 10px;
+      margin-left: 8px;
     }
     .cw-controls {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       flex-wrap: wrap;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
     .cw-btn {
-      min-height: 42px;
-      padding: 6px 14px;
+      min-height: 40px;
+      padding: 6px 13px;
       border-radius: 10px;
       border: 1.5px solid #cbd5e1;
       background: #ffffff;
       color: #0f172a;
-      font-size: 15px;
+      font-size: 14.5px;
       font-weight: 800;
       cursor: pointer;
     }
@@ -2391,27 +2399,39 @@
       color: #ffffff;
       border-color: #0f172a;
     }
-    .cw-grid {
-      flex: 1;
+    .cw-btn.is-fs {
+      background: #dc2626;
+      color: #ffffff;
+      border-color: #dc2626;
+    }
+    .cw-dow-row {
       display: grid;
       grid-template-columns: repeat(7, minmax(0, 1fr));
-      grid-auto-rows: minmax(105px, 1fr);
+      flex-shrink: 0;
       border-top: 2px solid #334155;
       border-left: 2px solid #334155;
+    }
+    .cw-grid {
+      flex: 1 1 0;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      grid-template-rows: repeat(var(--cw-weeks, 5), minmax(0, 1fr));
+      border-left: 2px solid #334155;
       background: #ffffff;
+      overflow: hidden;
     }
     .cw-dow {
       background: #1e293b;
       color: #ffffff;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      font-size: 15px;
+      font-size: clamp(12px, 1.5vw, 16px);
       font-weight: 900;
       text-align: center;
-      padding: 8px 4px;
+      padding: 7px 4px;
       letter-spacing: 0.06em;
       border-right: 1px solid #475569;
       border-bottom: 2px solid #334155;
-      max-height: 38px;
     }
     .cw-dow.is-sun {
       background: #991b1b;
@@ -2419,69 +2439,92 @@
     .cw-cell {
       border-right: 1.5px solid #94a3b8;
       border-bottom: 1.5px solid #94a3b8;
-      padding: 5px 7px;
+      padding: 6px 8px;
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      justify-content: space-between;
+      gap: 4px;
       background: #ffffff;
       min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+    .cw-cell:hover {
+      background: #f1f5f9;
     }
     .cw-cell.is-other-month {
       background: #f1f5f9;
-      opacity: 0.45;
+      opacity: 0.42;
     }
     .cw-cell.is-sunday {
       background: #fef2f2;
     }
     .cw-cell.is-today {
-      background: #fef9c3;
-      box-shadow: inset 0 0 0 3px #dc2626;
+      background: #fef08a;
+      box-shadow: inset 0 0 0 4px #dc2626;
     }
     .cw-cell-top {
       display: flex;
-      align-items: baseline;
+      align-items: flex-start;
       justify-content: space-between;
-      gap: 4px;
+      gap: 6px;
+      min-width: 0;
     }
     .cw-day-num {
-      font-size: 26px;
+      font-size: clamp(34px, 6.2vh, 72px);
       font-weight: 900;
-      line-height: 1;
+      line-height: 0.92;
       color: #0f172a;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+    @media (max-aspect-ratio: 1/1), (max-width: 900px) {
+      .cw-day-num {
+        font-size: clamp(26px, 5.2vw, 56px);
+      }
     }
     .cw-cell.is-sunday .cw-day-num {
       color: #dc2626;
     }
     .cw-saint {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      font-size: 10.5px;
-      font-weight: 600;
+      font-size: clamp(10px, 1.25vh, 14px);
+      font-weight: 700;
       color: #475569;
       text-align: right;
-      white-space: nowrap;
+      line-height: 1.15;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
       overflow: hidden;
-      text-overflow: ellipsis;
     }
-    .cw-events {
+    .cw-dots {
       display: flex;
-      flex-direction: column;
-      gap: 2px;
-      margin-top: 2px;
-      overflow: hidden;
-    }
-    .cw-ev-line {
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-top: auto;
+      padding-top: 2px;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      font-size: 11px;
-      font-weight: 700;
+    }
+    .cw-dot {
+      width: clamp(12px, 1.8vh, 22px);
+      height: clamp(12px, 1.8vh, 22px);
+      border-radius: 50%;
+      border: 1.5px solid rgba(15, 23, 42, 0.25);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+      flex-shrink: 0;
+    }
+    .cw-dot-more {
+      font-size: clamp(11px, 1.3vh, 14px);
+      font-weight: 900;
+      color: #1e293b;
+      background: #e2e8f0;
+      border-radius: 999px;
+      padding: 1px 7px;
       line-height: 1.2;
-      padding: 1px 4px;
-      border-left: 3px solid #6366f1;
-      background: #f1f5f9;
-      color: #0f172a;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      border-radius: 3px;
     }
 
   </style>
@@ -3072,12 +3115,14 @@
         <h2 class="cw-month-title" id="cwMonthTitle">DICEMBRE <span class="cw-year-badge" id="cwYearTitle">2026</span></h2>
       </div>
       <div class="cw-controls">
-        <button class="cw-btn" id="cwPrevMonthBtn" type="button">&larr; Mese Prec.</button>
-        <button class="cw-btn" id="cwTodayMonthBtn" type="button">Mese Corrente</button>
-        <button class="cw-btn" id="cwNextMonthBtn" type="button">Mese Succ. &rarr;</button>
-        <button class="cw-btn cw-btn-exit" id="cwCloseBtn" type="button">✕ Torna alla Dashboard</button>
+        <button class="cw-btn" id="cwPrevMonthBtn" type="button">&larr; Prec.</button>
+        <button class="cw-btn" id="cwTodayMonthBtn" type="button">Oggi</button>
+        <button class="cw-btn" id="cwNextMonthBtn" type="button">Succ. &rarr;</button>
+        <button class="cw-btn" id="cwFullscreenBtn" type="button" title="Schermo intero">⛶</button>
+        <button class="cw-btn cw-btn-exit" id="cwCloseBtn" type="button">✕ Dashboard</button>
       </div>
     </div>
+    <div class="cw-dow-row" id="cwDowRow"></div>
     <div class="cw-grid" id="cwGrid"></div>
   </div>
 
@@ -3211,6 +3256,66 @@
         ];
       }
 
+      function makeDefaultSupermarketCatalog() {
+        return [
+          { id: "sup_latticini", group: "🥛 Latticini, Uova & Colazione", items: [
+            "Latte", "Latte senza lattosio / Zimil", "Yogurt", "Burro", "Uova",
+            "Mozzarella", "Ricotta", "Parmigiano / Formaggio grattugiato", "Formaggio spalmabile",
+            "Biscotti", "Fette biscottate", "Cereali", "Caffè", "Zucchero",
+            "Miele", "Marmellata", "Crema spalmabile", "Merendine", "Tè / Tisane"
+          ]},
+          { id: "sup_dispensa", group: "🥖 Pane, Pasta & Dispensa", items: [
+            "Pane", "Pan bauletto / Pancarrè", "Crackers / Grissini", "Pasta", "Riso",
+            "Farina", "Passata di pomodoro", "Polpa / Pelati", "Olio extravergine",
+            "Olio di semi", "Sale", "Tonno in scatola", "Legumi (ceci/lenticchie/fagioli)",
+            "Maionese", "Aceto", "Dado / Brodo"
+          ]},
+          { id: "sup_carne", group: "🥩 Carne, Pesce & Salumi", items: [
+            "Petto di pollo", "Carne macinata", "Fettine di manzo / vitello", "Hamburger",
+            "Prosciutto cotto", "Prosciutto crudo", "Bresaola", "Salame",
+            "Pesce fresco", "Salmone", "Wurstel"
+          ]},
+          { id: "sup_frutta", group: "🍎 Frutta & Verdura", items: [
+            "Frutta & Verdura mista", "Banane", "Mele", "Arance / Mandarini", "Pere",
+            "Pomodori", "Insalata", "Zucchine", "Patate", "Carote",
+            "Cipolle", "Aglio", "Limoni", "Spinaci / Cicoria"
+          ]},
+          { id: "sup_bevande", group: "🥤 Bevande & Snack", items: [
+            "Acqua naturale", "Acqua frizzante", "Succo di frutta", "Bibite",
+            "Birra", "Vino", "Patatine", "Cioccolato", "Frutta secca / Mandorle"
+          ]},
+          { id: "sup_surgelati", group: "🧊 Surgelati", items: [
+            "Pizza surgelata", "Verdure surgelate", "Piselli surgelati",
+            "Bastoncini di pesce", "Gelati"
+          ]},
+          { id: "sup_casa", group: "🧻 Casa, Pulizie & Igiene", items: [
+            "Carta igienica", "Scottex / Rotoloni", "Tovaglioli", "Detersivo lavatrice",
+            "Ammorbidente", "Detersivo piatti", "Pastiglie lavastoviglie", "Sgrassatore / Candeggina",
+            "Sapone mani", "Shampoo", "Bagnoschiuma", "Dentifricio", "Spazzolini",
+            "Deodorante", "Spugne cucina", "Sacchetti spazzatura", "Pellicola / Carta forno / Alluminio"
+          ]},
+          { id: "sup_bimbi", group: "👶 Bimbi", items: [
+            "Pannolini", "Salviettine umidificate", "Merenda / Succhi bimbi"
+          ]}
+        ];
+      }
+
+      function normalizeSupermarketCatalog(raw) {
+        if (!Array.isArray(raw) || raw.length === 0) {
+          return makeDefaultSupermarketCatalog();
+        }
+        const cleaned = raw
+          .filter(c => c && typeof c.group === "string" && c.group.trim())
+          .map((c, idx) => ({
+            id: typeof c.id === "string" && c.id.trim() ? c.id.trim() : `sup_${idx}_${uid()}`,
+            group: c.group.trim(),
+            items: Array.isArray(c.items)
+              ? c.items.map(x => String(x || "").trim()).filter(Boolean)
+              : []
+          }));
+        return cleaned.length > 0 ? cleaned : makeDefaultSupermarketCatalog();
+      }
+
       function resolveRewardAvatar(titleText, explicitEmoji = "") {
         if (explicitEmoji) {
           const matchedByEm = REWARD_AVATARS.find(x => x.emoji === explicitEmoji);
@@ -3303,6 +3408,7 @@
             }
           },
           rewardPresets: makeDefaultRewardPresets(),
+          supermarketCatalog: makeDefaultSupermarketCatalog(),
           sharedReward: null,
           kidsChallenges: [
             { id: "ch1", title: "Lavare i denti mattina e sera", pts: 2, star: 0, doneBy: [] },
@@ -3471,6 +3577,7 @@
             nicolo: normalizeKid(p.kids?.nicolo, "Nicolò Santi")
           },
           rewardPresets: normalizePresets(p.rewardPresets),
+          supermarketCatalog: normalizeSupermarketCatalog(p.supermarketCatalog),
           sharedReward: p.sharedReward && p.sharedReward.title && Number(p.sharedReward.cost) > 0
             ? {
                 title: String(p.sharedReward.title),
@@ -3599,6 +3706,7 @@
           adultsPoints: state.adultsPoints,
           kids: state.kids,
           rewardPresets: state.rewardPresets,
+          supermarketCatalog: normalizeSupermarketCatalog(state.supermarketCatalog),
           sharedReward: state.sharedReward,
           kidsChallenges: state.kidsChallenges,
           rewardsHistory: state.rewardsHistory,
@@ -3621,12 +3729,14 @@
         const n = state.kids.nicolo;
         const cleanCount = WEEK_MEAL_DAYS.reduce((sum, d) => sum + (state.weeklyCleaning[d.key]?.length || 0), 0);
         const spesaCount = (state.tasks || []).filter(t => t && t.type === "spesa").length;
+        const supCat = normalizeSupermarketCatalog(state.supermarketCatalog);
+        const supItemsCount = supCat.reduce((sum, c) => sum + (c.items?.length || 0), 0);
         const taxMetaCount = Object.keys(state.taxEventMeta || {}).length + Object.keys(state.taxOccurrenceState || {}).length;
         const list = document.getElementById("backupStatsList");
         list.innerHTML = `
           <li><strong>Bambini:</strong> Giorgia (${g.points || 0} pt, ${g.stars || 0} ⭐, ${g.cupsWon || 0} 🏆${g.photoSrc ? ", foto" : ""}) • Nicolò Santi (${n.points || 0} pt, ${n.stars || 0} ⭐, ${n.cupsWon || 0} 🏆${n.photoSrc ? ", foto" : ""})</li>
           <li><strong>Preset premi:</strong> ${state.rewardPresets.length} voci personalizzate</li>
-          <li><strong>Lista della Spesa:</strong> ${spesaCount} prodotti (totale voci: ${state.tasks.length}) • <strong>Todoist:</strong> ${state.todoistToken ? "Token salvato" : "non configurato"}</li>
+          <li><strong>Lista della Spesa:</strong> ${spesaCount} prodotti • <strong>Tendina alimenti:</strong> ${supItemsCount} prodotti in ${supCat.length} categorie • <strong>Todoist:</strong> ${state.todoistToken ? "Token salvato" : "non configurato"}</li>
           <li><strong>Tasse &amp; Pagamenti:</strong> ${taxMetaCount} importi/stati associati</li>
           <li><strong>Pulizie:</strong> ${cleanCount} attività settimanali • <strong>Foto cornice:</strong> ${state.photos.length}</li>
           <li><strong>Calendario Google:</strong> escluso dal file (viene sempre sincronizzato da Google Calendar)</li>
@@ -4680,8 +4790,8 @@
           }
 
           const now = new Date();
-          const timeMin = new Date(now.getFullYear(), now.getMonth() - 1, 1).toISOString();
-          const timeMax = new Date(now.getFullYear(), now.getMonth() + 6, 1).toISOString();
+          const timeMin = new Date(now.getFullYear(), now.getMonth() - 2, 1).toISOString();
+          const timeMax = new Date(now.getFullYear() + 2, now.getMonth() + 1, 1).toISOString();
 
           const syncedEvents = [];
           const seenKeys = new Set();
@@ -4692,10 +4802,10 @@
             try {
               let evItems = [];
               let pageToken = "";
-              for (let page = 0; page < 5; page++) {
+              for (let page = 0; page < 12; page++) {
                 const ptParam = pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : "";
                 const evRes = await gcalFetch(
-                  `/calendars/${encodeURIComponent(localCal.googleId)}/events?singleEvents=true&orderBy=startTime&timeMin=${encodeURIComponent(timeMin)}&timeMax=${encodeURIComponent(timeMax)}&maxResults=1000${ptParam}`
+                  `/calendars/${encodeURIComponent(localCal.googleId)}/events?singleEvents=true&orderBy=startTime&timeMin=${encodeURIComponent(timeMin)}&timeMax=${encodeURIComponent(timeMax)}&maxResults=2500${ptParam}`
                 );
                 if (Array.isArray(evRes?.items)) evItems.push(...evRes.items);
                 pageToken = evRes?.nextPageToken || "";
@@ -4704,8 +4814,9 @@
 
               const masterIds = [...new Set(evItems.map(ev => ev.recurringEventId).filter(Boolean))];
               const masterMap = new Map();
-              if (masterIds.length > 0) {
-                await Promise.all(masterIds.map(async (mid) => {
+              for (let mIdx = 0; mIdx < masterIds.length; mIdx += 10) {
+                const chunk = masterIds.slice(mIdx, mIdx + 10);
+                await Promise.all(chunk.map(async (mid) => {
                   try {
                     const master = await gcalFetch(
                       `/calendars/${encodeURIComponent(localCal.googleId)}/events/${encodeURIComponent(mid)}`
@@ -8609,51 +8720,16 @@
           titleEl.textContent = "🛒 Lista della Spesa Famiglia";
           subEl.textContent = "Sincronizzata con Todoist (telefoni) e sull'evento di oggi di Pasti_Casa • Tocca il prezzo per modificarlo";
 
-          const SUPERMARKET_CATALOG = [
-            { group: "🥛 Latticini, Uova & Colazione", items: [
-              "Latte", "Latte senza lattosio / Zimil", "Yogurt", "Burro", "Uova",
-              "Mozzarella", "Ricotta", "Parmigiano / Formaggio grattugiato", "Formaggio spalmabile",
-              "Biscotti", "Fette biscottate", "Cereali", "Caffè", "Zucchero",
-              "Miele", "Marmellata", "Crema spalmabile", "Merendine", "Tè / Tisane"
-            ]},
-            { group: "🥖 Pane, Pasta & Dispensa", items: [
-              "Pane", "Pan bauletto / Pancarrè", "Crackers / Grissini", "Pasta", "Riso",
-              "Farina", "Passata di pomodoro", "Polpa / Pelati", "Olio extravergine",
-              "Olio di semi", "Sale", "Tonno in scatola", "Legumi (ceci/lenticchie/fagioli)",
-              "Maionese", "Aceto", "Dado / Brodo"
-            ]},
-            { group: "🥩 Carne, Pesce & Salumi", items: [
-              "Petto di pollo", "Carne macinata", "Fettine di manzo / vitello", "Hamburger",
-              "Prosciutto cotto", "Prosciutto crudo", "Bresaola", "Salame",
-              "Pesce fresco", "Salmone", "Wurstel"
-            ]},
-            { group: "🍎 Frutta & Verdura", items: [
-              "Frutta & Verdura mista", "Banane", "Mele", "Arance / Mandarini", "Pere",
-              "Pomodori", "Insalata", "Zucchine", "Patate", "Carote",
-              "Cipolle", "Aglio", "Limoni", "Spinaci / Cicoria"
-            ]},
-            { group: "🥤 Bevande & Snack", items: [
-              "Acqua naturale", "Acqua frizzante", "Succo di frutta", "Bibite",
-              "Birra", "Vino", "Patatine", "Cioccolato", "Frutta secca / Mandorle"
-            ]},
-            { group: "🧊 Surgelati", items: [
-              "Pizza surgelata", "Verdure surgelate", "Piselli surgelati",
-              "Bastoncini di pesce", "Gelati"
-            ]},
-            { group: "🧻 Casa, Pulizie & Igiene", items: [
-              "Carta igienica", "Scottex / Rotoloni", "Tovaglioli", "Detersivo lavatrice",
-              "Ammorbidente", "Detersivo piatti", "Pastiglie lavastoviglie", "Sgrassatore / Candeggina",
-              "Sapone mani", "Shampoo", "Bagnoschiuma", "Dentifricio", "Spazzolini",
-              "Deodorante", "Spugne cucina", "Sacchetti spazzatura", "Pellicola / Carta forno / Alluminio"
-            ]},
-            { group: "👶 Bimbi", items: [
-              "Pannolini", "Salviettine umidificate", "Merenda / Succhi bimbi"
-            ]}
-          ];
+          if (!Array.isArray(state.supermarketCatalog) || state.supermarketCatalog.length === 0) {
+            state.supermarketCatalog = makeDefaultSupermarketCatalog();
+          } else {
+            state.supermarketCatalog = normalizeSupermarketCatalog(state.supermarketCatalog);
+          }
 
           const buildSupermarketOptionsHtml = () => {
             let html = `<option value="">🛒 Scegli prodotto dal supermercato...</option>`;
-            SUPERMARKET_CATALOG.forEach(g => {
+            (state.supermarketCatalog || []).forEach(g => {
+              if (!g.items || g.items.length === 0) return;
               html += `<optgroup label="${esc(g.group)}">`;
               g.items.forEach(it => {
                 html += `<option value="${esc(it)}">${esc(it)}</option>`;
@@ -8694,9 +8770,12 @@
               </div>
 
               <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:10px; margin-bottom:12px;">
-                <select class="select" id="sheetSupermarketSelect" aria-label="Tendina prodotti supermercato">
-                  ${buildSupermarketOptionsHtml()}
-                </select>
+                <div style="display:flex; gap:8px; align-items:center;">
+                  <select class="select" id="sheetSupermarketSelect" aria-label="Tendina prodotti supermercato" style="flex:1;">
+                    ${buildSupermarketOptionsHtml()}
+                  </select>
+                  <button class="btn btn-sm" id="sheetManageSupermarketBtn" type="button" title="Aggiungi o rimuovi alimenti e categorie nella tendina">⚙️ Gestisci</button>
+                </div>
                 <div style="display:flex; gap:8px;">
                   <input class="input" id="sheetQuickSpesaInput" type="text" placeholder="Scrivi altro prodotto (es. Pesto, Zucchero)..." />
                   <button class="btn btn-primary" id="sheetQuickSpesaBtn" type="button">+ Aggiungi</button>
@@ -8819,6 +8898,134 @@
               toast(`🛒 Aggiunto alla spesa: ${val}`);
             });
           }
+
+          const openSupermarketCatalogModal = () => {
+            const renderCatalogEditor = (body) => {
+              const cats = state.supermarketCatalog || [];
+              const catOpts = cats.map((c, idx) => `<option value="${idx}">${esc(c.group)}</option>`).join("");
+              body.innerHTML = `
+                <div class="field full" style="background:var(--bg-panel-2); border:1.5px solid var(--border); border-radius:12px; padding:10px;">
+                  <span class="lbl">Aggiungi un nuovo prodotto in una categoria</span>
+                  <div style="display:grid; grid-template-columns: 1fr 1fr auto; gap:8px; margin-top:6px;">
+                    <select class="select" id="supCatTargetSel">${catOpts}</select>
+                    <input class="input" id="supNewItemInp" type="text" placeholder="Es. Biscotti Plasmon..." />
+                    <button class="btn btn-sm btn-primary" id="supAddItemBtn" type="button">+ Prodotto</button>
+                  </div>
+                </div>
+
+                <div class="field full" style="background:var(--bg-panel-2); border:1.5px solid var(--border); border-radius:12px; padding:10px;">
+                  <span class="lbl">Oppure crea una nuova categoria</span>
+                  <div style="display:flex; gap:8px; margin-top:6px;">
+                    <input class="input" id="supNewCatInp" type="text" placeholder="Es. 🐾 Animali / Farmacia..." style="flex:1;" />
+                    <button class="btn btn-sm" id="supAddCatBtn" type="button">+ Categoria</button>
+                    <button class="btn btn-xs btn-danger" id="supResetCatBtn" type="button" title="Ripristina la tendina predefinita">↺ Default</button>
+                  </div>
+                </div>
+
+                <div class="field full" style="max-height:340px; overflow-y:auto; display:flex; flex-direction:column; gap:10px; padding-right:4px;">
+                  ${cats.map((c, cIdx) => `
+                    <div style="border:1px solid var(--border); border-radius:12px; padding:10px; background:var(--bg-panel);">
+                      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+                        <strong style="font-size:15px;">${esc(c.group)} (${c.items.length})</strong>
+                        ${cats.length > 1 ? `<button type="button" class="btn btn-xs btn-danger sup-del-cat" data-cidx="${cIdx}" title="Elimina categoria">Elimina categoria</button>` : ""}
+                      </div>
+                      <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                        ${c.items.length === 0
+                          ? `<span class="hint" style="font-size:13px;">Nessun prodotto in questa categoria</span>`
+                          : c.items.map((it, iIdx) => `
+                              <span class="chip" style="min-height:32px; padding:4px 10px; font-size:13px; gap:6px;">
+                                <span>${esc(it)}</span>
+                                <button type="button" class="x-btn sup-del-item" data-cidx="${cIdx}" data-iidx="${iIdx}" style="width:22px; height:22px; min-height:22px; font-size:14px; border:none;">&times;</button>
+                              </span>
+                            `).join("")}
+                      </div>
+                    </div>
+                  `).join("")}
+                </div>
+              `;
+
+              const addProd = () => {
+                const cIdx = parseInt(body.querySelector("#supCatTargetSel")?.value, 10);
+                const val = (body.querySelector("#supNewItemInp")?.value || "").trim();
+                if (!val) { toast("Scrivi il nome del prodotto."); return; }
+                const cat = state.supermarketCatalog[cIdx];
+                if (!cat) return;
+                if (cat.items.some(x => x.toLowerCase() === val.toLowerCase())) {
+                  toast("Prodotto già presente in questa categoria.");
+                  return;
+                }
+                cat.items.push(val);
+                save();
+                renderCatalogEditor(body);
+                if (supSel) supSel.innerHTML = buildSupermarketOptionsHtml();
+                toast(`Aggiunto "${val}" in ${cat.group}`);
+              };
+
+              body.querySelector("#supAddItemBtn")?.addEventListener("click", addProd);
+              body.querySelector("#supNewItemInp")?.addEventListener("keydown", (e) => {
+                if (e.key === "Enter") { e.preventDefault(); addProd(); }
+              });
+
+              body.querySelector("#supAddCatBtn")?.addEventListener("click", () => {
+                const name = (body.querySelector("#supNewCatInp")?.value || "").trim();
+                if (!name) { toast("Scrivi il nome della categoria."); return; }
+                if (state.supermarketCatalog.some(c => c.group.toLowerCase() === name.toLowerCase())) {
+                  toast("Categoria già esistente.");
+                  return;
+                }
+                state.supermarketCatalog.push({ id: `sup_${uid()}`, group: name, items: [] });
+                save();
+                renderCatalogEditor(body);
+                if (supSel) supSel.innerHTML = buildSupermarketOptionsHtml();
+                toast(`Categoria "${name}" creata.`);
+              });
+
+              body.querySelector("#supResetCatBtn")?.addEventListener("click", () => {
+                state.supermarketCatalog = makeDefaultSupermarketCatalog();
+                save();
+                renderCatalogEditor(body);
+                if (supSel) supSel.innerHTML = buildSupermarketOptionsHtml();
+                toast("Tendina alimenti ripristinata ai valori predefiniti.");
+              });
+
+              body.querySelectorAll(".sup-del-item").forEach(btn => {
+                btn.addEventListener("click", () => {
+                  const ci = parseInt(btn.dataset.cidx, 10);
+                  const ii = parseInt(btn.dataset.iidx, 10);
+                  const cat = state.supermarketCatalog[ci];
+                  if (!cat) return;
+                  cat.items.splice(ii, 1);
+                  save();
+                  renderCatalogEditor(body);
+                  if (supSel) supSel.innerHTML = buildSupermarketOptionsHtml();
+                });
+              });
+
+              body.querySelectorAll(".sup-del-cat").forEach(btn => {
+                btn.addEventListener("click", () => {
+                  const ci = parseInt(btn.dataset.cidx, 10);
+                  if (state.supermarketCatalog.length <= 1) return;
+                  state.supermarketCatalog.splice(ci, 1);
+                  save();
+                  renderCatalogEditor(body);
+                  if (supSel) supSel.innerHTML = buildSupermarketOptionsHtml();
+                });
+              });
+            };
+
+            openTouchAddModal({
+              title: "⚙️ Gestisci Prodotti & Categorie Tendina",
+              html: `<div class="field full" id="supCatalogEditorHost"></div>`,
+              onMount: (b) => {
+                renderCatalogEditor(b);
+              },
+              onConfirm: () => {
+                openPageSheet("spesa");
+              }
+            });
+          };
+
+          document.getElementById("sheetManageSupermarketBtn")?.addEventListener("click", openSupermarketCatalogModal);
 
           const quickInput = document.getElementById("sheetQuickSpesaInput");
           const quickBtn = document.getElementById("sheetQuickSpesaBtn");
@@ -9681,6 +9888,12 @@
           sheetBtn.textContent = active ? "✕ Esci Fullscreen" : "⛶ Fullscreen";
           sheetBtn.classList.toggle("btn-danger", active);
         }
+        const cwFsBtn = document.getElementById("cwFullscreenBtn");
+        if (cwFsBtn) {
+          cwFsBtn.textContent = active ? "✕" : "⛶";
+          cwFsBtn.title = active ? "Esci da schermo intero" : "Attiva schermo intero";
+          cwFsBtn.classList.toggle("is-fs", active);
+        }
       }
 
       async function toggleFullscreen() {
@@ -9997,6 +10210,9 @@
         }
         renderChips();
         renderCalendar();
+        if (document.getElementById("classicWallOverlay")?.classList.contains("open")) {
+          renderClassicWallCalendar();
+        }
       }
 
       // LISTENERS
@@ -11699,6 +11915,72 @@
           let classicWallYear = new Date().getFullYear();
       let classicWallMonth = new Date().getMonth();
 
+      function openClassicDayModal(cellIso) {
+        const [y, m, d] = String(cellIso || "").split("-").map(Number);
+        const dt = new Date(y || classicWallYear, (m || 1) - 1, d || 1);
+        const dayName = dt.toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+        const niceDate = dayName.charAt(0).toUpperCase() + dayName.slice(1);
+        const saint = getSaintForDate(dt);
+        const visibleSet = new Set(state.calendars.filter(c => c.visible).map(c => c.id));
+        const dayEvs = getEventsInRange(cellIso, cellIso, visibleSet);
+
+        openTouchAddModal({
+          title: `📅 ${niceDate}`,
+          html: `
+            <div class="field full">
+              <div class="hint" style="font-size:14px; font-weight:700; margin-bottom:8px;">🕊️ ${esc(saint)}</div>
+              <div class="list-box" style="max-height:360px;">
+                ${
+                  dayEvs.length === 0
+                    ? `<div class="empty-txt">Nessun impegno registrato per questo giorno.</div>`
+                    : dayEvs.map((ev, idx) => {
+                        const cal = getCal(ev.calendarId);
+                        const ro = !cal.writable || ev.calendarId === "Festività in Italia";
+                        const isRec = Boolean(ev.recurringEventId || (ev.repeat && ev.repeat !== "none"));
+                        return `
+                          <div class="item-row" style="border-left:6px solid ${cal.color}; cursor:${ro ? "default" : "pointer"};" data-cw-ev-idx="${idx}">
+                            <div class="item-left" style="flex-direction:column; align-items:flex-start; gap:2px;">
+                              <span style="font-size:13.5px; font-weight:800; color:${cal.color};">${esc(formatSpan(ev))}${isRec ? " 🔁" : ""} • ${esc(cal.label)}</span>
+                              <span class="item-txt">${esc(ev.title)}</span>
+                              ${ev.notes ? `<span class="hint" style="font-size:12.5px;">${esc(ev.notes)}</span>` : ""}
+                            </div>
+                            ${!ro ? `<span class="btn btn-xs">✏️</span>` : `<span class="hint" style="font-size:12px;">Sola lettura</span>`}
+                          </div>
+                        `;
+                      }).join("")
+                }
+              </div>
+            </div>
+            <div class="field full" style="display:flex; justify-content:flex-start;">
+              <button class="btn btn-sm btn-primary" id="cwModalAddEvBtn" type="button">+ Nuovo Impegno in questo giorno</button>
+            </div>
+          `,
+          onMount: (b) => {
+            b.querySelector("#cwModalAddEvBtn")?.addEventListener("click", () => {
+              document.getElementById("touchAddModal")?.classList.remove("open");
+              openEvModal(null, { date: cellIso, allDay: false });
+            });
+            b.querySelectorAll("[data-cw-ev-idx]").forEach(row => {
+              row.addEventListener("click", () => {
+                const ev = dayEvs[Number(row.dataset.cwEvIdx)];
+                if (!ev) return;
+                const cal = getCal(ev.calendarId);
+                if (!cal.writable || ev.calendarId === "Festività in Italia") {
+                  toast("Festività in Italia è in sola lettura.");
+                  return;
+                }
+                const targetEv = ev._masterEventId
+                  ? (state.events.find(x => x.id === ev._masterEventId) || ev)
+                  : ev;
+                document.getElementById("touchAddModal")?.classList.remove("open");
+                openEvModal(targetEv);
+              });
+            });
+          },
+          onConfirm: () => true
+        });
+      }
+
       function renderClassicWallCalendar() {
         const monthsIt = [
           "Gennaio", "Febbraio", "Marzo", "Aprile", "Maggio", "Giugno",
@@ -11714,7 +11996,8 @@
         const gridStart = new Date(classicWallYear, classicWallMonth, 1 - startDow);
 
         const lastOfMonth = new Date(classicWallYear, classicWallMonth + 1, 0);
-        const totalCells = Math.ceil((startDow + lastOfMonth.getDate()) / 7) * 7;
+        const weeksCount = Math.ceil((startDow + lastOfMonth.getDate()) / 7);
+        const totalCells = weeksCount * 7;
         const gridEnd = new Date(gridStart);
         gridEnd.setDate(gridStart.getDate() + totalCells - 1);
 
@@ -11722,10 +12005,17 @@
         const rangeEvs = getEventsInRange(isoDate(gridStart), isoDate(gridEnd), visibleSet);
         const todayStr = isoDate(new Date());
 
-        let html = dowsIt.map((d, idx) =>
-          `<div class="cw-dow ${idx === 6 ? "is-sun" : ""}">${d}</div>`
-        ).join("");
+        const dowRowEl = document.getElementById("cwDowRow");
+        if (dowRowEl) {
+          dowRowEl.innerHTML = dowsIt.map((d, idx) =>
+            `<div class="cw-dow ${idx === 6 ? "is-sun" : ""}">${d}</div>`
+          ).join("");
+        }
 
+        const gridEl = document.getElementById("cwGrid");
+        gridEl.style.setProperty("--cw-weeks", String(weeksCount));
+
+        let html = "";
         for (let i = 0; i < totalCells; i++) {
           const cellDate = new Date(gridStart);
           cellDate.setDate(gridStart.getDate() + i);
@@ -11736,27 +12026,33 @@
           const saint = getSaintForDate(cellDate);
 
           const dayEvs = rangeEvs.filter(e => e.date === cellIso);
-          const evLines = dayEvs.slice(0, 4).map(ev => {
+          const maxDots = 10;
+          const dotsHtml = dayEvs.slice(0, maxDots).map(ev => {
             const cal = getCal(ev.calendarId);
-            const timePrefix = (ev.start && ev.start.includes(":")) ? `${ev.start} ` : "";
-            return `<div class="cw-ev-line" style="border-left-color:${cal.color};" title="${esc(timePrefix + ev.title)}">${esc(timePrefix + ev.title)}</div>`;
+            return `<span class="cw-dot" style="background:${cal.color};" title="${esc(ev.title)}"></span>`;
           }).join("");
-          const moreLine = dayEvs.length > 4
-            ? `<div class="cw-ev-line" style="border-left-color:#64748b;">+${dayEvs.length - 4} altri...</div>`
+          const moreDots = dayEvs.length > maxDots
+            ? `<span class="cw-dot-more">+${dayEvs.length - maxDots}</span>`
             : "";
 
           html += `
-            <div class="cw-cell ${isOther ? "is-other-month" : ""} ${isSun ? "is-sunday" : ""} ${isToday ? "is-today" : ""}">
+            <div class="cw-cell ${isOther ? "is-other-month" : ""} ${isSun ? "is-sunday" : ""} ${isToday ? "is-today" : ""}" data-iso="${cellIso}" title="Tocca per vedere gli impegni del ${formatItDate(cellIso)}">
               <div class="cw-cell-top">
                 <span class="cw-day-num">${cellDate.getDate()}</span>
                 <span class="cw-saint">${esc(saint)}</span>
               </div>
-              <div class="cw-events">${evLines}${moreLine}</div>
+              <div class="cw-dots">${dotsHtml}${moreDots}</div>
             </div>
           `;
         }
 
-        document.getElementById("cwGrid").innerHTML = html;
+        gridEl.innerHTML = html;
+        gridEl.querySelectorAll(".cw-cell").forEach(cell => {
+          cell.addEventListener("click", () => {
+            const iso = cell.dataset.iso;
+            if (iso) openClassicDayModal(iso);
+          });
+        });
       }
 
       function openClassicWallCalendar() {
@@ -11766,6 +12062,7 @@
         renderClassicWallCalendar();
         document.body.classList.add("classic-wall-mode");
         document.getElementById("classicWallOverlay").classList.add("open");
+        updateFullscreenUi();
       }
 
       function closeClassicWallCalendar() {
@@ -11775,6 +12072,7 @@
 
       document.getElementById("classicWallOpenBtn")?.addEventListener("click", openClassicWallCalendar);
       document.getElementById("cwCloseBtn")?.addEventListener("click", closeClassicWallCalendar);
+      document.getElementById("cwFullscreenBtn")?.addEventListener("click", toggleFullscreen);
       document.getElementById("cwPrevMonthBtn")?.addEventListener("click", () => {
         classicWallMonth--;
         if (classicWallMonth < 0) { classicWallMonth = 11; classicWallYear--; }
