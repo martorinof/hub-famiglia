@@ -714,14 +714,118 @@
       background: var(--bg-panel);
       border: 1.5px solid var(--border);
       border-radius: 14px;
-      padding: 7px 12px;
+      padding: 7px 10px;
     }
 
     .dock-group {
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
       flex-wrap: wrap;
+    }
+
+    .dock-filter-group {
+      flex: 0 0 auto;
+    }
+
+    #dockSectionsGroup {
+      flex: 1 1 auto;
+      display: grid;
+      grid-template-columns: 42px repeat(8, minmax(0, 1fr));
+      gap: 5px;
+      align-items: center;
+      min-width: 0;
+    }
+
+    #dockSectionsGroup .dock-section-btn {
+      width: 100%;
+      min-width: 0;
+      padding: 6px 5px;
+      min-height: 38px;
+      font-size: 13px;
+      justify-content: center;
+      gap: 4px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #dockSectionsGroup .dock-icon-btn {
+      font-size: 17px;
+      padding: 4px 0;
+    }
+
+    /* LAYOUT ADATTIVO DETERMINISTICO (ORIENTAMENTO + FATTORE ZOOM) */
+    body.layout-tight .topbar {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
+    }
+
+    body.layout-tight .clock-wrap {
+      width: 100%;
+      flex: none;
+    }
+
+    body.layout-tight .top-right {
+      width: 100%;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    body.layout-tight .quick-dock-bar {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 7px;
+      padding: 7px 8px;
+    }
+
+    body.layout-tight .dock-filter-group {
+      width: 100%;
+      justify-content: space-between;
+    }
+
+    body.layout-tight #dockSectionsGroup {
+      width: 100%;
+      grid-template-columns: 38px repeat(8, minmax(0, 1fr));
+      gap: 4px;
+    }
+
+    body.layout-tight #dockSectionsGroup .dock-section-btn {
+      padding: 5px 3px;
+      min-height: 36px;
+      font-size: 12px;
+      gap: 3px;
+    }
+
+    body.layout-compact #dockSectionsGroup {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    body.layout-compact #dockSectionsGroup .dock-section-btn {
+      min-height: 40px;
+      font-size: 13px;
+      padding: 6px 6px;
+      gap: 5px;
+    }
+
+    body.layout-tight .card-head {
+      align-items: stretch;
+      gap: 8px;
+    }
+
+    body.layout-tight .week-nav {
+      width: 100%;
+      justify-content: flex-start;
+    }
+
+    body.layout-compact .top-right {
+      justify-content: flex-start;
+    }
+
+    body.layout-compact .clock-left-group {
+      flex-wrap: wrap;
+      gap: 8px;
     }
 
     .dock-pill-btn {
@@ -791,6 +895,9 @@
       top: calc(100% + 8px);
       right: 0;
       min-width: 265px;
+      max-width: calc((100vw - 24px) / var(--ui-font-scale, 1));
+      max-height: calc(78dvh / var(--ui-font-scale, 1));
+      overflow-y: auto;
       background: var(--bg-panel);
       border: 1.5px solid var(--border-strong);
       border-radius: 16px;
@@ -1986,14 +2093,21 @@
 
     .modal-card {
       width: 100%;
-      max-width: 680px;
-      max-height: 90vh;
+      max-width: min(680px, calc(96vw / var(--ui-font-scale, 1)));
+      max-height: calc(92dvh / var(--ui-font-scale, 1));
       overflow-y: auto;
+      overscroll-behavior: contain;
       background: var(--bg-panel);
       border: 2px solid var(--border-strong);
       border-radius: 20px;
       padding: 20px;
       zoom: var(--ui-font-scale, 1);
+    }
+
+    #settingsModal .modal-card {
+      zoom: 1;
+      max-width: min(680px, 95vw);
+      max-height: 92dvh;
     }
 
     .modal-top {
@@ -2037,14 +2151,19 @@
     }
 
     .modal-foot {
+      position: sticky;
+      bottom: -20px;
+      background: var(--bg-panel);
+      z-index: 6;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
       flex-wrap: wrap;
-      margin-top: 16px;
-      padding-top: 12px;
-      border-top: 1px solid var(--border);
+      margin: 16px -20px -20px;
+      padding: 12px 20px 16px;
+      border-top: 1.5px solid var(--border-strong);
+      border-radius: 0 0 18px 18px;
     }
 
     .modal-foot-r {
@@ -2545,21 +2664,21 @@
       gap: 10px;
       flex-wrap: wrap;
       border-bottom: 3px solid #1e293b;
-      padding-bottom: 6px;
-      margin-bottom: 6px;
+      padding-bottom: 4px;
+      margin-bottom: 4px;
       flex-shrink: 0;
     }
     .cw-month-title {
-      font-size: clamp(24px, 3.2vw, 38px);
+      font-size: clamp(32px, 5vw, 66px);
       font-weight: 900;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.03em;
       text-transform: uppercase;
       color: #0f172a;
       margin: 0;
-      line-height: 1;
+      line-height: 0.98;
     }
     .cw-year-badge {
-      font-size: clamp(20px, 2.6vw, 30px);
+      font-size: clamp(26px, 4vw, 54px);
       font-weight: 900;
       color: #b91c1c;
       margin-left: 8px;
@@ -2613,25 +2732,28 @@
       background: #1e293b;
       color: #ffffff;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      font-size: clamp(12px, 1.5vw, 16px);
+      font-size: clamp(18px, 3vw, 34px);
       font-weight: 900;
       text-align: center;
-      padding: 7px 4px;
-      letter-spacing: 0.06em;
+      padding: 5px 2px;
+      letter-spacing: 0.08em;
       border-right: 1px solid #475569;
       border-bottom: 2px solid #334155;
+      line-height: 1.05;
     }
     .cw-dow.is-sun {
       background: #991b1b;
     }
     .cw-cell {
+      position: relative;
       border-right: 1.5px solid #94a3b8;
       border-bottom: 1.5px solid #94a3b8;
-      padding: 6px 8px;
+      padding: 2px 3px 3px;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
-      gap: 4px;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
       background: #ffffff;
       min-width: 0;
       min-height: 0;
@@ -2653,66 +2775,56 @@
       background: #fef08a;
       box-shadow: inset 0 0 0 4px #dc2626;
     }
-    .cw-cell-top {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 6px;
-      min-width: 0;
-    }
     .cw-day-num {
-      font-size: clamp(34px, 6.2vh, 72px);
+      flex: 1 1 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: min(11.8vw, calc(68dvh / var(--cw-weeks, 5)));
       font-weight: 900;
-      line-height: 0.92;
+      letter-spacing: -0.05em;
+      line-height: 0.85;
       color: #0f172a;
       font-variant-numeric: tabular-nums;
-      flex-shrink: 0;
-    }
-    @media (max-aspect-ratio: 1/1), (max-width: 900px) {
-      .cw-day-num {
-        font-size: clamp(26px, 5.2vw, 56px);
-      }
+      user-select: none;
     }
     .cw-cell.is-sunday .cw-day-num {
       color: #dc2626;
     }
+    .cw-ev-badge {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      z-index: 2;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: clamp(10.5px, 1.45dvh, 15px);
+      font-weight: 900;
+      background: #1e293b;
+      color: #ffffff;
+      border-radius: 999px;
+      padding: 2px 7px;
+      line-height: 1.15;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.22);
+      white-space: nowrap;
+    }
+    .cw-cell.is-today .cw-ev-badge {
+      background: #dc2626;
+    }
     .cw-saint {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      font-size: clamp(10px, 1.25vh, 14px);
+      font-size: clamp(8.5px, 1.05dvh, 11px);
       font-weight: 700;
       color: #475569;
-      text-align: right;
-      line-height: 1.15;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
+      text-align: center;
+      line-height: 1.1;
+      width: 100%;
+      white-space: nowrap;
       overflow: hidden;
-    }
-    .cw-dots {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px;
-      margin-top: auto;
-      padding-top: 2px;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    }
-    .cw-dot {
-      width: clamp(12px, 1.8vh, 22px);
-      height: clamp(12px, 1.8vh, 22px);
-      border-radius: 50%;
-      border: 1.5px solid rgba(15, 23, 42, 0.25);
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+      text-overflow: ellipsis;
+      padding: 0 2px;
       flex-shrink: 0;
-    }
-    .cw-dot-more {
-      font-size: clamp(11px, 1.3vh, 14px);
-      font-weight: 900;
-      color: #1e293b;
-      background: #e2e8f0;
-      border-radius: 999px;
-      padding: 1px 7px;
-      line-height: 1.2;
     }
 
   </style>
@@ -2777,7 +2889,7 @@
 
       <!-- BARRA COMPATTA SEZIONI E FILTRI CALENDARIO -->
       <div class="quick-dock-bar" id="quickDockBar">
-        <div class="dock-group">
+        <div class="dock-group dock-filter-group">
           <button class="dock-pill-btn" id="toggleFilterDrawerBtn" type="button" aria-expanded="false">
             <span>🔍 Filtri Calendari</span>
             <span class="dock-badge-count" id="activeFiltersCountBadge">10/10</span>
@@ -2786,14 +2898,14 @@
         </div>
 
         <div class="dock-group" id="dockSectionsGroup" aria-label="Sezioni Hub Famiglia">
-          <button class="btn btn-xs dock-section-btn active" data-view="calendario" type="button" title="Vista Calendario">📅 Calendario</button>
+          <button class="btn btn-xs dock-section-btn dock-icon-btn active" data-view="calendario" type="button" title="Vista Calendario" aria-label="Calendario">📅</button>
           <button class="btn btn-xs dock-section-btn" data-view="riepilogo" id="quickTodayDockBtn" type="button" title="Apri Riepilogo di Oggi">📊 Oggi</button>
           <button class="btn btn-xs dock-section-btn" data-view="spesa" id="quickSpesaDockBtn" type="button" title="Apri Lista della Spesa">🛒 Spesa</button>
           <button class="btn btn-xs dock-section-btn" data-view="tasse" id="quickTasseDockBtn" type="button" title="Apri Tasse e Pagamenti mensili">💶 Tasse</button>
           <button class="btn btn-xs dock-section-btn" data-view="pasti" id="quickPastiDockBtn" type="button" title="Apri Pasti della Settimana">🍽️ Pasti</button>
           <button class="btn btn-xs dock-section-btn" data-view="pulizie" id="quickPulizieDockBtn" type="button" title="Apri Pulizie e Punti">🧹 Pulizie</button>
           <button class="btn btn-xs dock-section-btn" data-view="farmaci" id="quickFarmaciDockBtn" type="button" title="Armadietto farmaci e scadenze">💊 Farmaci</button>
-          <button class="btn btn-xs dock-section-btn" data-view="differenziata" id="quickDiffDockBtn" type="button" title="Cosa esporre stasera">♻️ Differenziata</button>
+          <button class="btn btn-xs dock-section-btn" data-view="differenziata" id="quickDiffDockBtn" type="button" title="Differenziata — Cosa esporre stasera">♻️ Rifiuti</button>
           <button class="btn btn-xs dock-section-btn" data-view="premi" id="quickPremiDockBtn" type="button" title="Premi bambini">🌟 Premi</button>
         </div>
       </div>
@@ -3110,6 +3222,7 @@
               </div>
             </div>
             <input class="touch-slider" id="setFontScaleSlider" type="range" min="0.85" max="1.35" step="0.05" value="1" />
+            <div id="setFontScalePreview" class="hint" style="margin-top:6px; font-weight:800; color:var(--text);">Anteprima dimensione testo (100%) — applicata al salvataggio</div>
           </div>
         </div>
         <div class="field full">
@@ -10259,9 +10372,14 @@
         if (voxChk) voxChk.checked = state.voiceAlertsEnabled !== false;
         const fsSlider = document.getElementById("setFontScaleSlider");
         const fsLbl = document.getElementById("setFontScaleLbl");
+        const fsPrev = document.getElementById("setFontScalePreview");
         const curScale = Number(state.fontScale) || 1;
         if (fsSlider) fsSlider.value = String(curScale);
         if (fsLbl) fsLbl.textContent = `${Math.round(curScale * 100)}%`;
+        if (fsPrev) {
+          fsPrev.textContent = `Anteprima dimensione testo (${Math.round(curScale * 100)}%) — applicata al salvataggio`;
+          fsPrev.style.fontSize = `${Math.round(15 * curScale)}px`;
+        }
         draftColors = {};
         state.calendars.forEach(c => { draftColors[c.id] = c.color; });
         paintCalColorList();
@@ -10307,10 +10425,23 @@
         if (btn) btn.textContent = `🎨 Tema: ${THEME_LABELS[t]}`;
       }
 
+      function updateResponsiveLayoutClasses(activeScale = null) {
+        const scale = Number(activeScale ?? state.fontScale ?? 1) || 1;
+        const vw = window.innerWidth || document.documentElement.clientWidth || 1024;
+        const vh = window.innerHeight || document.documentElement.clientHeight || 768;
+        const isPortrait = vh > vw;
+        const effW = vw / scale;
+        document.body.classList.toggle("layout-portrait", isPortrait);
+        document.body.classList.toggle("layout-landscape", !isPortrait);
+        document.body.classList.toggle("layout-tight", effW < 1040 || isPortrait);
+        document.body.classList.toggle("layout-compact", effW < 660);
+      }
+
       function applyFontScale(overrideScale = null) {
         const raw = Number(overrideScale ?? state.fontScale ?? 1);
         const clamped = Number.isFinite(raw) ? Math.min(1.35, Math.max(0.85, Math.round(raw * 20) / 20)) : 1;
         document.documentElement.style.setProperty("--ui-font-scale", String(clamped));
+        updateResponsiveLayoutClasses(clamped);
       }
 
       function cycleTheme() {
@@ -11083,17 +11214,42 @@
 
       const fontScaleSlider = document.getElementById("setFontScaleSlider");
       const fontScaleLbl = document.getElementById("setFontScaleLbl");
+      const fontScalePreview = document.getElementById("setFontScalePreview");
+      function updateFontScalePreviewBox(val) {
+        if (fontScaleLbl) fontScaleLbl.textContent = `${Math.round(val * 100)}%`;
+        if (fontScalePreview) {
+          fontScalePreview.textContent = `Anteprima dimensione testo (${Math.round(val * 100)}%) — applicata al salvataggio`;
+          fontScalePreview.style.fontSize = `${Math.round(15 * val)}px`;
+        }
+      }
       if (fontScaleSlider) {
         fontScaleSlider.addEventListener("input", () => {
           const val = parseFloat(fontScaleSlider.value) || 1;
-          if (fontScaleLbl) fontScaleLbl.textContent = `${Math.round(val * 100)}%`;
-          applyFontScale(val);
+          updateFontScalePreviewBox(val);
         });
       }
       document.getElementById("resetFontScaleBtn")?.addEventListener("click", () => {
         if (fontScaleSlider) fontScaleSlider.value = "1";
-        if (fontScaleLbl) fontScaleLbl.textContent = "100%";
-        applyFontScale(1);
+        updateFontScalePreviewBox(1);
+      });
+
+      let resizeLayoutTimer = null;
+      window.addEventListener("resize", () => {
+        clearTimeout(resizeLayoutTimer);
+        resizeLayoutTimer = setTimeout(() => {
+          updateResponsiveLayoutClasses();
+          if (document.getElementById("classicWallOverlay")?.classList.contains("open")) {
+            renderClassicWallCalendar();
+          }
+        }, 120);
+      });
+      window.addEventListener("orientationchange", () => {
+        setTimeout(() => {
+          updateResponsiveLayoutClasses();
+          if (document.getElementById("classicWallOverlay")?.classList.contains("open")) {
+            renderClassicWallCalendar();
+          }
+        }, 180);
       });
 
       document.getElementById("resetCalColorsBtn").addEventListener("click", () => {
@@ -12746,7 +12902,7 @@
           "Gennaio", "Febbraio", "Marzo", "Aprile", "Maggio", "Giugno",
           "Luglio", "Agosto", "Settembre", "Ottobre", "Novembre", "Dicembre"
         ];
-        const dowsIt = ["LUNEDÌ", "MARTEDÌ", "MERCOLEDÌ", "GIOVEDÌ", "VENERDÌ", "SABATO", "DOMENICA"];
+        const dowsIt = ["LUN", "MAR", "MER", "GIO", "VEN", "SAB", "DOM"];
 
         document.getElementById("cwMonthTitle").innerHTML =
           `${monthsIt[classicWallMonth]} <span class="cw-year-badge">${classicWallYear}</span>`;
@@ -12786,22 +12942,15 @@
           const saint = getSaintForDate(cellDate);
 
           const dayEvs = rangeEvs.filter(e => e.date === cellIso);
-          const maxDots = 10;
-          const dotsHtml = dayEvs.slice(0, maxDots).map(ev => {
-            const cal = getCal(ev.calendarId);
-            return `<span class="cw-dot" style="background:${cal.color};" title="${esc(ev.title)}"></span>`;
-          }).join("");
-          const moreDots = dayEvs.length > maxDots
-            ? `<span class="cw-dot-more">+${dayEvs.length - maxDots}</span>`
+          const evBadgeHtml = dayEvs.length > 0
+            ? `<span class="cw-ev-badge" title="${dayEvs.length} impegni">${dayEvs.length}</span>`
             : "";
 
           html += `
             <div class="cw-cell ${isOther ? "is-other-month" : ""} ${isSun ? "is-sunday" : ""} ${isToday ? "is-today" : ""}" data-iso="${cellIso}" title="Tocca per vedere gli impegni del ${formatItDate(cellIso)}">
-              <div class="cw-cell-top">
-                <span class="cw-day-num">${cellDate.getDate()}</span>
-                <span class="cw-saint">${esc(saint)}</span>
-              </div>
-              <div class="cw-dots">${dotsHtml}${moreDots}</div>
+              ${evBadgeHtml}
+              <span class="cw-day-num">${cellDate.getDate()}</span>
+              <span class="cw-saint">${esc(saint)}</span>
             </div>
           `;
         }
