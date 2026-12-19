@@ -1833,6 +1833,142 @@
       min-height: 120px;
     }
 
+    /* SINGLE-SCREEN FIT FOR RIEPILOGO DI OGGI (TABLET 13" LANDSCAPE & PORTRAIT) */
+    .page-sheet-overlay.is-riepilogo-fit {
+      padding: 10px 14px;
+      overflow: hidden;
+    }
+    .page-sheet-overlay.is-riepilogo-fit .page-sheet-inner {
+      height: 100%;
+      max-height: 100%;
+      gap: 10px;
+    }
+    .page-sheet-overlay.is-riepilogo-fit .page-sheet-top {
+      padding: 10px 16px;
+      flex-shrink: 0;
+    }
+    .page-sheet-overlay.is-riepilogo-fit .page-sheet-top .card-title {
+      font-size: clamp(20px, 2.6vh, 28px);
+    }
+    .page-sheet-overlay.is-riepilogo-fit .page-sheet-top .hint {
+      display: none;
+    }
+    .page-sheet-overlay.is-riepilogo-fit #pageSheetBody {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .today-summary-fit {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      grid-template-rows: minmax(0, 1fr) auto;
+      gap: 12px;
+    }
+    .today-summary-fit .sum-diff-card {
+      grid-column: 1 / -1;
+      border-color: #22c55e;
+      padding: 10px 16px;
+    }
+    .today-summary-fit .card {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      padding: 14px 16px;
+      gap: 10px;
+    }
+    .today-summary-fit .card-head {
+      margin-bottom: 0;
+      flex-shrink: 0;
+    }
+    .today-summary-fit .card-title {
+      font-size: clamp(19px, 2.3vh, 25px);
+    }
+    .today-summary-fit .list-box {
+      flex: 1;
+      min-height: 0;
+      max-height: none !important;
+      overflow-y: auto;
+      gap: 8px;
+    }
+    .today-summary-fit .item-row {
+      padding: 10px 14px;
+    }
+    .sum-ev-meta {
+      font-size: clamp(14px, 1.65vh, 17px);
+      font-weight: 800;
+    }
+    .sum-ev-title {
+      font-size: clamp(19px, 2.35vh, 25px);
+      font-weight: 900;
+      line-height: 1.2;
+    }
+    .sum-meals-fit-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      overflow-y: auto;
+      align-content: start;
+    }
+    .sum-meal-box {
+      background: var(--bg-panel-2);
+      border: 1.5px solid var(--border);
+      border-radius: 13px;
+      padding: 9px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 3px;
+      min-height: 0;
+    }
+    .sum-meal-box.is-main {
+      border-color: var(--border-strong);
+    }
+    .sum-meal-box.is-wide {
+      grid-column: 1 / -1;
+    }
+    .sum-meal-lbl {
+      font-size: clamp(12px, 1.45vh, 15px);
+      font-weight: 900;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .sum-meal-val {
+      font-size: clamp(17px, 2.15vh, 23px);
+      font-weight: 800;
+      line-height: 1.2;
+      word-break: break-word;
+    }
+    .sum-ale-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+      font-size: clamp(13px, 1.55vh, 16px);
+      flex-shrink: 0;
+    }
+    @media (max-width: 960px), (orientation: portrait) {
+      .today-summary-fit {
+        grid-template-columns: 1fr;
+        grid-template-rows: minmax(0, 1fr) minmax(0, 1.15fr) auto;
+      }
+      .today-summary-fit .sum-diff-card {
+        grid-column: 1;
+      }
+    }
+    @media (max-height: 600px) {
+      .page-sheet-overlay.is-riepilogo-fit {
+        overflow-y: auto;
+      }
+    }
+
     /* MODALS */
     .modal {
       position: fixed;
@@ -2656,6 +2792,7 @@
           <button class="btn btn-xs dock-section-btn" data-view="tasse" id="quickTasseDockBtn" type="button" title="Apri Tasse e Pagamenti mensili">💶 Tasse</button>
           <button class="btn btn-xs dock-section-btn" data-view="pasti" id="quickPastiDockBtn" type="button" title="Apri Pasti della Settimana">🍽️ Pasti</button>
           <button class="btn btn-xs dock-section-btn" data-view="pulizie" id="quickPulizieDockBtn" type="button" title="Apri Pulizie e Punti">🧹 Pulizie</button>
+          <button class="btn btn-xs dock-section-btn" data-view="farmaci" id="quickFarmaciDockBtn" type="button" title="Armadietto farmaci e scadenze">💊 Farmaci</button>
           <button class="btn btn-xs dock-section-btn" data-view="differenziata" id="quickDiffDockBtn" type="button" title="Cosa esporre stasera">♻️ Differenziata</button>
           <button class="btn btn-xs dock-section-btn" data-view="premi" id="quickPremiDockBtn" type="button" title="Premi bambini">🌟 Premi</button>
         </div>
@@ -3436,6 +3573,7 @@
           shoppingCalEventId: "",
           taxEventMeta: {},
           taxOccurrenceState: {},
+          medicines: [],
           weeklyMeals: normalizeWeeklyMeals(null),
           alessandraDietMeals: normalizeWeeklyMeals(null),
 
@@ -3619,6 +3757,15 @@
           shoppingCalEventId: typeof p.shoppingCalEventId === "string" ? p.shoppingCalEventId : "",
           taxEventMeta: (p.taxEventMeta && typeof p.taxEventMeta === "object" && !Array.isArray(p.taxEventMeta)) ? p.taxEventMeta : {},
           taxOccurrenceState: (p.taxOccurrenceState && typeof p.taxOccurrenceState === "object" && !Array.isArray(p.taxOccurrenceState)) ? p.taxOccurrenceState : {},
+          medicines: Array.isArray(p.medicines) ? p.medicines.map(m => ({
+            id: m.id || uid(),
+            name: String(m.name || "").trim(),
+            boxes: Math.max(0, parseInt(m.boxes, 10) || 0),
+            units: Math.max(0, parseInt(m.units, 10) || 0),
+            unitLabel: String(m.unitLabel || "cps").trim() || "cps",
+            expiryDate: typeof m.expiryDate === "string" ? m.expiryDate : "",
+            notes: String(m.notes || "").trim()
+          })).filter(m => m.name) : [],
           weeklyMeals: normalizeWeeklyMeals(p.weeklyMeals, p.meals),
           alessandraDietMeals: normalizeWeeklyMeals(p.alessandraDietMeals, null),
           weeklyCleaning: (() => {
@@ -3766,6 +3913,7 @@
           shoppingCalEventId: state.shoppingCalEventId || "",
           taxEventMeta: state.taxEventMeta || {},
           taxOccurrenceState: state.taxOccurrenceState || {},
+          medicines: Array.isArray(state.medicines) ? state.medicines : [],
           weeklyMeals: state.weeklyMeals,
           alessandraDietMeals: state.alessandraDietMeals || normalizeWeeklyMeals(null),
           uiNavOpen: Boolean(state.uiNavOpen),
@@ -3809,6 +3957,7 @@
           <li><strong>Preset premi:</strong> ${state.rewardPresets.length} voci personalizzate</li>
           <li><strong>Lista della Spesa:</strong> ${spesaCount} prodotti • <strong>Tendina alimenti:</strong> ${supItemsCount} prodotti in ${supCat.length} categorie • <strong>Todoist:</strong> ${state.todoistToken ? "Token salvato" : "non configurato"}</li>
           <li><strong>Tasse &amp; Pagamenti:</strong> ${taxMetaCount} importi/stati associati</li>
+          <li><strong>Farmaci in casa:</strong> ${(state.medicines || []).length} medicinali</li>
           <li><strong>Pulizie:</strong> ${cleanCount} attività settimanali • <strong>Foto cornice:</strong> ${state.photos.length}</li>
           <li><strong>Calendario Google:</strong> escluso dal file (viene sempre sincronizzato da Google Calendar)</li>
         `;
@@ -6834,15 +6983,20 @@
 
         if (typeof cfg.onMount === "function") cfg.onMount(bodyEl);
 
-        const cleanup = () => {
+        const cleanup = (wasCancelled = false) => {
           modal.classList.remove("open");
           confirmBtn.onclick = null;
+          closeBtn.onclick = null;
+          cancelBtn.onclick = null;
+          if (wasCancelled && typeof cfg.onClose === "function") {
+            cfg.onClose();
+          }
         };
-        closeBtn.onclick = cleanup;
-        cancelBtn.onclick = cleanup;
+        closeBtn.onclick = () => cleanup(true);
+        cancelBtn.onclick = () => cleanup(true);
         confirmBtn.onclick = () => {
           const ok = cfg.onConfirm(bodyEl);
-          if (ok !== false) cleanup();
+          if (ok !== false) cleanup(false);
         };
       }
 
@@ -6880,7 +7034,8 @@
       }
 
       function closePageSheet() {
-        document.getElementById("pageSheetOverlay").classList.remove("open");
+        const ov = document.getElementById("pageSheetOverlay");
+        ov.classList.remove("open", "is-riepilogo-fit");
         updateNavTabs("calendario");
         renderAll();
       }
@@ -6901,6 +7056,7 @@
         }
 
         const ov = document.getElementById("pageSheetOverlay");
+        ov.classList.toggle("is-riepilogo-fit", mode === "riepilogo");
         const titleEl = document.getElementById("pageSheetTitle");
         const subEl = document.getElementById("pageSheetSubtitle");
         const bodyEl = document.getElementById("pageSheetBody");
@@ -7878,8 +8034,8 @@
           const dayKey = todayMealDayKey();
           const dayLabel = WEEK_MEAL_DAYS.find(x => x.key === dayKey)?.label || "Oggi";
 
-          titleEl.textContent = `📊 Riepilogo di Oggi — ${dayLabel} ${now.toLocaleDateString("it-IT")}`;
-          subEl.textContent = "Tutto ciò che riguarda la giornata odierna in un solo colpo d'occhio";
+          titleEl.textContent = `📊 Oggi — ${dayLabel} ${now.toLocaleDateString("it-IT")}`;
+          subEl.textContent = "Impegni, Pasti e Differenziata";
 
           const visibleSet = new Set(state.calendars.filter(c => c.visible).map(c => c.id));
           const todayEvs = getEventsInRange(todayIso, todayIso, visibleSet);
@@ -7892,32 +8048,42 @@
             cena: "",
             ...(state.weeklyMeals[dayKey] || {})
           };
-          const todayClean = state.weeklyCleaning[dayKey] || [];
-          const todayTasks = state.tasks.filter(t => t && t.type === "spesa" && !t.done && (!t.dueDate || t.dueDate === todayIso));
-          const todayTaxes = getEventsInRange(todayIso, todayIso, new Set(["Tasse_CoseDaPagare"]));
 
-          const g = state.kids.giorgia;
-          const n = state.kids.nicolo;
+          const aMeals = {
+            colazione: "",
+            spuntinoMattina: "",
+            pranzo: "",
+            spuntinoPomeriggio: "",
+            cena: "",
+            ...(state.alessandraDietMeals?.[dayKey] || {})
+          };
+          const aParts = [
+            aMeals.colazione ? `☀️ ${aMeals.colazione}` : "",
+            aMeals.spuntinoMattina ? `🍎 ${aMeals.spuntinoMattina}` : "",
+            aMeals.pranzo ? `🍝 ${aMeals.pranzo}` : "",
+            aMeals.spuntinoPomeriggio ? `🍪 ${aMeals.spuntinoPomeriggio}` : "",
+            aMeals.cena ? `🌙 ${aMeals.cena}` : ""
+          ].filter(Boolean);
 
           bodyEl.innerHTML = `
-            <div class="today-summary-grid">
+            <div class="today-summary-fit">
               <div class="card">
                 <div class="card-head">
                   <h3 class="card-title">📅 Impegni di Oggi</h3>
                   <span class="badge">${todayEvs.length} impegni</span>
                 </div>
-                <div class="list-box" style="max-height:280px;">
+                <div class="list-box">
                   ${
                     todayEvs.length === 0
-                      ? `<div class="empty-txt">Nessun impegno in calendario per oggi.</div>`
+                      ? `<div class="empty-txt" style="font-size:20px;">Nessun impegno in calendario per oggi.</div>`
                       : todayEvs.map(ev => {
                           const cal = getCal(ev.calendarId);
                           const isRecurring = Boolean(ev.recurringEventId || (ev.repeat && ev.repeat !== "none"));
                           return `
-                            <div class="item-row" style="border-left:6px solid ${cal.color};">
+                            <div class="item-row" style="border-left:7px solid ${cal.color};">
                               <div class="item-left" style="flex-direction:column; align-items:flex-start; gap:3px;">
-                                <span style="font-size:15px; font-weight:800; color:${cal.color};">${esc(formatSpan(ev))}${isRecurring ? " 🔁" : ""} • ${esc(cal.label)}</span>
-                                <span class="item-txt">${esc(ev.title)}</span>
+                                <span class="sum-ev-meta" style="color:${cal.color};">${esc(formatSpan(ev))}${isRecurring ? " 🔁" : ""} • ${esc(cal.chipLabel || cal.label)}</span>
+                                <span class="sum-ev-title">${esc(ev.title)}</span>
                               </div>
                             </div>
                           `;
@@ -7929,135 +8095,47 @@
               <div class="card">
                 <div class="card-head">
                   <h3 class="card-title">🍽️ Pasti di Oggi (${esc(dayLabel)})</h3>
-                  <button class="btn btn-xs btn-primary" id="sumOpenMealsBtn" type="button">Modifica Settimana</button>
+                  <button class="btn btn-xs btn-primary" id="sumOpenMealsBtn" type="button">Modifica Pasti</button>
                 </div>
-                <div class="today-meals-3">
-                  <div class="today-meal-card">
-                    <div class="meal-slot-lbl">☀️ Colazione</div>
-                    <div style="font-size:19px; font-weight:700; margin-top:6px;">${esc(todayMeals.colazione) || "—"}</div>
+                <div class="sum-meals-fit-grid">
+                  <div class="sum-meal-box is-main">
+                    <div class="sum-meal-lbl">🍝 Pranzo</div>
+                    <div class="sum-meal-val">${esc(todayMeals.pranzo) || "—"}</div>
                   </div>
-                  <div class="today-meal-card">
-                    <div class="meal-slot-lbl">🍎 Spuntino Mattina</div>
-                    <div style="font-size:19px; font-weight:700; margin-top:6px;">${esc(todayMeals.spuntinoMattina) || "—"}</div>
+                  <div class="sum-meal-box is-main">
+                    <div class="sum-meal-lbl">🌙 Cena</div>
+                    <div class="sum-meal-val">${esc(todayMeals.cena) || "—"}</div>
                   </div>
-                  <div class="today-meal-card">
-                    <div class="meal-slot-lbl">🍝 Pranzo</div>
-                    <div style="font-size:19px; font-weight:700; margin-top:6px;">${esc(todayMeals.pranzo) || "—"}</div>
+                  <div class="sum-meal-box">
+                    <div class="sum-meal-lbl">☀️ Colazione</div>
+                    <div class="sum-meal-val">${esc(todayMeals.colazione) || "—"}</div>
                   </div>
-                  <div class="today-meal-card">
-                    <div class="meal-slot-lbl">🍪 Spuntino Pomeriggio</div>
-                    <div style="font-size:19px; font-weight:700; margin-top:6px;">${esc(todayMeals.spuntinoPomeriggio) || "—"}</div>
-                  </div>
-                  <div class="today-meal-card">
-                    <div class="meal-slot-lbl">🌙 Cena</div>
-                    <div style="font-size:19px; font-weight:700; margin-top:6px;">${esc(todayMeals.cena) || "—"}</div>
+                  <div class="sum-meal-box">
+                    <div class="sum-meal-lbl">🍎 Spuntini</div>
+                    <div class="sum-meal-val">${esc([todayMeals.spuntinoMattina, todayMeals.spuntinoPomeriggio].filter(Boolean).join(" • ")) || "—"}</div>
                   </div>
                 </div>
-                ${(() => {
-                  const aMeals = {
-                    colazione: "",
-                    spuntinoMattina: "",
-                    pranzo: "",
-                    spuntinoPomeriggio: "",
-                    cena: "",
-                    ...(state.alessandraDietMeals?.[dayKey] || {})
-                  };
-                  const hasAlessandra = Object.values(aMeals).some(v => String(v || "").trim() !== "");
-                  if (!hasAlessandra) return "";
-                  return `
-                    <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border);">
-                      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
-                        <span style="font-size:15px; font-weight:900; color:#f472b6;">🥗 Dieta Alessandra Oggi</span>
-                        <button class="btn btn-xs" id="sumOpenDietBtn" type="button">Apri Dieta</button>
+                ${
+                  aParts.length > 0
+                    ? `
+                      <div class="sum-ale-strip">
+                        <span><strong style="color:#f472b6;">🥗 Dieta Ale:</strong> ${esc(aParts.join(" | "))}</span>
+                        <button class="btn btn-xs" id="sumOpenDietBtn" type="button">Dieta</button>
                       </div>
-                      <div class="today-meals-3">
-                        ${aMeals.colazione ? `<div class="today-meal-card"><div class="meal-slot-lbl">☀️ Colazione</div><div style="font-size:16px; font-weight:700; margin-top:4px;">${esc(aMeals.colazione)}</div></div>` : ""}
-                        ${aMeals.spuntinoMattina ? `<div class="today-meal-card"><div class="meal-slot-lbl">🍎 Spuntino</div><div style="font-size:16px; font-weight:700; margin-top:4px;">${esc(aMeals.spuntinoMattina)}</div></div>` : ""}
-                        ${aMeals.pranzo ? `<div class="today-meal-card"><div class="meal-slot-lbl">🍝 Pranzo</div><div style="font-size:16px; font-weight:700; margin-top:4px;">${esc(aMeals.pranzo)}</div></div>` : ""}
-                        ${aMeals.spuntinoPomeriggio ? `<div class="today-meal-card"><div class="meal-slot-lbl">🍪 Merenda</div><div style="font-size:16px; font-weight:700; margin-top:4px;">${esc(aMeals.spuntinoPomeriggio)}</div></div>` : ""}
-                        ${aMeals.cena ? `<div class="today-meal-card"><div class="meal-slot-lbl">🌙 Cena</div><div style="font-size:16px; font-weight:700; margin-top:4px;">${esc(aMeals.cena)}</div></div>` : ""}
-                      </div>
-                    </div>
-                  `;
-                })()}
-
+                    `
+                    : ""
+                }
               </div>
 
-              <div class="card">
-                <div class="card-head">
-                  <h3 class="card-title">🧹 Pulizie di Oggi</h3>
-                  <span class="badge">${todayClean.filter(x => x.done).length} / ${todayClean.length} fatte</span>
-                </div>
-                <div class="list-box" style="max-height:240px;">
-                  ${
-                    todayClean.length === 0
-                      ? `<div class="empty-txt">Nessuna pulizia programmata per oggi.</div>`
-                      : todayClean.map(item => `
-                          <div class="item-row">
-                            <div class="item-left">
-                              <input type="checkbox" class="sum-clean-chk" data-id="${item.id}" ${item.done ? "checked" : ""} />
-                              <span class="tag">${esc(item.member)}</span>
-                              <span class="item-txt ${item.done ? "done" : ""}">${esc(item.text)} (+${item.points}pt)</span>
-                            </div>
-                          </div>
-                        `).join("")
-                  }
-                </div>
-              </div>
-
-              <div class="card" style="grid-column: 1 / -1; border-color: #22c55e;">
+              <div class="card sum-diff-card">
                 <div class="card-head">
                   <div>
-                    <h3 class="card-title">♻️ Cosa esporre STASERA (20:00 – 05:00) per domani</h3>
-                    <span class="hint" id="sumDiffSub"></span>
+                    <h3 class="card-title">♻️ Cosa esporre STASERA (20:00 – 05:00)</h3>
+                    <span class="hint" id="sumDiffSub" style="font-size:15px; font-weight:700;"></span>
                   </div>
-                  <button class="btn btn-xs btn-primary" id="sumOpenDiffBtn" type="button">Apri Tabella Completa</button>
+                  <button class="btn btn-xs btn-primary" id="sumOpenDiffBtn" type="button">Tabella Completa</button>
                 </div>
                 <div id="sumDiffContent"></div>
-              </div>
-
-              <div class="card">
-                <div class="card-head">
-                  <h3 class="card-title">🌟 Punti Bambini &amp; Promemoria</h3>
-                  <button class="btn btn-xs btn-primary" id="sumOpenKidsBtn" type="button">Apri Premi</button>
-                </div>
-                <div class="list-box" style="margin-bottom:12px;">
-                  <div class="item-row">
-                    <span class="item-txt">⚡ Giorgia: <strong>${g.points || 0} pt</strong> • ⭐ ${g.stars || 0} • 🏆 ${g.cupsWon || 0}</span>
-                  </div>
-                  <div class="item-row">
-                    <span class="item-txt">👦🏻 Nicolò Santi: <strong>${n.points || 0} pt</strong> • ⭐ ${n.stars || 0} • 🏆 ${n.cupsWon || 0}</span>
-                  </div>
-                </div>
-                <div class="list-box" style="max-height:140px;">
-                  ${
-                    todayTasks.length === 0 && todayTaxes.length === 0
-                      ? `<div class="hint">Nessuna spesa da prendere o tassa in scadenza oggi.</div>`
-                      : [
-                          ...todayTaxes.map(ev => {
-                            const info = getTaxEventEffectiveInfo(ev);
-                            return `
-                              <div class="item-row" style="padding:8px 12px; border-left:4px solid #f43f5e;">
-                                <div class="item-left">
-                                  <span class="tag">tassa</span>
-                                  <span class="item-txt ${info.paid ? "done" : ""}">${esc(ev.title)}</span>
-                                </div>
-                                <strong>€ ${info.amount.toFixed(2)}</strong>
-                              </div>
-                            `;
-                          }),
-                          ...todayTasks.slice(0, 5).map(t => `
-                            <div class="item-row" style="padding:8px 12px;">
-                              <div class="item-left">
-                                <span class="tag">${esc(t.type)}</span>
-                                <span class="item-txt">${esc(t.text)}</span>
-                              </div>
-                              <strong>€ ${(Number(t.amount) || 0).toFixed(2)}</strong>
-                            </div>
-                          `)
-                        ].join("")
-                  }
-                </div>
               </div>
             </div>
           `;
@@ -8070,7 +8148,7 @@
             if (subEl) subEl.textContent = `Raccolta di domani (${tomPlan.dateFormatted}) — Comune di Floridia`;
             if (boxEl) {
               if (tomPlan.bins.length === 0) {
-                boxEl.innerHTML = `<div class="diff-bins-row"><div class="diff-bin-badge bin-riposo"><span class="bin-ico">😴</span><div><div>Stasera NON si espone nulla</div><div style="font-size:13px; font-weight:700;">Domani è ${esc(tomPlan.label)}: nessuna raccolta ordinaria</div></div></div></div>`;
+                boxEl.innerHTML = `<div class="diff-bins-row"><div class="diff-bin-badge bin-riposo" style="font-size:20px;"><span class="bin-ico">😴</span><div><div>Stasera NON si espone nulla</div><div style="font-size:14px; font-weight:700;">Domani è ${esc(tomPlan.label)}: nessuna raccolta ordinaria</div></div></div></div>`;
               } else {
                 boxEl.innerHTML = `<div class="diff-bins-row">${tomPlan.bins.map(b => renderWasteBadge(b, true)).join("")}</div>`;
               }
@@ -8081,17 +8159,6 @@
 
           document.getElementById("sumOpenMealsBtn").addEventListener("click", () => { state.mealsViewTab = "famiglia"; save(); openPageSheet("pasti"); });
           document.getElementById("sumOpenDietBtn")?.addEventListener("click", () => { state.mealsViewTab = "alessandra"; save(); openPageSheet("pasti"); });
-          document.getElementById("sumOpenKidsBtn").addEventListener("click", () => openPageSheet("premi"));
-          bodyEl.querySelectorAll(".sum-clean-chk").forEach(chk => {
-            chk.addEventListener("change", () => {
-              const found = (state.weeklyCleaning[dayKey] || []).find(x => x.id === chk.dataset.id);
-              if (found) {
-                found.done = chk.checked;
-                save();
-                openPageSheet("riepilogo");
-              }
-            });
-          });
         }
 
 
@@ -8964,6 +9031,21 @@
             });
           }
 
+          const refreshQuickChipsLive = () => {
+            const box = document.getElementById("sheetQuickChipsContainer");
+            if (!box) return;
+            const curChips = normalizeQuickShoppingChips(state.quickShoppingChips);
+            box.innerHTML = curChips.length === 0
+              ? `<span class="hint" style="font-size:13.5px;">Nessun fumetto rapido configurato. Premi ⚙️ Gestisci per aggiungerne.</span>`
+              : curChips.map(q => `<button class="quick-chip sheet-qtask" data-q="${esc(q)}" type="button">+ ${esc(q)}</button>`).join("");
+            box.querySelectorAll(".sheet-qtask").forEach(qb => {
+              qb.addEventListener("click", () => {
+                addQuickShoppingItem(qb.dataset.q, 0);
+                toast(`🛒 Aggiunto: ${qb.dataset.q}`);
+              });
+            });
+          };
+
           const openSupermarketCatalogModal = () => {
             const renderCatalogEditor = (body) => {
               const cats = state.supermarketCatalog || [];
@@ -9042,6 +9124,7 @@
                 arr.push(val);
                 state.quickShoppingChips = arr;
                 save();
+                refreshQuickChipsLive();
                 renderCatalogEditor(body);
                 toast(`Fumetto "+ ${val}" aggiunto.`);
               };
@@ -9053,6 +9136,7 @@
               body.querySelector("#supResetQuickBtn")?.addEventListener("click", () => {
                 state.quickShoppingChips = makeDefaultQuickShoppingChips();
                 save();
+                refreshQuickChipsLive();
                 renderCatalogEditor(body);
                 toast("Fumetti rapidi ripristinati.");
               });
@@ -9063,6 +9147,7 @@
                   arr.splice(qi, 1);
                   state.quickShoppingChips = arr;
                   save();
+                  refreshQuickChipsLive();
                   renderCatalogEditor(body);
                 });
               });
@@ -9137,12 +9222,15 @@
             };
 
             openTouchAddModal({
-              title: "⚙️ Gestisci Prodotti & Categorie Tendina",
+              title: "⚙️ Gestisci Fumetti & Tendina Spesa",
               html: `<div class="field full" id="supCatalogEditorHost"></div>`,
               onMount: (b) => {
                 renderCatalogEditor(b);
               },
               onConfirm: () => {
+                openPageSheet("spesa");
+              },
+              onClose: () => {
                 openPageSheet("spesa");
               }
             });
@@ -9541,6 +9629,226 @@
               state.tasks = state.tasks.filter(x => x.id !== btn.dataset.id);
               save();
               openPageSheet("tasse");
+            });
+          });
+        }
+
+        else if (mode === "farmaci") {
+          titleEl.textContent = "💊 Farmaci in Casa & Scadenze";
+          subEl.textContent = "Controlla scatoli, compresse/unità residue e scadenze con avvisi sonori e popup";
+
+          if (!Array.isArray(state.medicines)) state.medicines = [];
+          const meds = state.medicines;
+
+          let expiringCount = 0;
+          let missingOrLowCount = 0;
+          meds.forEach(m => {
+            const st = getMedicineStatus(m);
+            if (st.isExpired || st.isExpiringSoon) expiringCount++;
+            if (st.isOut || st.isLowStock) missingOrLowCount++;
+          });
+
+          const sortedMeds = [...meds].sort((a, b) => {
+            const sa = getMedicineStatus(a);
+            const sb = getMedicineStatus(b);
+            if (sa.severity !== sb.severity) return sb.severity - sa.severity;
+            return String(a.name || "").localeCompare(String(b.name || ""));
+          });
+
+          bodyEl.innerHTML = `
+            <div class="totals-strip">
+              <div class="tot-box"><span class="tot-lbl">Farmaci in Casa</span><span class="tot-val">${meds.length}</span></div>
+              <div class="tot-box"><span class="tot-lbl">Scaduti / In Scadenza</span><span class="tot-val" style="color:${expiringCount > 0 ? "#fde047" : "#86efac"};">${expiringCount}</span></div>
+              <div class="tot-box"><span class="tot-lbl">Mancanti / Scorta Bassa</span><span class="tot-val" style="color:${missingOrLowCount > 0 ? "#fda4af" : "#86efac"};">${missingOrLowCount}</span></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h3 class="card-title">Armadietto Medicinali</h3>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button class="btn btn-sm btn-live" id="sheetMedGeminiBtn" type="button">✨ Aggiungi Farmaco (Gemini)</button>
+                  <button class="btn btn-sm btn-primary" id="sheetAddMedBtn" type="button">+ Nuovo Farmaco</button>
+                  <button class="btn btn-sm" id="sheetCheckMedAlertsBtn" type="button">🔔 Controlla Avvisi</button>
+                </div>
+              </div>
+
+              <div class="list-box" style="max-height:520px;">
+                ${
+                  sortedMeds.length === 0
+                    ? `<div class="empty-txt">Nessun farmaco registrato in casa. Premi <strong>+ Nuovo Farmaco</strong> oppure usa <strong>✨ Aggiungi Farmaco (Gemini)</strong>.</div>`
+                    : sortedMeds.map(m => {
+                        const st = getMedicineStatus(m);
+                        const expLbl = m.expiryDate ? `Scad: ${formatItDate(m.expiryDate)}` : "Scadenza non impostata";
+                        return `
+                          <div class="item-row" style="border-left:6px solid ${st.borderColor};">
+                            <div class="item-left" style="flex-direction:column; align-items:flex-start; gap:4px; min-width:220px;">
+                              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                                <span class="tag" style="background:${st.tagBg}; color:${st.tagColor};">${esc(st.badge)}</span>
+                                <span class="item-txt" style="font-size:20px;">${esc(m.name)}</span>
+                              </div>
+                              <div class="hint" style="font-size:14px; font-weight:700;">
+                                📅 ${esc(expLbl)}${m.notes ? ` • 📝 ${esc(m.notes)}` : ""}
+                              </div>
+                            </div>
+
+                            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                              <div style="display:inline-flex; align-items:center; gap:4px; background:var(--bg-input); border:1px solid var(--border); border-radius:10px; padding:3px 6px;">
+                                <button type="button" class="btn btn-xs med-step-btn" data-id="${m.id}" data-field="boxes" data-delta="-1" style="min-height:32px; padding:2px 9px;">−</button>
+                                <span style="font-size:14.5px; font-weight:900; padding:0 4px;">${m.boxes || 0} scat.</span>
+                                <button type="button" class="btn btn-xs med-step-btn" data-id="${m.id}" data-field="boxes" data-delta="1" style="min-height:32px; padding:2px 9px;">+</button>
+                              </div>
+
+                              <div style="display:inline-flex; align-items:center; gap:4px; background:var(--bg-input); border:1px solid var(--border); border-radius:10px; padding:3px 6px;">
+                                <button type="button" class="btn btn-xs med-step-btn" data-id="${m.id}" data-field="units" data-delta="-1" style="min-height:32px; padding:2px 9px;">−</button>
+                                <span style="font-size:14.5px; font-weight:900; padding:0 4px;">${m.units || 0} ${esc(m.unitLabel || "cps")}</span>
+                                <button type="button" class="btn btn-xs med-step-btn" data-id="${m.id}" data-field="units" data-delta="1" style="min-height:32px; padding:2px 9px;">+</button>
+                              </div>
+
+                              <button type="button" class="btn btn-xs med-to-spesa-btn" data-id="${m.id}" title="Aggiungi alla Lista della Spesa">🛒 Spesa</button>
+                              <button type="button" class="btn btn-xs med-edit-btn" data-id="${m.id}" title="Modifica farmaco">✏️</button>
+                              <button type="button" class="x-btn med-del-btn" data-id="${m.id}" title="Elimina farmaco">&times;</button>
+                            </div>
+                          </div>
+                        `;
+                      }).join("")
+                }
+              </div>
+            </div>
+          `;
+
+          const openMedicineModal = (med = null) => {
+            const isEdit = Boolean(med);
+            const curBoxes = isEdit ? (Number(med.boxes) || 0) : 1;
+            const curUnits = isEdit ? (Number(med.units) || 0) : 0;
+            const curUnitLabel = isEdit ? (med.unitLabel || "cps") : "cps";
+            openTouchAddModal({
+              title: isEdit ? `✏️ Modifica Farmaco — ${med.name}` : "💊 Nuovo Farmaco in Casa",
+              html: `
+                <div class="field full">
+                  <span class="lbl">Nome Farmaco</span>
+                  <input class="input" id="tmMedName" type="text" value="${esc(med?.name || "")}" placeholder="Es. Zerinolflu, Tachipirina 1000, Bentelan..." />
+                </div>
+                <div class="field">
+                  <span class="lbl">Numero Scatoli / Tubetti</span>
+                  <input class="input" id="tmMedBoxes" type="number" min="0" max="99" value="${curBoxes}" style="font-size:20px; font-weight:900;" />
+                </div>
+                <div class="field">
+                  <span class="lbl">Cps / Unità residue</span>
+                  <div style="display:flex; gap:6px;">
+                    <input class="input" id="tmMedUnits" type="number" min="0" max="999" value="${curUnits}" style="font-size:20px; font-weight:900; flex:1;" />
+                    <select class="select" id="tmMedUnitLabel" style="width:120px;">
+                      ${["cps", "bustine", "tubetti", "flaconi", "ml", "fiale", "supposte"].map(u =>
+                        `<option value="${u}" ${curUnitLabel === u ? "selected" : ""}>${u}</option>`
+                      ).join("")}
+                    </select>
+                  </div>
+                </div>
+                <div class="field full">
+                  <span class="lbl">Data di Scadenza</span>
+                  <input class="input" id="tmMedExpiry" type="date" value="${esc(med?.expiryDate || "")}" />
+                </div>
+                <div class="field full">
+                  <span class="lbl">Note / Posizione / Uso (opzionale)</span>
+                  <input class="input" id="tmMedNotes" type="text" value="${esc(med?.notes || "")}" placeholder="Es. Armadietto bagno, febbre e raffreddore..." />
+                </div>
+              `,
+              onConfirm: (b) => {
+                const name = b.querySelector("#tmMedName").value.trim();
+                const boxes = Math.max(0, parseInt(b.querySelector("#tmMedBoxes").value, 10) || 0);
+                const units = Math.max(0, parseInt(b.querySelector("#tmMedUnits").value, 10) || 0);
+                const unitLabel = b.querySelector("#tmMedUnitLabel").value || "cps";
+                const expiryDate = b.querySelector("#tmMedExpiry").value || "";
+                const notes = b.querySelector("#tmMedNotes").value.trim();
+                if (!name) { toast("Inserisci il nome del farmaco."); return false; }
+
+                let savedMed;
+                if (isEdit) {
+                  med.name = name;
+                  med.boxes = boxes;
+                  med.units = units;
+                  med.unitLabel = unitLabel;
+                  med.expiryDate = expiryDate;
+                  med.notes = notes;
+                  savedMed = med;
+                } else {
+                  savedMed = { id: uid(), name, boxes, units, unitLabel, expiryDate, notes };
+                  state.medicines.unshift(savedMed);
+                }
+                save();
+                openPageSheet("farmaci");
+                toast(isEdit ? `Aggiornato: ${name}` : `Farmaco aggiunto: ${name}`);
+                const st = getMedicineStatus(savedMed);
+                if (st.isExpired || st.isExpiringSoon || st.isOut) {
+                  setTimeout(() => checkMedicineAlerts(true), 250);
+                }
+              }
+            });
+          };
+
+          document.getElementById("sheetAddMedBtn")?.addEventListener("click", () => openMedicineModal(null));
+          document.getElementById("sheetCheckMedAlertsBtn")?.addEventListener("click", () => {
+            const triggered = checkMedicineAlerts(true);
+            if (!triggered) toast("Tutti i farmaci sono in regola (nessuna scadenza vicina o mancanza).");
+          });
+          document.getElementById("sheetMedGeminiBtn")?.addEventListener("click", () => {
+            openGeminiModal();
+            const inp = document.getElementById("geminiPromptInput");
+            if (inp) {
+              inp.placeholder = "Es. Aggiungi Zerinolflu 1 scatola 12 compresse scadenza 2027-05-01 (o 🎙️ Parla)...";
+            }
+          });
+
+          bodyEl.querySelectorAll(".med-step-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+              const med = state.medicines.find(x => x.id === btn.dataset.id);
+              if (!med) return;
+              const field = btn.dataset.field;
+              const delta = parseInt(btn.dataset.delta, 10) || 0;
+              med[field] = Math.max(0, (parseInt(med[field], 10) || 0) + delta);
+              save();
+              openPageSheet("farmaci");
+              const st = getMedicineStatus(med);
+              if (st.isOut) {
+                setTimeout(() => checkMedicineAlerts(true), 150);
+              }
+            });
+          });
+
+          bodyEl.querySelectorAll(".med-to-spesa-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+              const med = state.medicines.find(x => x.id === btn.dataset.id);
+              if (!med) return;
+              const label = `Farmaco: ${med.name}`;
+              const newItem = {
+                id: uid(),
+                type: "spesa",
+                text: label,
+                amount: 0,
+                dueDate: "",
+                done: false,
+                todoistId: ""
+              };
+              state.tasks.unshift(newItem);
+              save();
+              scheduleShoppingCalendarSync();
+              if (state.todoistToken) pushTodoistNewItem(newItem);
+              toast(`🛒 "${label}" aggiunto alla Lista della Spesa!`);
+            });
+          });
+
+          bodyEl.querySelectorAll(".med-edit-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+              const med = state.medicines.find(x => x.id === btn.dataset.id);
+              if (med) openMedicineModal(med);
+            });
+          });
+
+          bodyEl.querySelectorAll(".med-del-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+              state.medicines = state.medicines.filter(x => x.id !== btn.dataset.id);
+              save();
+              openPageSheet("farmaci");
+              toast("Farmaco eliminato.");
             });
           });
         }
@@ -10949,8 +11257,10 @@
       let hubAudioCtx = null;
       let alarmRepeatTimer = null;
       let currentAlarmEvent = null;
+      let currentAlarmMedicinePayload = null;
       const firedAlerts = new Set();
       const snoozedAlerts = [];
+      const snoozedMedAlerts = [];
 
       function ensureAudioCtx() {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -11043,11 +11353,13 @@
       function closeAlarmModal() {
         stopAlarmSound();
         currentAlarmEvent = null;
+        currentAlarmMedicinePayload = null;
         const m = document.getElementById("alarmModal");
         if (m) m.classList.remove("open");
       }
 
       function showEventAlarm(ev, offsetMin) {
+        currentAlarmMedicinePayload = null;
         currentAlarmEvent = { ev, offsetMin };
         const cal = getCal(ev.calendarId);
         const effEndDate = resolveEffectiveEndDate(ev.date, ev.endDate, ev.allDay, ev.start, ev.end);
@@ -11128,9 +11440,167 @@
             triggerMs: Date.now() + 10 * 60000
           });
           toast("Promemoria rimandato di 10 minuti.");
+        } else if (currentAlarmMedicinePayload) {
+          snoozedMedAlerts.push({
+            alerts: currentAlarmMedicinePayload,
+            triggerMs: Date.now() + 10 * 60000
+          });
+          toast("Avviso farmaci rimandato di 10 minuti.");
         }
         closeAlarmModal();
       });
+
+      function getMedicineStatus(med) {
+        const todayIso = isoDate(new Date());
+        const boxes = Math.max(0, parseInt(med?.boxes, 10) || 0);
+        const units = Math.max(0, parseInt(med?.units, 10) || 0);
+        const expiryDate = String(med?.expiryDate || "").trim();
+        const diffDays = /^\d{4}-\d{2}-\d{2}$/.test(expiryDate) ? diffDaysIso(todayIso, expiryDate) : null;
+        const isExpired = diffDays !== null && diffDays < 0;
+        const isExpiringSoon = diffDays !== null && diffDays >= 0 && diffDays <= 30;
+        const isOut = boxes === 0 && units === 0;
+        const isLowStock = !isOut && boxes === 0 && units <= 2;
+
+        let severity = 0;
+        let badge = "OK in casa";
+        let tagBg = "rgba(34,197,94,0.18)";
+        let tagColor = "#86efac";
+        let borderColor = "#22c55e";
+
+        if (isExpired && isOut) {
+          severity = 4;
+          badge = `SCADUTO (${Math.abs(diffDays)}g fa) • ESAURITO`;
+          tagBg = "rgba(244,63,94,0.22)";
+          tagColor = "#fda4af";
+          borderColor = "#f43f5e";
+        } else if (isExpired) {
+          severity = 3;
+          badge = `SCADUTO (${Math.abs(diffDays)}g fa)`;
+          tagBg = "rgba(244,63,94,0.22)";
+          tagColor = "#fda4af";
+          borderColor = "#f43f5e";
+        } else if (isOut) {
+          severity = 3;
+          badge = "ESAURITO / MANCANTE";
+          tagBg = "rgba(244,63,94,0.22)";
+          tagColor = "#fda4af";
+          borderColor = "#f43f5e";
+        } else if (isExpiringSoon) {
+          severity = 2;
+          badge = diffDays === 0 ? "SCADE OGGI" : `Scade tra ${diffDays}g`;
+          tagBg = "rgba(245,158,11,0.22)";
+          tagColor = "#fde047";
+          borderColor = "#f59e0b";
+        } else if (isLowStock) {
+          severity = 1;
+          badge = "Scorta bassa";
+          tagBg = "rgba(245,158,11,0.16)";
+          tagColor = "#fde047";
+          borderColor = "#f59e0b";
+        }
+
+        return {
+          severity,
+          badge,
+          tagBg,
+          tagColor,
+          borderColor,
+          diffDays,
+          isExpired,
+          isExpiringSoon,
+          isOut,
+          isLowStock
+        };
+      }
+
+      function showMedicineAlarm(flaggedList) {
+        if (!Array.isArray(flaggedList) || flaggedList.length === 0) return;
+        currentAlarmEvent = null;
+        currentAlarmMedicinePayload = flaggedList;
+
+        document.getElementById("alarmModalTitle").textContent = `💊 Avviso Farmaci (${flaggedList.length})`;
+        document.getElementById("alarmModalBody").innerHTML = `
+          <div class="field full">
+            <div style="display:flex; flex-direction:column; gap:10px;">
+              ${flaggedList.map(({ med, st }) => {
+                const qtyStr = `${med.boxes || 0} scat. • ${med.units || 0} ${med.unitLabel || "cps"}`;
+                const expStr = med.expiryDate ? `Scadenza: ${formatItDate(med.expiryDate)}` : "Scadenza non impostata";
+                return `
+                  <div style="padding:10px 12px; border-radius:12px; background:var(--bg-input); border-left:5px solid ${st.borderColor};">
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px;">
+                      <span class="tag" style="background:${st.tagBg}; color:${st.tagColor};">${esc(st.badge)}</span>
+                      <strong style="font-size:19px;">${esc(med.name)}</strong>
+                    </div>
+                    <div class="hint" style="font-size:14.5px; font-weight:700;">
+                      📦 ${esc(qtyStr)} • 📅 ${esc(expStr)}
+                    </div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+            <div style="margin-top:12px;">
+              <button type="button" class="btn btn-sm btn-primary" id="alarmOpenFarmaciBtn">💊 Apri Armadietto Farmaci</button>
+            </div>
+          </div>
+        `;
+        document.getElementById("alarmOpenFarmaciBtn")?.addEventListener("click", () => {
+          closeAlarmModal();
+          openPageSheet("farmaci");
+        });
+        document.getElementById("alarmModal").classList.add("open");
+
+        stopAlarmSound();
+        if (state.soundAlertsEnabled !== false) {
+          playAlertChime(false);
+          const namesSpeech = flaggedList.slice(0, 3).map(({ med, st }) => {
+            if (st.isExpired) return `${med.name} scaduto`;
+            if (st.isOut) return `${med.name} esaurito`;
+            return `${med.name} in scadenza`;
+          }).join(", ");
+          const speechText = `Attenzione armadietto farmaci: ${namesSpeech}.`;
+          setTimeout(() => speakItalianAlert(speechText), 950);
+
+          let ringCount = 0;
+          alarmRepeatTimer = setInterval(() => {
+            ringCount++;
+            if (ringCount >= 10 || !document.getElementById("alarmModal")?.classList.contains("open")) {
+              stopAlarmSound();
+              return;
+            }
+            playAlertChime(false);
+          }, 5000);
+        }
+      }
+
+      function checkMedicineAlerts(forceShow = false) {
+        if (!Array.isArray(state.medicines) || state.medicines.length === 0) return false;
+        const todayStr = isoDate(new Date());
+        const flagged = [];
+        state.medicines.forEach(med => {
+          const st = getMedicineStatus(med);
+          if (st.isExpired || st.isExpiringSoon || st.isOut) {
+            flagged.push({ med, st });
+          }
+        });
+        if (flagged.length === 0) return false;
+
+        if (!forceShow) {
+          if (document.getElementById("alarmModal")?.classList.contains("open")) return false;
+          const unfired = flagged.filter(({ med, st }) => {
+            const kind = `${st.isExpired ? "E" : st.isExpiringSoon ? "S" : ""}${st.isOut ? "O" : ""}`;
+            const key = `med_${med.id}_${todayStr}_${kind}`;
+            return !firedAlerts.has(key);
+          });
+          if (unfired.length === 0) return false;
+          flagged.forEach(({ med, st }) => {
+            const kind = `${st.isExpired ? "E" : st.isExpiringSoon ? "S" : ""}${st.isOut ? "O" : ""}`;
+            firedAlerts.add(`med_${med.id}_${todayStr}_${kind}`);
+          });
+        }
+
+        showMedicineAlarm(flagged);
+        return true;
+      }
 
       function checkScheduledEventAlarms() {
         const nowMs = Date.now();
@@ -11144,6 +11614,14 @@
           if (nowMs >= sn.triggerMs) {
             snoozedAlerts.splice(i, 1);
             showEventAlarm(sn.ev, sn.offsetMin);
+            return;
+          }
+        }
+        for (let i = snoozedMedAlerts.length - 1; i >= 0; i--) {
+          const sn = snoozedMedAlerts[i];
+          if (nowMs >= sn.triggerMs) {
+            snoozedMedAlerts.splice(i, 1);
+            showMedicineAlarm(sn.alerts);
             return;
           }
         }
@@ -11287,6 +11765,34 @@
                 },
                 required: ["kidKey", "reason"]
               }
+            },
+            {
+              name: "add_or_update_medicine",
+              description: "Aggiunge un nuovo farmaco o aggiorna quantità (scatoli, compresse/unità) e data di scadenza nell'Armadietto Farmaci.",
+              parameters: {
+                type: "OBJECT",
+                properties: {
+                  name: { type: "STRING", description: "Nome del farmaco (es. Zerinolflu, Tachipirina 1000, Voltaren)" },
+                  boxes: { type: "INTEGER", description: "Numero assoluto di scatole/tubetti/flaconi presenti (usa deltaBoxes per incrementi/decrementi)" },
+                  units: { type: "INTEGER", description: "Numero assoluto di compresse/unità/dosi residue (usa deltaUnits per incrementi/decrementi)" },
+                  deltaBoxes: { type: "INTEGER", description: "Variazione relativa del numero di scatole (es. +1 o -1)" },
+                  deltaUnits: { type: "INTEGER", description: "Variazione relativa del numero di compresse/unità (es. -2)" },
+                  unitLabel: { type: "STRING", description: "Etichetta unità: cps, compresse, bustine, tubetti, flaconi, ml" },
+                  expiryDate: { type: "STRING", description: "Data scadenza formato YYYY-MM-DD" },
+                  notes: { type: "STRING", description: "Note o posologia opzionale" }
+                },
+                required: ["name"]
+              }
+            },
+            {
+              name: "list_medicines",
+              description: "Legge i farmaci presenti in casa, le relative quantità e lo stato di scadenza/mancanza.",
+              parameters: {
+                type: "OBJECT",
+                properties: {
+                  filter: { type: "STRING", enum: ["all", "expiring", "missing"], description: "Filtra tutti i farmaci, solo scaduti/in scadenza o solo esauriti/scorta bassa" }
+                }
+              }
             }
           ]
         }];
@@ -11313,7 +11819,8 @@
           "- Se un turno/evento inizia la sera e finisce la mattina dopo (es. 19:30 -> 07:00), imposta endDate al giorno successivo.",
           "- Per aggiungere impegni usa sempre create_calendar_event; per consultarli usa list_calendar_events.",
           "- Per aggiungere o modificare un pasto (colazione, spuntino, pranzo, merenda, cena) usa sempre set_meal (scegliendo 'alessandra' se riguarda la dieta di Alessandra, altrimenti 'famiglia'; se chiedono di metterlo anche sul calendario Pasti_Casa imposta syncToCalendar: true e date YYYY-MM-DD). Per leggere il menù usa get_weekly_meals.",
-          "- Per aggiungere alimenti o prodotti alla lista della spesa usa SEMPRE add_shopping_or_task con type='spesa' (MAI create_calendar_event) e scrivi nel campo 'text' SOLO il nome dell'alimento/prodotto (mai indirizzi email o nomi account)."
+          "- Per aggiungere alimenti o prodotti alla lista della spesa usa SEMPRE add_shopping_or_task con type='spesa' (MAI create_calendar_event) e scrivi nel campo 'text' SOLO il nome dell'alimento/prodotto (mai indirizzi email o nomi account).",
+          "- Per aggiungere, aggiornare o controllare medicinali/farmaci in casa (scatole, compresse/unità, scadenze) usa SEMPRE add_or_update_medicine oppure list_medicines."
         ].join("\n");
       }
 
@@ -11350,6 +11857,19 @@
           return {
             title: `🌟 Premio per ${kName}`,
             details: `${pts ? `${pts > 0 ? "+" : ""}${pts} punti` : ""}${args.addStar ? `${pts ? " + " : ""}1 ⭐ Stellina (+${STAR_BONUS_POINTS} pt)` : ""}\nMotivo: ${args.reason || ""}`
+          };
+        }
+        if (name === "add_or_update_medicine") {
+          const parts = [];
+          if (args.boxes !== undefined) parts.push(`Scatole: ${args.boxes}`);
+          if (args.deltaBoxes !== undefined) parts.push(`Variazione scatole: ${args.deltaBoxes >= 0 ? "+" : ""}${args.deltaBoxes}`);
+          if (args.units !== undefined) parts.push(`${args.unitLabel || "cps"}: ${args.units}`);
+          if (args.deltaUnits !== undefined) parts.push(`Variazione ${args.unitLabel || "cps"}: ${args.deltaUnits >= 0 ? "+" : ""}${args.deltaUnits}`);
+          if (args.expiryDate) parts.push(`Scadenza: ${formatItDate(args.expiryDate)}`);
+          if (args.notes) parts.push(`Note: ${args.notes}`);
+          return {
+            title: `💊 Farmaco: ${args.name || "Senza nome"}`,
+            details: parts.join("\n") || "Aggiorna armadietto farmaci"
           };
         }
         return { title: name, details: JSON.stringify(args) };
@@ -11599,6 +12119,92 @@
           return { ok: true, message: `Aggiornato ${k.name} (${totalDelta >= 0 ? "+" : ""}${totalDelta} pt).` };
         }
 
+        if (name === "list_medicines") {
+          if (!Array.isArray(state.medicines)) state.medicines = [];
+          const filter = args.filter || "all";
+          const items = state.medicines.map(m => {
+            const st = getMedicineStatus(m);
+            return {
+              name: m.name,
+              boxes: m.boxes || 0,
+              units: m.units || 0,
+              unitLabel: m.unitLabel || "cps",
+              expiryDate: m.expiryDate || "",
+              notes: m.notes || "",
+              status: st.badge,
+              isExpired: st.isExpired,
+              isExpiringSoon: st.isExpiringSoon,
+              isOut: st.isOut,
+              isLowStock: st.isLowStock
+            };
+          }).filter(item => {
+            if (filter === "expiring") return item.isExpired || item.isExpiringSoon;
+            if (filter === "missing") return item.isOut || item.isLowStock;
+            return true;
+          });
+          return { ok: true, count: items.length, medicines: items };
+        }
+
+        if (name === "add_or_update_medicine") {
+          if (!Array.isArray(state.medicines)) state.medicines = [];
+          const rawName = String(args.name || "").trim();
+          if (!rawName) return { ok: false, error: "Nome farmaco mancante." };
+          const lower = rawName.toLowerCase();
+          let med = state.medicines.find(m => String(m.name || "").trim().toLowerCase() === lower);
+          const isEdit = Boolean(med);
+          if (!med) {
+            med = {
+              id: uid(),
+              name: rawName,
+              boxes: 0,
+              units: 0,
+              unitLabel: String(args.unitLabel || "cps").trim() || "cps",
+              expiryDate: "",
+              notes: ""
+            };
+            state.medicines.unshift(med);
+          }
+
+          if (args.boxes !== undefined && Number.isFinite(Number(args.boxes))) {
+            med.boxes = Math.max(0, parseInt(args.boxes, 10) || 0);
+          } else if (args.deltaBoxes !== undefined && Number.isFinite(Number(args.deltaBoxes))) {
+            med.boxes = Math.max(0, (parseInt(med.boxes, 10) || 0) + (parseInt(args.deltaBoxes, 10) || 0));
+          }
+
+          if (args.units !== undefined && Number.isFinite(Number(args.units))) {
+            med.units = Math.max(0, parseInt(args.units, 10) || 0);
+          } else if (args.deltaUnits !== undefined && Number.isFinite(Number(args.deltaUnits))) {
+            med.units = Math.max(0, (parseInt(med.units, 10) || 0) + (parseInt(args.deltaUnits, 10) || 0));
+          }
+
+          if (typeof args.unitLabel === "string" && args.unitLabel.trim()) {
+            med.unitLabel = args.unitLabel.trim();
+          }
+          if (typeof args.expiryDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(args.expiryDate.trim())) {
+            med.expiryDate = args.expiryDate.trim();
+          }
+          if (typeof args.notes === "string" && args.notes.trim()) {
+            med.notes = args.notes.trim();
+          }
+
+          save();
+          if (document.getElementById("pageSheetOverlay").classList.contains("open") && currentActiveSheet === "farmaci") {
+            openPageSheet("farmaci");
+          }
+          const st = getMedicineStatus(med);
+          toast(`💊 ${isEdit ? "Aggiornato" : "Aggiunto"} farmaco: ${med.name} (${med.boxes} scat., ${med.units} ${med.unitLabel})`);
+          if (st.isExpired || st.isExpiringSoon || st.isOut) {
+            setTimeout(() => checkMedicineAlerts(true), 250);
+          }
+          return {
+            ok: true,
+            action: isEdit ? "updated" : "created",
+            medicine: med,
+            status: st.badge,
+            message: `${med.name}: ${med.boxes} scat., ${med.units} ${med.unitLabel}${med.expiryDate ? `, scad. ${med.expiryDate}` : ""} (${st.badge}).`
+          };
+        }
+
         return { ok: false, error: "Strumento sconosciuto" };
       }
 
@@ -11838,7 +12444,7 @@
               break;
             }
 
-            const READ_TOOLS = new Set(["list_calendar_events", "get_weekly_meals"]);
+            const READ_TOOLS = new Set(["list_calendar_events", "get_weekly_meals", "list_medicines"]);
             const readCalls = fnCalls.filter(fc => READ_TOOLS.has(fc.name));
             const writeCalls = fnCalls.filter(fc => !READ_TOOLS.has(fc.name));
 
@@ -12049,6 +12655,7 @@
 
       setInterval(() => {
         ensureCurrentDayActive(false);
+        checkMedicineAlerts(false);
         if (state.clientId && hasValidToken() && Date.now() - lastGoogleSyncAtMs > 180000) {
           syncCalendarsFromGoogle(false, true);
         }
@@ -12062,6 +12669,7 @@
         if (state.clientId) {
           setTimeout(() => { syncCalendarsFromGoogle(false); }, 600);
         }
+        setTimeout(() => { checkMedicineAlerts(false); }, 3500);
       });
     
           let classicWallYear = new Date().getFullYear();
