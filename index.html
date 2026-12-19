@@ -10583,12 +10583,46 @@
       const THEME_ORDER = ["dark", "light", "cream", "sepia"];
       const THEME_LABELS = { dark: "Scuro", light: "Chiaro", cream: "Giallino", sepia: "Seppia" };
 
+      const CW_THEME_ORDER = ["auto", "carta", "crema", "lavagna", "salvia", "pergamena"];
+      const CW_THEME_LABELS = {
+        auto: "Automatico (Tema Hub)",
+        carta: "Carta Classica",
+        crema: "Giallino Cucina",
+        lavagna: "Lavagna Notturna",
+        salvia: "Verde Salvia",
+        pergamena: "Pergamena Seppia"
+      };
+
+      function resolveEffectiveClassicWallTheme() {
+        const chosen = CW_THEME_LABELS[state.classicWallTheme] ? state.classicWallTheme : "auto";
+        if (chosen !== "auto") return chosen;
+        const mapHub = {
+          dark: "lavagna",
+          light: "carta",
+          cream: "crema",
+          sepia: "pergamena"
+        };
+        return mapHub[state.theme] || "carta";
+      }
+
+      function applyClassicWallTheme() {
+        const overlay = document.getElementById("classicWallOverlay");
+        if (!overlay) return;
+        const effective = resolveEffectiveClassicWallTheme();
+        overlay.setAttribute("data-cw-theme", effective);
+        const btn = document.getElementById("cwThemeBtn");
+        if (btn) {
+          const cur = CW_THEME_LABELS[state.classicWallTheme] || CW_THEME_LABELS.auto;
+          btn.title = `Tema calendario: ${cur} (tocca per cambiare)`;
+        }
+      }
+
       function applyTheme() {
         const t = THEME_LABELS[state.theme] ? state.theme : "dark";
         document.documentElement.setAttribute("data-theme", t);
         const btn = document.getElementById("themeBtn");
         if (btn) btn.textContent = `🎨 Tema: ${THEME_LABELS[t]}`;
-        if (typeof applyClassicWallTheme === "function") applyClassicWallTheme();
+        applyClassicWallTheme();
       }
 
       function updateResponsiveLayoutClasses(activeScale = null) {
@@ -13146,40 +13180,6 @@
             if (iso) openClassicDayModal(iso);
           });
         });
-      }
-
-      const CW_THEME_ORDER = ["auto", "carta", "crema", "lavagna", "salvia", "pergamena"];
-      const CW_THEME_LABELS = {
-        auto: "Automatico (Tema Hub)",
-        carta: "Carta Classica",
-        crema: "Giallino Cucina",
-        lavagna: "Lavagna Notturna",
-        salvia: "Verde Salvia",
-        pergamena: "Pergamena Seppia"
-      };
-
-      function resolveEffectiveClassicWallTheme() {
-        const chosen = CW_THEME_LABELS[state.classicWallTheme] ? state.classicWallTheme : "auto";
-        if (chosen !== "auto") return chosen;
-        const mapHub = {
-          dark: "lavagna",
-          light: "carta",
-          cream: "crema",
-          sepia: "pergamena"
-        };
-        return mapHub[state.theme] || "carta";
-      }
-
-      function applyClassicWallTheme() {
-        const overlay = document.getElementById("classicWallOverlay");
-        if (!overlay) return;
-        const effective = resolveEffectiveClassicWallTheme();
-        overlay.setAttribute("data-cw-theme", effective);
-        const btn = document.getElementById("cwThemeBtn");
-        if (btn) {
-          const cur = CW_THEME_LABELS[state.classicWallTheme] || CW_THEME_LABELS.auto;
-          btn.title = `Tema calendario: ${cur} (tocca per cambiare)`;
-        }
       }
 
       function openClassicWallCalendar() {
