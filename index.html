@@ -4043,6 +4043,9 @@
   <script>
     (function () {
       const STORAGE_KEY = "hub_famiglia_v4";
+      const CORE_STORAGE_KEY = "hub_famiglia_core_v4";
+      const MEDS_STORAGE_KEY = "hub_famiglia_meds_v1";
+      const IDB_MEDIA_DB = "hub_famiglia_media_v1";
       const LEGACY_KEYS = ["hub_famiglia_v3", "hub_famiglia_v2", "hub_famiglia_state_v1"];
 
       const MAIN_ACCOUNT = "francescomartorino@gmail.com";
@@ -4550,6 +4553,53 @@
         };
       }
 
+      function openMediaDb() {
+        return new Promise((resolve) => {
+          if (typeof window.indexedDB === "undefined") { resolve(null); return; }
+          try {
+            const req = window.indexedDB.open(IDB_MEDIA_DB, 1);
+            req.onupgradeneeded = () => {
+              const db = req.result;
+              if (!db.objectStoreNames.contains("kv")) db.createObjectStore("kv");
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => resolve(null);
+          } catch (_) {
+            resolve(null);
+          }
+        });
+      }
+
+      async function idbSetPhotos(photosArr) {
+        const db = await openMediaDb();
+        if (!db) return false;
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction("kv", "readwrite");
+            tx.objectStore("kv").put(Array.isArray(photosArr) ? photosArr : [], "photos");
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => resolve(false);
+          } catch (_) {
+            resolve(false);
+          }
+        });
+      }
+
+      async function idbGetPhotos() {
+        const db = await openMediaDb();
+        if (!db) return null;
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction("kv", "readonly");
+            const req = tx.objectStore("kv").get("photos");
+            req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : null);
+            req.onerror = () => resolve(null);
+          } catch (_) {
+            resolve(null);
+          }
+        });
+      }
+
       function loadState() {
         const def = makeDefaultState();
         let raw = localStorage.getItem(STORAGE_KEY);
@@ -4559,18 +4609,45 @@
             if (old) { raw = old; break; }
           }
         }
-        if (!raw) return def;
+        let merged = def;
+        if (raw) {
+          try {
+            const p = JSON.parse(raw);
+            merged = mergeLocalPayloadIntoState(p, false);
+            if (Array.isArray(p.events)) {
+              merged.events = p.events.map(ev => ev.calendarId === "Famiglia" ? { ...ev, calendarId: "francescomartorino@gmail.com" } : ev);
+            }
+          } catch (_) {
+            merged = def;
+          }
+        }
+
+        // Fallback di sicurezza dal backup leggero locale (se la quota foto avesse bloccato STORAGE_KEY)
+        try {
+          const coreRaw = localStorage.getItem(CORE_STORAGE_KEY);
+          if (coreRaw) {
+            const coreParsed = JSON.parse(coreRaw);
+            if ((!raw || (Array.isArray(merged.medicines) && merged.medicines.length === 0)) && Array.isArray(coreParsed?.medicines) && coreParsed.medicines.length > 0) {
+              merged.medicines = mergeLocalPayloadIntoState({ medicines: coreParsed.medicines }, false).medicines;
+            }
+            if (!raw) {
+              const coreMerged = mergeLocalPayloadIntoState(coreParsed, false);
+              merged = { ...coreMerged, events: merged.events || [] };
+            }
+          }
+        } catch (_) {}
 
         try {
-          const p = JSON.parse(raw);
-          const merged = mergeLocalPayloadIntoState(p, false);
-          if (Array.isArray(p.events)) {
-            merged.events = p.events.map(ev => ev.calendarId === "Famiglia" ? { ...ev, calendarId: "francescomartorino@gmail.com" } : ev);
+          const medsRaw = localStorage.getItem(MEDS_STORAGE_KEY);
+          if (medsRaw && (!Array.isArray(merged.medicines) || merged.medicines.length === 0)) {
+            const parsedMeds = JSON.parse(medsRaw);
+            if (Array.isArray(parsedMeds) && parsedMeds.length > 0) {
+              merged.medicines = mergeLocalPayloadIntoState({ medicines: parsedMeds }, false).medicines;
+            }
           }
-          return merged;
-        } catch (_) {
-          return def;
-        }
+        } catch (_) {}
+
+        return merged;
       }
 
       let state = loadState();
@@ -4588,10 +4665,64 @@
       }
 
       function save() {
+        let coreSaved = false;
+        const medsList = Array.isArray(state.medicines) ? state.medicines : [];
         try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          localStorage.setItem(MEDS_STORAGE_KEY, JSON.stringify(medsList));
+          coreSaved = true;
+        } catch (_) {}
+
+        try {
+          const corePayload = buildLocalBackupPayload();
+          corePayload.photos = [];
+          localStorage.setItem(CORE_STORAGE_KEY, JSON.stringify(corePayload));
+          coreSaved = true;
+        } catch (_) {}
+
+        if (typeof window.indexedDB !== "undefined") {
+          idbSetPhotos(state.photos);
+        }
+
+        try {
+          const noPhotosState = { ...state, photos: [] };
+          const fullJson = JSON.stringify(state);
+          if (fullJson.length <= 1600000 || typeof window.indexedDB === "undefined") {
+            localStorage.setItem(STORAGE_KEY, fullJson);
+          } else {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(noPhotosState));
+          }
+          return true;
         } catch (_) {
-          toast("Spazio locale pieno: riduci il peso delle foto.");
+          try {
+            const noPhotosState = { ...state, photos: [] };
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(noPhotosState));
+            return true;
+          } catch (_) {
+            try {
+              const slimLocalEvents = (state.events || []).filter(e => !e.googleEventId || e.pendingSync);
+              localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, photos: [], events: slimLocalEvents }));
+              return true;
+            } catch (_) {
+              toast(coreSaved
+                ? "Spazio locale quasi pieno: dati salvati in sicurezza senza cache eventi."
+                : "Attenzione: spazio locale del browser pieno o bloccato! Esporta un Backup JSON.");
+              return coreSaved;
+            }
+          }
+        }
+      }
+
+      async function hydrateMediaFromIndexedDb() {
+        if (typeof window.indexedDB === "undefined") return;
+        const idbPhotos = await idbGetPhotos();
+        if ((!Array.isArray(state.photos) || state.photos.length === 0) && Array.isArray(idbPhotos) && idbPhotos.length > 0) {
+          state.photos = idbPhotos;
+          renderPhotos();
+          if (typeof applyClassicWallTheme === "function") applyClassicWallTheme();
+          if (typeof renderClassicWallPhotoPane === "function") renderClassicWallPhotoPane();
+        } else if (Array.isArray(state.photos) && state.photos.length > 0 && (!Array.isArray(idbPhotos) || idbPhotos.length === 0)) {
+          await idbSetPhotos(state.photos);
+          save();
         }
       }
 
@@ -4769,7 +4900,9 @@
         const source = parsed.data && typeof parsed.data === "object" ? parsed.data : parsed;
         state = mergeLocalPayloadIntoState(source, true);
         save();
+        if (typeof idbSetPhotos === "function") idbSetPhotos(state.photos);
         renderAll();
+        if (typeof renderClassicWallPhotoPane === "function") renderClassicWallPhotoPane();
         loadWeather();
         if (document.getElementById("pageSheetOverlay").classList.contains("open")) {
           openPageSheet(currentActiveSheet);
@@ -7739,6 +7872,14 @@
           const ok = cfg.onConfirm(bodyEl);
           if (ok !== false) cleanup(false);
         };
+        bodyEl.querySelectorAll("input").forEach(inp => {
+          inp.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              confirmBtn.click();
+            }
+          });
+        });
       }
 
       // CLEANING & POINTS HELPERS
@@ -10515,9 +10656,11 @@
                   savedMed = { id: uid(), name, boxes, units, unitLabel, expiryDate, notes };
                   state.medicines.unshift(savedMed);
                 }
-                save();
+                const savedOk = save();
                 openPageSheet("farmaci");
-                toast(isEdit ? `Aggiornato: ${name}` : `Farmaco aggiunto: ${name}`);
+                toast(savedOk
+                  ? (isEdit ? `Aggiornato: ${name}` : `Farmaco aggiunto: ${name}`)
+                  : "Attenzione: memoria browser piena/bloccata, esporta un Backup JSON!");
                 const st = getMedicineStatus(savedMed);
                 if (st.isExpired || st.isExpiringSoon || st.isOut) {
                   setTimeout(() => checkMedicineAlerts(true), 250);
@@ -14077,6 +14220,7 @@
 
       window.addEventListener("load", () => {
         ensureCurrentDayActive(false);
+        hydrateMediaFromIndexedDb();
         if (state.calView === "fc" && !fcInstance && typeof window.FullCalendar !== "undefined") {
           renderCalendar();
         }
