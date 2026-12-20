@@ -10662,7 +10662,7 @@
                   ? (isEdit ? `Aggiornato: ${name}` : `Farmaco aggiunto: ${name}`)
                   : "Attenzione: memoria browser piena/bloccata, esporta un Backup JSON!");
                 const st = getMedicineStatus(savedMed);
-                if (st.isExpired || st.isExpiringSoon || st.isOut) {
+                if (st.isExpired || st.isExpiringSoon || st.isOut || st.isLowStock) {
                   setTimeout(() => checkMedicineAlerts(true), 250);
                 }
               }
@@ -10692,7 +10692,7 @@
               save();
               openPageSheet("farmaci");
               const st = getMedicineStatus(med);
-              if (st.isOut) {
+              if (st.isOut || st.isLowStock) {
                 setTimeout(() => checkMedicineAlerts(true), 150);
               }
             });
@@ -12915,6 +12915,31 @@
         if (m) m.classList.remove("open");
       }
 
+      function startAlarmSoundSequence(speechText) {
+        stopAlarmSound();
+        if (state.soundAlertsEnabled === false) return;
+        playAlertChime(false);
+        if (speechText) {
+          setTimeout(() => speakItalianAlert(speechText), 950);
+        }
+
+        let ringCount = 1;
+        alarmRepeatTimer = setInterval(() => {
+          if (!document.getElementById("alarmModal")?.classList.contains("open") || ringCount >= 3) {
+            stopAlarmSound();
+            return;
+          }
+          playAlertChime(false);
+          ringCount++;
+          if (ringCount >= 3) {
+            if (alarmRepeatTimer) {
+              clearInterval(alarmRepeatTimer);
+              alarmRepeatTimer = null;
+            }
+          }
+        }, 4500);
+      }
+
       function showEventAlarm(ev, offsetMin) {
         currentAlarmMedicinePayload = null;
         currentAlarmEvent = { ev, offsetMin };
@@ -12939,24 +12964,10 @@
         `;
         document.getElementById("alarmModal").classList.add("open");
 
-        stopAlarmSound();
-        if (state.soundAlertsEnabled !== false) {
-          playAlertChime(false);
-          const speechText = offsetMin <= 0
-            ? `Promemoria famiglia: adesso inizia ${ev.title}.`
-            : `Promemoria famiglia: ${timingLabel}, ${ev.title}.`;
-          setTimeout(() => speakItalianAlert(speechText), 950);
-
-          let ringCount = 0;
-          alarmRepeatTimer = setInterval(() => {
-            ringCount++;
-            if (ringCount >= 10 || !document.getElementById("alarmModal")?.classList.contains("open")) {
-              stopAlarmSound();
-              return;
-            }
-            playAlertChime(false);
-          }, 5000);
-        }
+        const speechText = offsetMin <= 0
+          ? `Promemoria famiglia: adesso inizia ${ev.title}.`
+          : `Promemoria famiglia: ${timingLabel}, ${ev.title}.`;
+        startAlarmSoundSequence(speechText);
       }
 
       document.getElementById("soundToggleBtn")?.addEventListener("click", () => {
@@ -13016,7 +13027,7 @@
         const isExpired = diffDays !== null && diffDays < 0;
         const isExpiringSoon = diffDays !== null && diffDays >= 0 && diffDays <= 30;
         const isOut = boxes === 0 && units === 0;
-        const isLowStock = !isOut && boxes === 0 && units <= 2;
+        const isLowStock = !isOut && ((boxes === 0 && units <= 4) || (boxes === 1 && units <= 3));
 
         let severity = 0;
         let badge = "OK in casa";
@@ -13032,7 +13043,7 @@
           borderColor = "#f43f5e";
         } else if (isExpired) {
           severity = 3;
-          badge = `SCADUTO (${Math.abs(diffDays)}g fa)`;
+          badge = `SCADUTO (${Math.abs(diffDays)}g fa)${isLowStock ? " • Scorta bassa" : ""}`;
           tagBg = "rgba(244,63,94,0.22)";
           tagColor = "#fda4af";
           borderColor = "#f43f5e";
@@ -13044,14 +13055,14 @@
           borderColor = "#f43f5e";
         } else if (isExpiringSoon) {
           severity = 2;
-          badge = diffDays === 0 ? "SCADE OGGI" : `Scade tra ${diffDays}g`;
+          badge = (diffDays === 0 ? "SCADE OGGI" : `Scade tra ${diffDays}g`) + (isLowStock ? " • Scorta bassa" : "");
           tagBg = "rgba(245,158,11,0.22)";
           tagColor = "#fde047";
           borderColor = "#f59e0b";
         } else if (isLowStock) {
           severity = 1;
-          badge = "Scorta bassa";
-          tagBg = "rgba(245,158,11,0.16)";
+          badge = units === 0 ? "Scorta bassa (0 unità)" : "Scorta bassa";
+          tagBg = "rgba(245,158,11,0.18)";
           tagColor = "#fde047";
           borderColor = "#f59e0b";
         }
@@ -13106,27 +13117,13 @@
         });
         document.getElementById("alarmModal").classList.add("open");
 
-        stopAlarmSound();
-        if (state.soundAlertsEnabled !== false) {
-          playAlertChime(false);
-          const namesSpeech = flaggedList.slice(0, 3).map(({ med, st }) => {
-            if (st.isExpired) return `${med.name} scaduto`;
-            if (st.isOut) return `${med.name} esaurito`;
-            return `${med.name} in scadenza`;
-          }).join(", ");
-          const speechText = `Attenzione armadietto farmaci: ${namesSpeech}.`;
-          setTimeout(() => speakItalianAlert(speechText), 950);
-
-          let ringCount = 0;
-          alarmRepeatTimer = setInterval(() => {
-            ringCount++;
-            if (ringCount >= 10 || !document.getElementById("alarmModal")?.classList.contains("open")) {
-              stopAlarmSound();
-              return;
-            }
-            playAlertChime(false);
-          }, 5000);
-        }
+        const namesSpeech = flaggedList.slice(0, 3).map(({ med, st }) => {
+          if (st.isExpired) return `${med.name} scaduto`;
+          if (st.isOut) return `${med.name} esaurito`;
+          if (st.isExpiringSoon) return `${med.name} in scadenza`;
+          return `${med.name} in scorta bassa`;
+        }).join(", ");
+        startAlarmSoundSequence(`Attenzione armadietto farmaci: ${namesSpeech}.`);
       }
 
       function checkMedicineAlerts(forceShow = false) {
@@ -13135,7 +13132,7 @@
         const flagged = [];
         state.medicines.forEach(med => {
           const st = getMedicineStatus(med);
-          if (st.isExpired || st.isExpiringSoon || st.isOut) {
+          if (st.isExpired || st.isExpiringSoon || st.isOut || st.isLowStock) {
             flagged.push({ med, st });
           }
         });
@@ -13144,13 +13141,13 @@
         if (!forceShow) {
           if (document.getElementById("alarmModal")?.classList.contains("open")) return false;
           const unfired = flagged.filter(({ med, st }) => {
-            const kind = `${st.isExpired ? "E" : st.isExpiringSoon ? "S" : ""}${st.isOut ? "O" : ""}`;
+            const kind = `${st.isExpired ? "E" : st.isExpiringSoon ? "S" : ""}${st.isOut ? "O" : st.isLowStock ? "L" : ""}`;
             const key = `med_${med.id}_${todayStr}_${kind}`;
             return !firedAlerts.has(key);
           });
           if (unfired.length === 0) return false;
           flagged.forEach(({ med, st }) => {
-            const kind = `${st.isExpired ? "E" : st.isExpiringSoon ? "S" : ""}${st.isOut ? "O" : ""}`;
+            const kind = `${st.isExpired ? "E" : st.isExpiringSoon ? "S" : ""}${st.isOut ? "O" : st.isLowStock ? "L" : ""}`;
             firedAlerts.add(`med_${med.id}_${todayStr}_${kind}`);
           });
         }
@@ -13750,7 +13747,7 @@
           }
           const st = getMedicineStatus(med);
           toast(`💊 ${isEdit ? "Aggiornato" : "Aggiunto"} farmaco: ${med.name} (${med.boxes} scat., ${med.units} ${med.unitLabel})`);
-          if (st.isExpired || st.isExpiringSoon || st.isOut) {
+          if (st.isExpired || st.isExpiringSoon || st.isOut || st.isLowStock) {
             setTimeout(() => checkMedicineAlerts(true), 250);
           }
           return {
