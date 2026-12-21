@@ -3836,6 +3836,17 @@
               <input type="checkbox" id="setVoiceAlertsChk" />
               <span>Leggi il promemoria ad alta voce in italiano</span>
             </label>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:4px; padding-top:8px; border-top:1px solid var(--border);">
+              <span style="font-size:13.5px; font-weight:800;">💊 Orario Avvisi Farmaci:</span>
+              <label style="display:inline-flex; align-items:center; gap:5px; font-size:13.5px; font-weight:700;">
+                <span>Dalle</span>
+                <select class="select" id="setMedAlertStartHour" style="width:auto; min-height:36px; padding:4px 8px; font-size:14px;"></select>
+              </label>
+              <label style="display:inline-flex; align-items:center; gap:5px; font-size:13.5px; font-weight:700;">
+                <span>Alle</span>
+                <select class="select" id="setMedAlertEndHour" style="width:auto; min-height:36px; padding:4px 8px; font-size:14px;"></select>
+              </label>
+            </div>
             <div>
               <button class="btn btn-sm" id="testSoundBtn" type="button">🔊 Prova Suono &amp; Voce</button>
             </div>
@@ -4281,6 +4292,8 @@
           lastTodoistSync: "",
           soundAlertsEnabled: true,
           voiceAlertsEnabled: true,
+          medAlertStartHour: 12,
+          medAlertEndHour: 21,
           lastSync: "",
           theme: "dark",
           classicWallTheme: "auto",
@@ -4444,6 +4457,8 @@
           lastTodoistSync: typeof p.lastTodoistSync === "string" ? p.lastTodoistSync : "",
           soundAlertsEnabled: typeof p.soundAlertsEnabled === "boolean" ? p.soundAlertsEnabled : true,
           voiceAlertsEnabled: typeof p.voiceAlertsEnabled === "boolean" ? p.voiceAlertsEnabled : true,
+          medAlertStartHour: Number.isInteger(Number(p.medAlertStartHour)) ? Math.min(23, Math.max(0, parseInt(p.medAlertStartHour, 10))) : 12,
+          medAlertEndHour: Number.isInteger(Number(p.medAlertEndHour)) ? Math.min(24, Math.max(1, parseInt(p.medAlertEndHour, 10))) : 21,
           lastSync: preserveEvents ? (state?.lastSync || p.lastSync || "") : (p.lastSync || ""),
           theme: ["dark", "light", "cream", "sepia"].includes(p.theme) ? p.theme : "dark",
           classicWallTheme: ["auto", "carta", "crema", "lavagna", "salvia", "pergamena", "natale", "mare", "pasqua", "carnevale", "compleanno"].includes(p.classicWallTheme) ? p.classicWallTheme : "auto",
@@ -4502,7 +4517,8 @@
             units: Math.max(0, parseInt(m.units, 10) || 0),
             unitLabel: String(m.unitLabel || "cps").trim() || "cps",
             expiryDate: typeof m.expiryDate === "string" ? m.expiryDate : "",
-            notes: String(m.notes || "").trim()
+            notes: String(m.notes || "").trim(),
+            alertsEnabled: m.alertsEnabled !== false
           })).filter(m => m.name) : [],
           weeklyMeals: normalizeWeeklyMeals(p.weeklyMeals, p.meals),
           alessandraDietMeals: normalizeWeeklyMeals(p.alessandraDietMeals, null),
@@ -4763,6 +4779,8 @@
           todoistProjectId: state.todoistProjectId || "",
           soundAlertsEnabled: state.soundAlertsEnabled !== false,
           voiceAlertsEnabled: state.voiceAlertsEnabled !== false,
+          medAlertStartHour: getMedAlertWindow().startHour,
+          medAlertEndHour: getMedAlertWindow().endHour,
           theme: state.theme,
           classicWallTheme: state.classicWallTheme || "auto",
           classicWallBg: state.classicWallBg || "auto",
@@ -10517,7 +10535,8 @@
 
         else if (mode === "farmaci") {
           titleEl.textContent = "💊 Farmaci in Casa & Scadenze";
-          subEl.textContent = "Controlla scatoli, compresse/unità residue e scadenze con avvisi sonori e popup";
+          const medWinLabel = formatMedAlertWindowLabel();
+          subEl.textContent = `Controlla scatoli, compresse/unità residue e scadenze (avvisi attivi ${medWinLabel})`;
 
           if (!Array.isArray(state.medicines)) state.medicines = [];
           const meds = state.medicines;
@@ -10551,6 +10570,7 @@
                   <button class="btn btn-sm btn-live" id="sheetMedGeminiBtn" type="button">✨ Aggiungi Farmaco (Gemini)</button>
                   <button class="btn btn-sm btn-primary" id="sheetAddMedBtn" type="button">+ Nuovo Farmaco</button>
                   <button class="btn btn-sm" id="sheetCheckMedAlertsBtn" type="button">🔔 Controlla Avvisi</button>
+                  <button class="btn btn-sm" id="sheetMedHoursBtn" type="button" title="Modifica fascia oraria avvisi automatici">⏰ Orario (${esc(medWinLabel)})</button>
                 </div>
               </div>
 
@@ -10567,6 +10587,7 @@
                               <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                                 <span class="tag" style="background:${st.tagBg}; color:${st.tagColor};">${esc(st.badge)}</span>
                                 <span class="item-txt" style="font-size:20px;">${esc(m.name)}</span>
+                                ${m.alertsEnabled === false ? `<span class="tag" style="background:rgba(148,163,184,0.18); color:var(--muted);">🔕 Avviso OFF</span>` : ""}
                               </div>
                               <div class="hint" style="font-size:14px; font-weight:700;">
                                 📅 ${esc(expLbl)}${m.notes ? ` • 📝 ${esc(m.notes)}` : ""}
@@ -10603,6 +10624,7 @@
             const curBoxes = isEdit ? (Number(med.boxes) || 0) : 1;
             const curUnits = isEdit ? (Number(med.units) || 0) : 0;
             const curUnitLabel = isEdit ? (med.unitLabel || "cps") : "cps";
+            const curAlertsEnabled = isEdit ? (med.alertsEnabled !== false) : true;
             openTouchAddModal({
               title: isEdit ? `✏️ Modifica Farmaco — ${med.name}` : "💊 Nuovo Farmaco in Casa",
               html: `
@@ -10633,6 +10655,12 @@
                   <span class="lbl">Note / Posizione / Uso (opzionale)</span>
                   <input class="input" id="tmMedNotes" type="text" value="${esc(med?.notes || "")}" placeholder="Es. Armadietto bagno, febbre e raffreddore..." />
                 </div>
+                <div class="field full">
+                  <label style="display:flex; align-items:center; gap:10px; cursor:pointer; font-weight:800; padding:10px 12px; border-radius:12px; background:var(--bg-input); border:1.5px solid var(--border);">
+                    <input type="checkbox" id="tmMedAlertsEnabled" ${curAlertsEnabled ? "checked" : ""} style="width:22px; height:22px; accent-color:var(--accent);" />
+                    <span>🔔 Attiva avviso sonoro e popup per questo farmaco (${esc(medWinLabel)})</span>
+                  </label>
+                </div>
               `,
               onConfirm: (b) => {
                 const name = b.querySelector("#tmMedName").value.trim();
@@ -10641,6 +10669,7 @@
                 const unitLabel = b.querySelector("#tmMedUnitLabel").value || "cps";
                 const expiryDate = b.querySelector("#tmMedExpiry").value || "";
                 const notes = b.querySelector("#tmMedNotes").value.trim();
+                const alertsEnabled = Boolean(b.querySelector("#tmMedAlertsEnabled")?.checked);
                 if (!name) { toast("Inserisci il nome del farmaco."); return false; }
 
                 let savedMed;
@@ -10651,9 +10680,10 @@
                   med.unitLabel = unitLabel;
                   med.expiryDate = expiryDate;
                   med.notes = notes;
+                  med.alertsEnabled = alertsEnabled;
                   savedMed = med;
                 } else {
-                  savedMed = { id: uid(), name, boxes, units, unitLabel, expiryDate, notes };
+                  savedMed = { id: uid(), name, boxes, units, unitLabel, expiryDate, notes, alertsEnabled };
                   state.medicines.unshift(savedMed);
                 }
                 const savedOk = save();
@@ -10662,7 +10692,7 @@
                   ? (isEdit ? `Aggiornato: ${name}` : `Farmaco aggiunto: ${name}`)
                   : "Attenzione: memoria browser piena/bloccata, esporta un Backup JSON!");
                 const st = getMedicineStatus(savedMed);
-                if (st.isExpired || st.isExpiringSoon || st.isOut || st.isLowStock) {
+                if (savedMed.alertsEnabled !== false && (st.isExpired || st.isExpiringSoon || st.isOut || st.isLowStock)) {
                   setTimeout(() => checkMedicineAlerts(true), 250);
                 }
               }
@@ -10673,6 +10703,34 @@
           document.getElementById("sheetCheckMedAlertsBtn")?.addEventListener("click", () => {
             const triggered = checkMedicineAlerts(true);
             if (!triggered) toast("Tutti i farmaci sono in regola (nessuna scadenza vicina o mancanza).");
+          });
+          document.getElementById("sheetMedHoursBtn")?.addEventListener("click", () => {
+            const { startHour, endHour } = getMedAlertWindow();
+            openTouchAddModal({
+              title: "⏰ Orario Avvisi Automatici Farmaci",
+              html: `
+                <div class="field full">
+                  <div class="hint" style="font-size:14px; font-weight:700; margin-bottom:4px;">Scegli la fascia oraria in cui il tablet può suonare per avvisi farmaci (scadenze e scorta bassa).</div>
+                </div>
+                <div class="field">
+                  <span class="lbl">Dalle ore</span>
+                  <select class="select" id="tmMedStartHour">${buildHourOptionsHtml(startHour, false)}</select>
+                </div>
+                <div class="field">
+                  <span class="lbl">Alle ore</span>
+                  <select class="select" id="tmMedEndHour">${buildHourOptionsHtml(endHour, true)}</select>
+                </div>
+              `,
+              onConfirm: (b) => {
+                const s = parseInt(b.querySelector("#tmMedStartHour")?.value, 10);
+                const e = parseInt(b.querySelector("#tmMedEndHour")?.value, 10);
+                if (Number.isInteger(s)) state.medAlertStartHour = Math.min(23, Math.max(0, s));
+                if (Number.isInteger(e)) state.medAlertEndHour = Math.min(24, Math.max(1, e));
+                save();
+                openPageSheet("farmaci");
+                toast(`⏰ Orario avvisi farmaci impostato: ${formatMedAlertWindowLabel()}`);
+              }
+            });
           });
           document.getElementById("sheetMedGeminiBtn")?.addEventListener("click", () => {
             openGeminiModal();
@@ -10692,7 +10750,7 @@
               save();
               openPageSheet("farmaci");
               const st = getMedicineStatus(med);
-              if (st.isOut || st.isLowStock) {
+              if (med.alertsEnabled !== false && (st.isOut || st.isLowStock)) {
                 setTimeout(() => checkMedicineAlerts(true), 150);
               }
             });
@@ -11187,6 +11245,11 @@
         if (sndChk) sndChk.checked = state.soundAlertsEnabled !== false;
         const voxChk = document.getElementById("setVoiceAlertsChk");
         if (voxChk) voxChk.checked = state.voiceAlertsEnabled !== false;
+        const { startHour, endHour } = getMedAlertWindow();
+        const medStartSel = document.getElementById("setMedAlertStartHour");
+        const medEndSel = document.getElementById("setMedAlertEndHour");
+        if (medStartSel) medStartSel.innerHTML = buildHourOptionsHtml(startHour, false);
+        if (medEndSel) medEndSel.innerHTML = buildHourOptionsHtml(endHour, true);
         const fsSlider = document.getElementById("setFontScaleSlider");
         const fsLbl = document.getElementById("setFontScaleLbl");
         const fsPrev = document.getElementById("setFontScalePreview");
@@ -12687,6 +12750,10 @@
         if (sndChk) state.soundAlertsEnabled = Boolean(sndChk.checked);
         const voxChk = document.getElementById("setVoiceAlertsChk");
         if (voxChk) state.voiceAlertsEnabled = Boolean(voxChk.checked);
+        const medStartSave = parseInt(document.getElementById("setMedAlertStartHour")?.value, 10);
+        if (Number.isInteger(medStartSave)) state.medAlertStartHour = Math.min(23, Math.max(0, medStartSave));
+        const medEndSave = parseInt(document.getElementById("setMedAlertEndHour")?.value, 10);
+        if (Number.isInteger(medEndSave)) state.medAlertEndHour = Math.min(24, Math.max(1, medEndSave));
         const fsSliderSave = document.getElementById("setFontScaleSlider");
         if (fsSliderSave) {
           const fsVal = parseFloat(fsSliderSave.value);
@@ -13126,11 +13193,48 @@
         startAlarmSoundSequence(`Attenzione armadietto farmaci: ${namesSpeech}.`);
       }
 
+      function getMedAlertWindow() {
+        const rawS = Number(state.medAlertStartHour);
+        const rawE = Number(state.medAlertEndHour);
+        const startHour = Number.isInteger(rawS) ? Math.min(23, Math.max(0, rawS)) : 12;
+        const endHour = Number.isInteger(rawE) ? Math.min(24, Math.max(1, rawE)) : 21;
+        return { startHour, endHour };
+      }
+
+      function formatMedAlertWindowLabel() {
+        const { startHour, endHour } = getMedAlertWindow();
+        const fmt = hr => `${String(hr).padStart(2, "0")}:00`;
+        return `${fmt(startHour)}–${fmt(endHour)}`;
+      }
+
+      function buildHourOptionsHtml(selectedHour, isEnd = false) {
+        const minH = isEnd ? 1 : 0;
+        const maxH = isEnd ? 24 : 23;
+        let out = "";
+        for (let h = minH; h <= maxH; h++) {
+          const lbl = `${String(h).padStart(2, "0")}:00`;
+          out += `<option value="${h}" ${h === selectedHour ? "selected" : ""}>${lbl}</option>`;
+        }
+        return out;
+      }
+
+      function isWithinMedicineAlertHours(dateObj = new Date()) {
+        const h = dateObj.getHours();
+        const { startHour, endHour } = getMedAlertWindow();
+        if (startHour === endHour) return true;
+        if (startHour < endHour) return h >= startHour && h < endHour;
+        return h >= startHour || h < endHour;
+      }
+
       function checkMedicineAlerts(forceShow = false) {
         if (!Array.isArray(state.medicines) || state.medicines.length === 0) return false;
-        const todayStr = isoDate(new Date());
+        const now = new Date();
+        if (!forceShow && !isWithinMedicineAlertHours(now)) return false;
+
+        const todayStr = isoDate(now);
         const flagged = [];
         state.medicines.forEach(med => {
+          if (med.alertsEnabled === false) return;
           const st = getMedicineStatus(med);
           if (st.isExpired || st.isExpiringSoon || st.isOut || st.isLowStock) {
             flagged.push({ med, st });
@@ -13173,7 +13277,7 @@
         }
         for (let i = snoozedMedAlerts.length - 1; i >= 0; i--) {
           const sn = snoozedMedAlerts[i];
-          if (nowMs >= sn.triggerMs) {
+          if (nowMs >= sn.triggerMs && isWithinMedicineAlertHours(now)) {
             snoozedMedAlerts.splice(i, 1);
             showMedicineAlarm(sn.alerts);
             return;
@@ -13714,7 +13818,8 @@
               units: 0,
               unitLabel: String(args.unitLabel || "cps").trim() || "cps",
               expiryDate: "",
-              notes: ""
+              notes: "",
+              alertsEnabled: true
             };
             state.medicines.unshift(med);
           }
@@ -13747,7 +13852,7 @@
           }
           const st = getMedicineStatus(med);
           toast(`💊 ${isEdit ? "Aggiornato" : "Aggiunto"} farmaco: ${med.name} (${med.boxes} scat., ${med.units} ${med.unitLabel})`);
-          if (st.isExpired || st.isExpiringSoon || st.isOut || st.isLowStock) {
+          if (med.alertsEnabled !== false && (st.isExpired || st.isExpiringSoon || st.isOut || st.isLowStock)) {
             setTimeout(() => checkMedicineAlerts(true), 250);
           }
           return {
