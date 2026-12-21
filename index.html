@@ -1380,6 +1380,62 @@
       color: #3730a3;
     }
 
+    .tag.tag-ok {
+      background: rgba(34, 197, 94, 0.24);
+      color: #86efac;
+      border: 1px solid rgba(74, 222, 128, 0.45);
+    }
+    .tag.tag-warn {
+      background: rgba(245, 158, 11, 0.25);
+      color: #fde047;
+      border: 1px solid rgba(251, 191, 36, 0.48);
+    }
+    .tag.tag-danger {
+      background: rgba(244, 63, 94, 0.26);
+      color: #fda4af;
+      border: 1px solid rgba(251, 113, 133, 0.48);
+    }
+    .tag.tag-muted {
+      background: rgba(148, 163, 184, 0.2);
+      color: var(--text-soft);
+      border: 1px solid var(--border);
+    }
+
+    :root[data-theme="light"] .tag.tag-ok,
+    :root[data-theme="cream"] .tag.tag-ok {
+      background: #bbf7d0;
+      color: #14532d;
+      border: 1.5px solid #16a34a;
+    }
+    :root[data-theme="light"] .tag.tag-warn,
+    :root[data-theme="cream"] .tag.tag-warn {
+      background: #fde68a;
+      color: #78350f;
+      border: 1.5px solid #d97706;
+    }
+    :root[data-theme="light"] .tag.tag-danger,
+    :root[data-theme="cream"] .tag.tag-danger {
+      background: #fecdd3;
+      color: #9f1239;
+      border: 1.5px solid #e11d48;
+    }
+    :root[data-theme="light"] .tag.tag-muted,
+    :root[data-theme="cream"] .tag.tag-muted {
+      background: #e2e8f0;
+      color: #334155;
+      border: 1.5px solid #94a3b8;
+    }
+
+    .val-ok { color: #86efac; }
+    .val-warn { color: #fde047; }
+    .val-danger { color: #fda4af; }
+    :root[data-theme="light"] .val-ok,
+    :root[data-theme="cream"] .val-ok { color: #15803d; }
+    :root[data-theme="light"] .val-warn,
+    :root[data-theme="cream"] .val-warn { color: #b45309; }
+    :root[data-theme="light"] .val-danger,
+    :root[data-theme="cream"] .val-danger { color: #be123c; }
+
     .x-btn {
       background: transparent;
       border: none;
@@ -9778,8 +9834,8 @@
           bodyEl.innerHTML = `
             <div class="totals-strip">
               <div class="tot-box"><span class="tot-lbl">Totale Stimato Spesa</span><span class="tot-val">€ ${totalAll.toFixed(2)}</span></div>
-              <div class="tot-box"><span class="tot-lbl">Nel Carrello / Presi</span><span class="tot-val" style="color:#86efac;">€ ${totalPaid.toFixed(2)}</span></div>
-              <div class="tot-box"><span class="tot-lbl">Ancora da Spendere</span><span class="tot-val" style="color:#fde047;">€ ${totalDue.toFixed(2)}</span></div>
+              <div class="tot-box"><span class="tot-lbl">Nel Carrello / Presi</span><span class="tot-val val-ok">€ ${totalPaid.toFixed(2)}</span></div>
+              <div class="tot-box"><span class="tot-lbl">Ancora da Spendere</span><span class="tot-val val-warn">€ ${totalDue.toFixed(2)}</span></div>
             </div>
 
             <div class="card">
@@ -10309,8 +10365,8 @@
           bodyEl.innerHTML = `
             <div class="totals-strip">
               <div class="tot-box"><span class="tot-lbl">Totale ${esc(mLabel)}</span><span class="tot-val">€ ${monthTotal.toFixed(2)}</span></div>
-              <div class="tot-box"><span class="tot-lbl">Già Pagato</span><span class="tot-val" style="color:#86efac;">€ ${monthPaid.toFixed(2)}</span></div>
-              <div class="tot-box"><span class="tot-lbl">Ancora da Pagare</span><span class="tot-val" style="color:#fda4af;">€ ${monthRemaining.toFixed(2)}</span></div>
+              <div class="tot-box"><span class="tot-lbl">Già Pagato</span><span class="tot-val val-ok">€ ${monthPaid.toFixed(2)}</span></div>
+              <div class="tot-box"><span class="tot-lbl">Ancora da Pagare</span><span class="tot-val val-danger">€ ${monthRemaining.toFixed(2)}</span></div>
               <div class="tot-box"><span class="tot-lbl">Scadenze nel Mese</span><span class="tot-val">${taxEvents.length}</span></div>
             </div>
 
@@ -10559,8 +10615,8 @@
           bodyEl.innerHTML = `
             <div class="totals-strip">
               <div class="tot-box"><span class="tot-lbl">Farmaci in Casa</span><span class="tot-val">${meds.length}</span></div>
-              <div class="tot-box"><span class="tot-lbl">Scaduti / In Scadenza</span><span class="tot-val" style="color:${expiringCount > 0 ? "#fde047" : "#86efac"};">${expiringCount}</span></div>
-              <div class="tot-box"><span class="tot-lbl">Mancanti / Scorta Bassa</span><span class="tot-val" style="color:${missingOrLowCount > 0 ? "#fda4af" : "#86efac"};">${missingOrLowCount}</span></div>
+              <div class="tot-box"><span class="tot-lbl">Scaduti / In Scadenza</span><span class="tot-val ${expiringCount > 0 ? "val-warn" : "val-ok"}">${expiringCount}</span></div>
+              <div class="tot-box"><span class="tot-lbl">Mancanti / Scorta Bassa</span><span class="tot-val ${missingOrLowCount > 0 ? "val-danger" : "val-ok"}">${missingOrLowCount}</span></div>
             </div>
 
             <div class="card">
@@ -10585,9 +10641,9 @@
                           <div class="item-row" style="border-left:6px solid ${st.borderColor};">
                             <div class="item-left" style="flex-direction:column; align-items:flex-start; gap:4px; min-width:220px;">
                               <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                                <span class="tag" style="background:${st.tagBg}; color:${st.tagColor};">${esc(st.badge)}</span>
+                                <span class="tag ${st.tagClass}">${esc(st.badge)}</span>
                                 <span class="item-txt" style="font-size:20px;">${esc(m.name)}</span>
-                                ${m.alertsEnabled === false ? `<span class="tag" style="background:rgba(148,163,184,0.18); color:var(--muted);">🔕 Avviso OFF</span>` : ""}
+                                ${m.alertsEnabled === false ? `<span class="tag tag-muted">🔕 Avviso OFF</span>` : ""}
                               </div>
                               <div class="hint" style="font-size:14px; font-weight:700;">
                                 📅 ${esc(expLbl)}${m.notes ? ` • 📝 ${esc(m.notes)}` : ""}
@@ -13022,7 +13078,7 @@
           <div class="field full">
             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
               <span class="badge" style="border-color:${cal.color}; color:${cal.color}; font-weight:800;">${esc(cal.label)}</span>
-              <span class="badge" style="background:rgba(245,158,11,0.18); border-color:#f59e0b; color:#fde047;">${esc(timingLabel)}</span>
+              <span class="tag tag-warn">${esc(timingLabel)}</span>
             </div>
             <div style="font-size:22px; font-weight:900; margin-bottom:6px;">${esc(ev.title)}</div>
             <div class="hint" style="font-size:16px;">📅 ${esc(whenStr)}</div>
@@ -13098,45 +13154,52 @@
 
         let severity = 0;
         let badge = "OK in casa";
+        let tagClass = "tag-ok";
         let tagBg = "rgba(34,197,94,0.18)";
         let tagColor = "#86efac";
-        let borderColor = "#22c55e";
+        let borderColor = "#16a34a";
 
         if (isExpired && isOut) {
           severity = 4;
           badge = `SCADUTO (${Math.abs(diffDays)}g fa) • ESAURITO`;
+          tagClass = "tag-danger";
           tagBg = "rgba(244,63,94,0.22)";
           tagColor = "#fda4af";
-          borderColor = "#f43f5e";
+          borderColor = "#e11d48";
         } else if (isExpired) {
           severity = 3;
           badge = `SCADUTO (${Math.abs(diffDays)}g fa)${isLowStock ? " • Scorta bassa" : ""}`;
+          tagClass = "tag-danger";
           tagBg = "rgba(244,63,94,0.22)";
           tagColor = "#fda4af";
-          borderColor = "#f43f5e";
+          borderColor = "#e11d48";
         } else if (isOut) {
           severity = 3;
           badge = "ESAURITO / MANCANTE";
+          tagClass = "tag-danger";
           tagBg = "rgba(244,63,94,0.22)";
           tagColor = "#fda4af";
-          borderColor = "#f43f5e";
+          borderColor = "#e11d48";
         } else if (isExpiringSoon) {
           severity = 2;
           badge = (diffDays === 0 ? "SCADE OGGI" : `Scade tra ${diffDays}g`) + (isLowStock ? " • Scorta bassa" : "");
+          tagClass = "tag-warn";
           tagBg = "rgba(245,158,11,0.22)";
           tagColor = "#fde047";
-          borderColor = "#f59e0b";
+          borderColor = "#d97706";
         } else if (isLowStock) {
           severity = 1;
           badge = units === 0 ? "Scorta bassa (0 unità)" : "Scorta bassa";
+          tagClass = "tag-warn";
           tagBg = "rgba(245,158,11,0.18)";
           tagColor = "#fde047";
-          borderColor = "#f59e0b";
+          borderColor = "#d97706";
         }
 
         return {
           severity,
           badge,
+          tagClass,
           tagBg,
           tagColor,
           borderColor,
@@ -13163,7 +13226,7 @@
                 return `
                   <div style="padding:10px 12px; border-radius:12px; background:var(--bg-input); border-left:5px solid ${st.borderColor};">
                     <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px;">
-                      <span class="tag" style="background:${st.tagBg}; color:${st.tagColor};">${esc(st.badge)}</span>
+                      <span class="tag ${st.tagClass}">${esc(st.badge)}</span>
                       <strong style="font-size:19px;">${esc(med.name)}</strong>
                     </div>
                     <div class="hint" style="font-size:14.5px; font-weight:700;">
