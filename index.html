@@ -1346,6 +1346,113 @@
       flex: 1;
     }
 
+    .med-item-row {
+      display: grid;
+      grid-template-columns: minmax(220px, 1fr) auto;
+      align-items: center;
+      gap: 12px 16px;
+    }
+
+    .med-info-col {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .med-controls-grid {
+      display: grid;
+      grid-template-columns: 132px minmax(185px, 200px) auto;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .med-stepper-box {
+      display: grid;
+      grid-template-columns: 32px minmax(0, 1fr) 32px;
+      align-items: center;
+      gap: 4px;
+      width: 100%;
+      min-width: 0;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px 6px;
+      box-sizing: border-box;
+    }
+
+    .med-stepper-box .med-step-btn {
+      min-height: 32px;
+      width: 32px;
+      padding: 2px 0;
+      justify-content: center;
+    }
+
+    .med-stepper-val {
+      font-size: 14.5px;
+      font-weight: 900;
+      text-align: center;
+      padding: 0 2px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .med-actions-group {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+      flex-wrap: nowrap;
+    }
+
+    body.layout-portrait .med-item-row,
+    body.layout-tight .med-item-row {
+      grid-template-columns: 1fr;
+      align-items: stretch;
+      gap: 10px;
+    }
+
+    body.layout-portrait .med-controls-grid,
+    body.layout-tight .med-controls-grid {
+      width: 100%;
+      grid-template-columns: 138px minmax(195px, 215px) 1fr;
+    }
+
+    body.layout-compact .med-controls-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    body.layout-compact .med-actions-group {
+      grid-column: 1 / -1;
+      justify-content: flex-end;
+    }
+
+    @media (max-width: 960px) {
+      .med-item-row {
+        grid-template-columns: 1fr;
+        align-items: stretch;
+        gap: 10px;
+      }
+      .med-controls-grid {
+        width: 100%;
+        grid-template-columns: 138px minmax(195px, 215px) 1fr;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .med-controls-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+      .med-actions-group {
+        grid-column: 1 / -1;
+        justify-content: flex-end;
+      }
+    }
+
     .item-left input[type="checkbox"] {
       width: 26px;
       height: 26px;
@@ -10716,8 +10823,8 @@
                         const st = getMedicineStatus(m);
                         const expLbl = m.expiryDate ? `Scad: ${formatItDate(m.expiryDate)}` : "Scadenza non impostata";
                         return `
-                          <div class="item-row" style="border-left:6px solid ${st.borderColor};">
-                            <div class="item-left" style="flex-direction:column; align-items:flex-start; gap:4px; min-width:220px;">
+                          <div class="item-row med-item-row" style="border-left:6px solid ${st.borderColor};">
+                            <div class="med-info-col">
                               <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                                 <span class="tag ${st.tagClass}">${esc(st.badge)}</span>
                                 <span class="item-txt" style="font-size:20px;">${esc(m.name)}</span>
@@ -10728,22 +10835,24 @@
                               </div>
                             </div>
 
-                            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-                              <div style="display:inline-flex; align-items:center; gap:4px; background:var(--bg-input); border:1px solid var(--border); border-radius:10px; padding:3px 6px;">
-                                <button type="button" class="btn btn-xs med-step-btn" data-id="${m.id}" data-field="boxes" data-delta="-1" style="min-height:32px; padding:2px 9px;">−</button>
-                                <span style="font-size:14.5px; font-weight:900; padding:0 4px;">${m.boxes || 0} scat.</span>
-                                <button type="button" class="btn btn-xs med-step-btn" data-id="${m.id}" data-field="boxes" data-delta="1" style="min-height:32px; padding:2px 9px;">+</button>
+                            <div class="med-controls-grid">
+                              <div class="med-stepper-box">
+                                <button type="button" class="btn btn-xs med-step-btn" data-id="${m.id}" data-field="boxes" data-delta="-1">−</button>
+                                <span class="med-stepper-val">${m.boxes || 0} scat.</span>
+                                <button type="button" class="btn btn-xs med-step-btn" data-id="${m.id}" data-field="boxes" data-delta="1">+</button>
                               </div>
 
-                              <div style="display:inline-flex; align-items:center; gap:4px; background:var(--bg-input); border:1px solid var(--border); border-radius:10px; padding:3px 6px;">
-                                <button type="button" class="btn btn-xs med-step-btn" data-id="${m.id}" data-field="units" data-delta="-1" style="min-height:32px; padding:2px 9px;">−</button>
-                                <span style="font-size:14.5px; font-weight:900; padding:0 4px;">${m.units || 0} ${esc(m.unitLabel || "cps")}</span>
-                                <button type="button" class="btn btn-xs med-step-btn" data-id="${m.id}" data-field="units" data-delta="1" style="min-height:32px; padding:2px 9px;">+</button>
+                              <div class="med-stepper-box">
+                                <button type="button" class="btn btn-xs med-step-btn" data-id="${m.id}" data-field="units" data-delta="-1">−</button>
+                                <span class="med-stepper-val" title="${m.units || 0} ${esc(m.unitLabel || "cps")}">${m.units || 0} ${esc(m.unitLabel || "cps")}</span>
+                                <button type="button" class="btn btn-xs med-step-btn" data-id="${m.id}" data-field="units" data-delta="1">+</button>
                               </div>
 
-                              <button type="button" class="btn btn-xs med-to-spesa-btn" data-id="${m.id}" title="Aggiungi alla Lista della Spesa">🛒 Spesa</button>
-                              <button type="button" class="btn btn-xs med-edit-btn" data-id="${m.id}" title="Modifica farmaco">✏️</button>
-                              <button type="button" class="x-btn med-del-btn" data-id="${m.id}" title="Elimina farmaco">&times;</button>
+                              <div class="med-actions-group">
+                                <button type="button" class="btn btn-xs med-to-spesa-btn" data-id="${m.id}" title="Aggiungi alla Lista della Spesa">🛒 Spesa</button>
+                                <button type="button" class="btn btn-xs med-edit-btn" data-id="${m.id}" title="Modifica farmaco">✏️</button>
+                                <button type="button" class="x-btn med-del-btn" data-id="${m.id}" title="Elimina farmaco">&times;</button>
+                              </div>
                             </div>
                           </div>
                         `;
