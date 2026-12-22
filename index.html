@@ -4350,6 +4350,8 @@
           voiceAlertsEnabled: true,
           medAlertStartHour: 12,
           medAlertEndHour: 21,
+          medSortMode: "alpha",
+          spesaSortMode: "added_desc",
           lastSync: "",
           theme: "dark",
           classicWallTheme: "auto",
@@ -4515,6 +4517,8 @@
           voiceAlertsEnabled: typeof p.voiceAlertsEnabled === "boolean" ? p.voiceAlertsEnabled : true,
           medAlertStartHour: Number.isInteger(Number(p.medAlertStartHour)) ? Math.min(23, Math.max(0, parseInt(p.medAlertStartHour, 10))) : 12,
           medAlertEndHour: Number.isInteger(Number(p.medAlertEndHour)) ? Math.min(24, Math.max(1, parseInt(p.medAlertEndHour, 10))) : 21,
+          medSortMode: ["alpha", "expiry", "low_stock", "severity"].includes(p.medSortMode) ? p.medSortMode : "alpha",
+          spesaSortMode: ["added_desc", "added_asc", "alpha", "todo_first"].includes(p.spesaSortMode) ? p.spesaSortMode : "added_desc",
           lastSync: preserveEvents ? (state?.lastSync || p.lastSync || "") : (p.lastSync || ""),
           theme: ["dark", "light", "cream", "sepia"].includes(p.theme) ? p.theme : "dark",
           classicWallTheme: ["auto", "carta", "crema", "lavagna", "salvia", "pergamena", "natale", "mare", "pasqua", "carnevale", "compleanno"].includes(p.classicWallTheme) ? p.classicWallTheme : "auto",
@@ -4837,6 +4841,8 @@
           voiceAlertsEnabled: state.voiceAlertsEnabled !== false,
           medAlertStartHour: getMedAlertWindow().startHour,
           medAlertEndHour: getMedAlertWindow().endHour,
+          medSortMode: state.medSortMode || "alpha",
+          spesaSortMode: state.spesaSortMode || "added_desc",
           theme: state.theme,
           classicWallTheme: state.classicWallTheme || "auto",
           classicWallBg: state.classicWallBg || "auto",
@@ -9828,6 +9834,32 @@
           const totalAll = spesaTasks.reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
           const totalPaid = spesaTasks.filter(t => t.done).reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
           const totalDue = Math.max(0, totalAll - totalPaid);
+          const spesaSort = ["added_desc", "added_asc", "alpha", "todo_first"].includes(state.spesaSortMode) ? state.spesaSortMode : "added_desc";
+          const getTaskTs = (t, fallbackIdx) => {
+            if (Number.isFinite(Number(t?.createdAt)) && Number(t.createdAt) > 0) return Number(t.createdAt);
+            const prefix = String(t?.id || "").split("_")[0];
+            const parsed = parseInt(prefix, 36);
+            if (Number.isFinite(parsed) && parsed > 1600000000000) return parsed;
+            return null;
+          };
+          const sortedSpesaTasks = spesaTasks.map((t, idx) => ({ t, idx })).sort((A, B) => {
+            if (spesaSort === "alpha") {
+              return String(A.t.text || "").localeCompare(String(B.t.text || ""), "it", { sensitivity: "base" });
+            }
+            if (spesaSort === "todo_first") {
+              if (Boolean(A.t.done) !== Boolean(B.t.done)) return A.t.done ? 1 : -1;
+              return String(A.t.text || "").localeCompare(String(B.t.text || ""), "it", { sensitivity: "base" });
+            }
+            const ta = getTaskTs(A.t, A.idx);
+            const tb = getTaskTs(B.t, B.idx);
+            if (spesaSort === "added_asc") {
+              if (ta !== null && tb !== null && ta !== tb) return ta - tb;
+              return B.idx - A.idx;
+            }
+            // added_desc
+            if (ta !== null && tb !== null && ta !== tb) return tb - ta;
+            return A.idx - B.idx;
+          }).map(x => x.t);
           state.quickShoppingChips = normalizeQuickShoppingChips(state.quickShoppingChips);
           const quickItems = state.quickShoppingChips;
 
@@ -9877,11 +9909,20 @@
             </div>
 
             <div class="card">
+              <div class="card-head" style="margin-bottom:10px;">
+                <h3 class="card-title" style="font-size:20px;">Elenco Prodotti (${sortedSpesaTasks.length})</h3>
+                <select class="select" id="sheetSpesaSortSel" aria-label="Ordina lista spesa" style="width:auto; min-height:38px; padding:4px 10px; font-size:14px; font-weight:700;">
+                  <option value="added_desc" ${spesaSort === "added_desc" ? "selected" : ""}>🕒 Più recenti</option>
+                  <option value="added_asc" ${spesaSort === "added_asc" ? "selected" : ""}>🕒 Più vecchi</option>
+                  <option value="alpha" ${spesaSort === "alpha" ? "selected" : ""}>🔤 Ordine A–Z</option>
+                  <option value="todo_first" ${spesaSort === "todo_first" ? "selected" : ""}>⬜ Da prendere prima</option>
+                </select>
+              </div>
               <div class="list-box" style="max-height:460px;">
                 ${
-                  spesaTasks.length === 0
+                  sortedSpesaTasks.length === 0
                     ? `<div class="empty-txt">Nessun prodotto in lista. Usa la tendina supermercato, i pulsanti rapidi o Todoist.</div>`
-                    : spesaTasks.map(t => `
+                    : sortedSpesaTasks.map(t => `
                         <div class="item-row">
                           <div class="item-left">
                             <input type="checkbox" class="s-task-chk" data-id="${t.id}" ${t.done ? "checked" : ""} />
@@ -9965,7 +10006,8 @@
               amount: Math.max(0, Number(amount) || 0),
               dueDate: "",
               done: false,
-              todoistId: ""
+              todoistId: "",
+              createdAt: Date.now()
             };
             state.tasks.unshift(newItem);
             save();
@@ -9986,6 +10028,12 @@
               toast(`🛒 Aggiunto alla spesa: ${val}`);
             });
           }
+
+          document.getElementById("sheetSpesaSortSel")?.addEventListener("change", (e) => {
+            state.spesaSortMode = e.target.value || "added_desc";
+            save();
+            openPageSheet("spesa");
+          });
 
           const refreshQuickChipsLive = () => {
             const box = document.getElementById("sheetQuickChipsContainer");
@@ -10605,11 +10653,33 @@
             if (st.isOut || st.isLowStock) missingOrLowCount++;
           });
 
+          const medSort = ["alpha", "expiry", "low_stock", "severity"].includes(state.medSortMode) ? state.medSortMode : "alpha";
           const sortedMeds = [...meds].sort((a, b) => {
-            const sa = getMedicineStatus(a);
-            const sb = getMedicineStatus(b);
-            if (sa.severity !== sb.severity) return sb.severity - sa.severity;
-            return String(a.name || "").localeCompare(String(b.name || ""));
+            if (medSort === "expiry") {
+              const ea = /^\d{4}-\d{2}-\d{2}$/.test(a.expiryDate || "") ? a.expiryDate : "9999-99-99";
+              const eb = /^\d{4}-\d{2}-\d{2}$/.test(b.expiryDate || "") ? b.expiryDate : "9999-99-99";
+              if (ea !== eb) return ea.localeCompare(eb);
+              return String(a.name || "").localeCompare(String(b.name || ""), "it", { sensitivity: "base" });
+            }
+            if (medSort === "low_stock") {
+              const sa = getMedicineStatus(a);
+              const sb = getMedicineStatus(b);
+              const rankA = sa.isOut ? 0 : (sa.isLowStock ? 1 : 2);
+              const rankB = sb.isOut ? 0 : (sb.isLowStock ? 1 : 2);
+              if (rankA !== rankB) return rankA - rankB;
+              const qtyA = (parseInt(a.boxes, 10) || 0) * 100 + (parseInt(a.units, 10) || 0);
+              const qtyB = (parseInt(b.boxes, 10) || 0) * 100 + (parseInt(b.units, 10) || 0);
+              if (qtyA !== qtyB) return qtyA - qtyB;
+              return String(a.name || "").localeCompare(String(b.name || ""), "it", { sensitivity: "base" });
+            }
+            if (medSort === "severity") {
+              const sa = getMedicineStatus(a);
+              const sb = getMedicineStatus(b);
+              if (sa.severity !== sb.severity) return sb.severity - sa.severity;
+              return String(a.name || "").localeCompare(String(b.name || ""), "it", { sensitivity: "base" });
+            }
+            // alpha (default — stabile durante la modifica quantità)
+            return String(a.name || "").localeCompare(String(b.name || ""), "it", { sensitivity: "base" });
           });
 
           bodyEl.innerHTML = `
@@ -10621,7 +10691,15 @@
 
             <div class="card">
               <div class="card-head">
-                <h3 class="card-title">Armadietto Medicinali</h3>
+                <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                  <h3 class="card-title">Armadietto Medicinali</h3>
+                  <select class="select" id="sheetMedSortSel" aria-label="Ordina farmaci" style="width:auto; min-height:38px; padding:4px 10px; font-size:14px; font-weight:700;">
+                    <option value="alpha" ${medSort === "alpha" ? "selected" : ""}>🔤 Ordine A–Z</option>
+                    <option value="expiry" ${medSort === "expiry" ? "selected" : ""}>📅 Data scadenza</option>
+                    <option value="low_stock" ${medSort === "low_stock" ? "selected" : ""}>📦 Scorta bassa</option>
+                    <option value="severity" ${medSort === "severity" ? "selected" : ""}>⚠️ Urgenza</option>
+                  </select>
+                </div>
                 <div style="display:flex; gap:8px; flex-wrap:wrap;">
                   <button class="btn btn-sm btn-live" id="sheetMedGeminiBtn" type="button">✨ Aggiungi Farmaco (Gemini)</button>
                   <button class="btn btn-sm btn-primary" id="sheetAddMedBtn" type="button">+ Nuovo Farmaco</button>
@@ -10756,6 +10834,11 @@
           };
 
           document.getElementById("sheetAddMedBtn")?.addEventListener("click", () => openMedicineModal(null));
+          document.getElementById("sheetMedSortSel")?.addEventListener("change", (e) => {
+            state.medSortMode = e.target.value || "alpha";
+            save();
+            openPageSheet("farmaci");
+          });
           document.getElementById("sheetCheckMedAlertsBtn")?.addEventListener("click", () => {
             const triggered = checkMedicineAlerts(true);
             if (!triggered) toast("Tutti i farmaci sono in regola (nessuna scadenza vicina o mancanza).");
