@@ -3755,8 +3755,19 @@
         <span class="hint" id="backupFsHint" style="font-size:13.5px;"></span>
       </div>
 
+      <div class="backup-box" style="margin-bottom:14px;">
+        <div style="font-size:17px; font-weight:900;">2. Backup Automatico su Google Drive (Zero Pensieri)</div>
+        <div class="hint" id="backupAutoStatusHint" style="font-size:13.5px; line-height:1.45;">
+          Non ancora configurato. Imposta URL e cadenza nelle Impostazioni per salvare in automatico su Google Drive.
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:4px;">
+          <button class="btn btn-primary" id="runAutoBackupNowBtn" type="button">☁️ Invia Backup su Drive Ora</button>
+          <button class="btn" id="openBackupSettingsBtn" type="button">⚙️ Configura Cadenza / Script</button>
+        </div>
+      </div>
+
       <div class="backup-box">
-        <div style="font-size:17px; font-weight:900;">2. Ripristina da file JSON</div>
+        <div style="font-size:17px; font-weight:900;">3. Ripristina da file JSON</div>
         <div class="hint">
           Sovrascrive i dati locali correnti su questo dispositivo con quelli presenti nel file `.json` scelto.
         </div>
@@ -4013,6 +4024,72 @@
             <div>
               <button class="btn btn-sm" id="testSoundBtn" type="button">🔊 Prova Suono &amp; Voce</button>
             </div>
+          </div>
+        </div>
+        <div class="field full" id="settingsAutoBackupSection">
+          <label class="lbl">☁️ Backup Automatico su Google Drive (Google Apps Script)</label>
+          <div class="backup-box" style="padding:12px; gap:10px;">
+            <div style="display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap;">
+              <label style="display:flex; align-items:center; gap:10px; cursor:pointer; font-weight:800;">
+                <input type="checkbox" id="setAutoBackupEnabledChk" />
+                <span>Attiva backup automatico</span>
+              </label>
+              <label style="display:inline-flex; align-items:center; gap:8px; font-size:14px; font-weight:700;">
+                <span>Cadenza:</span>
+                <select class="select" id="setAutoBackupIntervalSel" style="width:auto; min-height:36px; padding:4px 10px; font-size:14px;">
+                  <option value="6">Ogni 6 ore</option>
+                  <option value="12">Ogni 12 ore</option>
+                  <option value="24">Ogni giorno (24h)</option>
+                  <option value="72">Ogni 3 giorni</option>
+                  <option value="168">Ogni settimana (7 giorni)</option>
+                </select>
+              </label>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:5px;">
+              <span class="hint" style="font-size:13px; font-weight:700;">URL Web App Google Apps Script (`/exec`)</span>
+              <input class="input" id="setAutoBackupUrl" type="url" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec" />
+            </div>
+
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end;">
+              <div style="display:flex; flex-direction:column; gap:5px; flex:1 1 240px; min-width:0;">
+                <span class="hint" style="font-size:13px; font-weight:700;">Chiave Segreta Backup</span>
+                <div style="display:flex; gap:6px; align-items:center;">
+                  <input class="input" id="setAutoBackupSecret" type="password" autocomplete="off" placeholder="Premi Genera o scrivi una parola chiave..." style="flex:1; min-width:0;" />
+                  <button class="btn btn-sm" id="toggleAutoBackupSecretVisBtn" type="button">Mostra</button>
+                  <button class="btn btn-sm" id="genAutoBackupSecretBtn" type="button" title="Genera una chiave sicura automatica">🎲 Genera</button>
+                </div>
+              </div>
+              <div style="display:flex; flex-direction:column; gap:5px; flex:0 1 210px; min-width:170px;">
+                <span class="hint" style="font-size:13px; font-weight:700;">Cartella Drive</span>
+                <input class="input" id="setAutoBackupFolderName" type="text" placeholder="Hub Famiglia Backup" />
+              </div>
+            </div>
+
+            <label style="display:flex; align-items:center; gap:10px; cursor:pointer; font-weight:700; font-size:14px;">
+              <input type="checkbox" id="setAutoBackupIncludePhotosChk" checked />
+              <span>Includi anche le foto cornice nei backup su Drive</span>
+            </label>
+
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+              <button class="btn btn-sm" id="copyAppsScriptBtn" type="button">📋 Copia Script per Google Drive</button>
+              <button class="btn btn-sm btn-primary" id="testAutoBackupBtn" type="button">☁️ Testa / Invia Backup Ora</button>
+            </div>
+
+            <span class="hint" id="setAutoBackupStatusHint" style="font-size:13px; line-height:1.4;">
+              Configura lo script personale su Google Apps Script per salvare automaticamente fino agli ultimi 7 backup `.json` su Google Drive.
+            </span>
+
+            <details id="appsScriptGuideDetails" style="font-size:13px; border-top:1px solid var(--border); padding-top:8px;">
+              <summary style="cursor:pointer; font-weight:800;">📖 Codice Script &amp; Mini-guida rapida (clicca per aprire)</summary>
+              <div class="hint" style="margin:6px 0; line-height:1.45;">
+                1. Vai su <strong>script.google.com</strong> con l'account <strong>hubmartorino@gmail.com</strong> &rarr; <strong>Nuovo progetto</strong>.<br/>
+                2. Premi <strong>📋 Copia Script per Google Drive</strong> qui sopra e incolla tutto al posto di <code>myFunction</code> (la chiave segreta è già inserita dentro!).<br/>
+                3. In alto a destra: <strong>Esegui il deployment &rarr; Nuovo deployment &rarr; Tipo: App web</strong> &rarr; <em>Esegui come: Io</em> &rarr; <em>Chi può accedere: Chiunque</em> &rarr; <strong>Esegui il deployment</strong> (la prima volta autorizza l'accesso al tuo Drive).<br/>
+                4. Copia l'<strong>URL app web</strong> che finisce con <code>/exec</code> e incollalo nel campo URL qui sopra, poi premi <strong>☁️ Testa / Invia Backup Ora</strong>.
+              </div>
+              <textarea class="input" id="appsScriptCodePreview" readonly rows="8" style="font-family:monospace; font-size:12px; line-height:1.35; white-space:pre; resize:vertical;"></textarea>
+            </details>
           </div>
         </div>
       </div>
@@ -4453,6 +4530,16 @@
           todoistProjectName: "Spesa Famiglia",
           todoistProjectId: "",
           lastTodoistSync: "",
+          autoBackupEnabled: false,
+          autoBackupUrl: "",
+          autoBackupSecret: "",
+          autoBackupFolderName: "Hub Famiglia Backup",
+          autoBackupIntervalHours: 24,
+          autoBackupIncludePhotos: true,
+          autoBackupLastAt: "",
+          autoBackupLastStatus: "",
+          autoBackupLastFile: "",
+          autoBackupLastError: "",
           soundAlertsEnabled: true,
           voiceAlertsEnabled: true,
           medAlertStartHour: 12,
@@ -4620,6 +4707,16 @@
           todoistProjectName: (typeof p.todoistProjectName === "string" && p.todoistProjectName.trim()) ? p.todoistProjectName.trim() : "Spesa Famiglia",
           todoistProjectId: typeof p.todoistProjectId === "string" ? p.todoistProjectId.trim() : "",
           lastTodoistSync: typeof p.lastTodoistSync === "string" ? p.lastTodoistSync : "",
+          autoBackupEnabled: Boolean(p.autoBackupEnabled),
+          autoBackupUrl: typeof p.autoBackupUrl === "string" ? p.autoBackupUrl.trim() : "",
+          autoBackupSecret: typeof p.autoBackupSecret === "string" ? p.autoBackupSecret.trim() : "",
+          autoBackupFolderName: (typeof p.autoBackupFolderName === "string" && p.autoBackupFolderName.trim()) ? p.autoBackupFolderName.trim() : "Hub Famiglia Backup",
+          autoBackupIntervalHours: [6, 12, 24, 72, 168].includes(Number(p.autoBackupIntervalHours)) ? Number(p.autoBackupIntervalHours) : 24,
+          autoBackupIncludePhotos: typeof p.autoBackupIncludePhotos === "boolean" ? p.autoBackupIncludePhotos : true,
+          autoBackupLastAt: typeof p.autoBackupLastAt === "string" ? p.autoBackupLastAt : "",
+          autoBackupLastStatus: ["ok", "error", ""].includes(p.autoBackupLastStatus) ? p.autoBackupLastStatus : "",
+          autoBackupLastFile: typeof p.autoBackupLastFile === "string" ? p.autoBackupLastFile : "",
+          autoBackupLastError: typeof p.autoBackupLastError === "string" ? p.autoBackupLastError : "",
           soundAlertsEnabled: typeof p.soundAlertsEnabled === "boolean" ? p.soundAlertsEnabled : true,
           voiceAlertsEnabled: typeof p.voiceAlertsEnabled === "boolean" ? p.voiceAlertsEnabled : true,
           medAlertStartHour: Number.isInteger(Number(p.medAlertStartHour)) ? Math.min(23, Math.max(0, parseInt(p.medAlertStartHour, 10))) : 12,
@@ -4729,7 +4826,9 @@
             : def.kidsChallenges,
           rewardsHistory: Array.isArray(p.rewardsHistory) ? p.rewardsHistory : [],
           goodActionsHistory: Array.isArray(p.goodActionsHistory) ? p.goodActionsHistory : [],
-          photos: Array.isArray(p.photos) ? p.photos : [],
+          photos: (p.autoBackupPhotosOmitted && !Array.isArray(p.photos))
+            ? (Array.isArray(state?.photos) ? state.photos : [])
+            : (Array.isArray(p.photos) ? p.photos : []),
           photoIdx: Number(p.photoIdx ?? p.photoIndex) || 0,
           autoScroll: typeof p.autoScroll === "boolean" ? p.autoScroll : true,
           scrollMs: Number(p.scrollMs ?? p.frameIntervalMs) || 8000
@@ -4944,6 +5043,16 @@
           todoistToken: state.todoistToken || "",
           todoistProjectName: state.todoistProjectName || "Spesa Famiglia",
           todoistProjectId: state.todoistProjectId || "",
+          autoBackupEnabled: Boolean(state.autoBackupEnabled),
+          autoBackupUrl: state.autoBackupUrl || "",
+          autoBackupSecret: state.autoBackupSecret || "",
+          autoBackupFolderName: (state.autoBackupFolderName || "Hub Famiglia Backup").trim() || "Hub Famiglia Backup",
+          autoBackupIntervalHours: [6, 12, 24, 72, 168].includes(Number(state.autoBackupIntervalHours)) ? Number(state.autoBackupIntervalHours) : 24,
+          autoBackupIncludePhotos: state.autoBackupIncludePhotos !== false,
+          autoBackupLastAt: state.autoBackupLastAt || "",
+          autoBackupLastStatus: state.autoBackupLastStatus || "",
+          autoBackupLastFile: state.autoBackupLastFile || "",
+          autoBackupLastError: state.autoBackupLastError || "",
           soundAlertsEnabled: state.soundAlertsEnabled !== false,
           voiceAlertsEnabled: state.voiceAlertsEnabled !== false,
           medAlertStartHour: getMedAlertWindow().startHour,
@@ -5002,6 +5111,247 @@
         return `hub-famiglia-backup-locale-${stamp}.json`;
       }
 
+      function defaultAutoBackupFilename() {
+        const d = new Date();
+        const stamp = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}_${String(d.getHours()).padStart(2, "0")}-${String(d.getMinutes()).padStart(2, "0")}`;
+        return `hub-famiglia-backup-auto-${stamp}.json`;
+      }
+
+      function generateAutoBackupSecret() {
+        const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+        let out = "hf_";
+        for (let i = 0; i < 20; i++) {
+          out += chars.charAt(Math.floor(Math.random() * chars.length));
+        }
+        return out;
+      }
+
+      function buildAppsScriptSource(secret, folderName) {
+        const secJson = JSON.stringify(String(secret || "CAMBIA-QUESTA-CHIAVE"));
+        const fldJson = JSON.stringify(String(folderName || "Hub Famiglia Backup").trim() || "Hub Famiglia Backup");
+        return [
+          `const BACKUP_SECRET = ${secJson};`,
+          `const DEFAULT_FOLDER_NAME = ${fldJson};`,
+          `const KEEP_LAST_FILES = 7;`,
+          ``,
+          `function doGet() {`,
+          `  return ContentService`,
+          `    .createTextOutput("Hub Famiglia Backup Web App attivo.")`,
+          `    .setMimeType(ContentService.MimeType.TEXT);`,
+          `}`,
+          ``,
+          `function doPost(e) {`,
+          `  try {`,
+          `    var raw = (e && e.postData && e.postData.contents) ? e.postData.contents : "";`,
+          `    if (!raw) return jsonOut({ ok: false, error: "Corpo richiesta vuoto" });`,
+          `    var req = JSON.parse(raw);`,
+          `    if (!req || req.secret !== BACKUP_SECRET) {`,
+          `      return jsonOut({ ok: false, error: "Chiave segreta non valida" });`,
+          `    }`,
+          `    var folderName = String(req.folderName || DEFAULT_FOLDER_NAME).trim() || DEFAULT_FOLDER_NAME;`,
+          `    var folders = DriveApp.getFoldersByName(folderName);`,
+          `    var folder = folders.hasNext() ? folders.next() : DriveApp.createFolder(folderName);`,
+          `    var fallbackName = "hub-famiglia-backup-auto-" + new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-") + ".json";`,
+          `    var safeName = String(req.fileName || fallbackName).replace(/[\\\\/:*?"<>|]/g, "-");`,
+          `    if (!/\\.json$/i.test(safeName)) safeName += ".json";`,
+          `    var payloadObj = (req.payload && typeof req.payload === "object") ? req.payload : req;`,
+          `    var jsonText = JSON.stringify(payloadObj, null, 2);`,
+          `    var blob = Utilities.newBlob(jsonText, "application/json", safeName);`,
+          `    var created = folder.createFile(blob);`,
+          `    var keepMax = Math.max(1, parseInt(req.keepLast, 10) || KEEP_LAST_FILES);`,
+          `    var filesIt = folder.getFiles();`,
+          `    var jsonFiles = [];`,
+          `    while (filesIt.hasNext()) {`,
+          `      var f = filesIt.next();`,
+          `      if (/\\.json$/i.test(f.getName())) {`,
+          `        jsonFiles.push({ file: f, ts: f.getDateCreated().getTime() });`,
+          `      }`,
+          `    }`,
+          `    jsonFiles.sort(function(a, b) { return b.ts - a.ts; });`,
+          `    for (var i = keepMax; i < jsonFiles.length; i++) {`,
+          `      jsonFiles[i].file.setTrashed(true);`,
+          `    }`,
+          `    return jsonOut({`,
+          `      ok: true,`,
+          `      fileName: created.getName(),`,
+          `      folderName: folder.getName(),`,
+          `      keptFiles: Math.min(jsonFiles.length, keepMax),`,
+          `      savedAt: new Date().toISOString()`,
+          `    });`,
+          `  } catch (err) {`,
+          `    return jsonOut({ ok: false, error: String(err && err.message ? err.message : err) });`,
+          `  }`,
+          `}`,
+          ``,
+          `function jsonOut(obj) {`,
+          `  return ContentService`,
+          `    .createTextOutput(JSON.stringify(obj))`,
+          `    .setMimeType(ContentService.MimeType.JSON);`,
+          `}`
+        ].join("\n");
+      }
+
+      function formatAutoBackupIntervalLabel(hours) {
+        const h = Number(hours) || 24;
+        if (h === 6) return "ogni 6 ore";
+        if (h === 12) return "ogni 12 ore";
+        if (h === 24) return "ogni giorno (24h)";
+        if (h === 72) return "ogni 3 giorni";
+        if (h === 168) return "ogni settimana";
+        return `ogni ${h} ore`;
+      }
+
+      function formatAutoBackupStatusText() {
+        const url = (state.autoBackupUrl || "").trim();
+        const sec = (state.autoBackupSecret || "").trim();
+        const folder = (state.autoBackupFolderName || "Hub Famiglia Backup").trim() || "Hub Famiglia Backup";
+        const intLbl = formatAutoBackupIntervalLabel(state.autoBackupIntervalHours);
+        if (!url || !sec) {
+          return "Non ancora configurato. Inserisci URL Web App (/exec) e Chiave Segreta nelle Impostazioni per salvare in automatico su Google Drive.";
+        }
+        const statePrefix = state.autoBackupEnabled
+          ? `✅ Attivo (${intLbl}) nella cartella "${folder}".`
+          : `⏸️ Configurato ma automatico disattivato (puoi comunque inviarlo a mano qui sotto).`;
+        if (!state.autoBackupLastAt && state.autoBackupLastStatus !== "error") {
+          return `${statePrefix} Nessun invio su Drive ancora eseguito.`;
+        }
+        const whenStr = state.autoBackupLastAt
+          ? new Date(state.autoBackupLastAt).toLocaleString("it-IT", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })
+          : "n/d";
+        if (state.autoBackupLastStatus === "error") {
+          const lastOkNote = state.autoBackupLastAt ? ` (Ultimo riuscito: ${whenStr})` : "";
+          return `${statePrefix} ⚠️ Ultimo tentativo fallito: ${state.autoBackupLastError || "Errore sconosciuto"}${lastOkNote}.`;
+        }
+        const fileNote = state.autoBackupLastFile ? ` (${state.autoBackupLastFile})` : "";
+        return `${statePrefix} Ultimo salvataggio: ${whenStr}${fileNote}.`;
+      }
+
+      function updateAutoBackupUi() {
+        const statusTxt = formatAutoBackupStatusText();
+        const backupHint = document.getElementById("backupAutoStatusHint");
+        if (backupHint) backupHint.textContent = statusTxt;
+        const setHint = document.getElementById("setAutoBackupStatusHint");
+        if (setHint) setHint.textContent = statusTxt;
+        const runBtn = document.getElementById("runAutoBackupNowBtn");
+        if (runBtn) {
+          runBtn.disabled = autoBackupInFlight;
+          runBtn.textContent = autoBackupInFlight ? "⏳ Invio su Drive..." : "☁️ Invia Backup su Drive Ora";
+        }
+        const testBtn = document.getElementById("testAutoBackupBtn");
+        if (testBtn) {
+          testBtn.disabled = autoBackupInFlight;
+          testBtn.textContent = autoBackupInFlight ? "⏳ Invio su Drive..." : "☁️ Testa / Invia Backup Ora";
+        }
+      }
+
+      let autoBackupInFlight = false;
+      let lastAutoBackupAttemptMs = 0;
+
+      async function runCloudAutoBackup({ manual = false } = {}) {
+        if (autoBackupInFlight) {
+          if (manual) toast("Invio backup su Drive già in corso...");
+          return { ok: false, skipped: true };
+        }
+        const url = (state.autoBackupUrl || "").trim();
+        const secret = (state.autoBackupSecret || "").trim();
+        const folderName = (state.autoBackupFolderName || "Hub Famiglia Backup").trim() || "Hub Famiglia Backup";
+        if (!url || !secret) {
+          if (manual) toast("Inserisci prima l'URL Google Apps Script e la Chiave Segreta nelle Impostazioni.");
+          return { ok: false, error: "Configurazione incompleta" };
+        }
+        if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec(\?.*)?$/i.test(url)) {
+          if (manual) toast("L'URL deve iniziare con https://script.google.com/macros/s/... e finire con /exec");
+          return { ok: false, error: "URL Web App non valido" };
+        }
+
+        autoBackupInFlight = true;
+        lastAutoBackupAttemptMs = Date.now();
+        updateAutoBackupUi();
+
+        try {
+          if (state.autoBackupIncludePhotos !== false && (!Array.isArray(state.photos) || state.photos.length === 0)) {
+            if (typeof hydrateMediaFromIndexedDb === "function") {
+              try { await hydrateMediaFromIndexedDb(); } catch (_) {}
+            }
+          }
+          const payload = buildLocalBackupPayload();
+          if (state.autoBackupIncludePhotos === false) {
+            delete payload.photos;
+            payload.autoBackupPhotosOmitted = true;
+          }
+          const fileName = defaultAutoBackupFilename();
+          const bodyStr = JSON.stringify({
+            secret,
+            action: "backup",
+            folderName,
+            fileName,
+            keepLast: 7,
+            payload
+          });
+          const kbSize = Math.max(1, Math.round(bodyStr.length / 1024));
+
+          const res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: bodyStr
+          });
+          const rawTxt = await res.text();
+          let data = null;
+          try { data = JSON.parse(rawTxt); } catch (_) {}
+          if (!res.ok || !data || data.ok !== true) {
+            const errMsg = (data && data.error)
+              ? data.error
+              : `Risposta HTTP ${res.status || "errore"} (verifica che il deployment sia "Chiunque")`;
+            throw new Error(errMsg);
+          }
+
+          state.autoBackupLastAt = new Date().toISOString();
+          state.autoBackupLastStatus = "ok";
+          state.autoBackupLastFile = data.fileName || fileName;
+          state.autoBackupLastError = "";
+          save();
+          if (manual) {
+            toast(`✅ Backup salvato su Drive: "${state.autoBackupLastFile}" (${kbSize} KB)`);
+          }
+          return { ok: true, fileName: state.autoBackupLastFile, kbSize };
+        } catch (err) {
+          state.autoBackupLastAt = state.autoBackupLastAt || "";
+          state.autoBackupLastStatus = "error";
+          state.autoBackupLastError = String(err && err.message ? err.message : err);
+          save();
+          if (manual) {
+            toast(`❌ Errore backup Drive: ${state.autoBackupLastError}`);
+          }
+          return { ok: false, error: state.autoBackupLastError };
+        } finally {
+          autoBackupInFlight = false;
+          updateAutoBackupUi();
+        }
+      }
+
+      function isAutoBackupDue(nowMs = Date.now()) {
+        if (!state.autoBackupEnabled) return false;
+        if (!(state.autoBackupUrl || "").trim() || !(state.autoBackupSecret || "").trim()) return false;
+        if (autoBackupInFlight) return false;
+        const intervalMs = (Number(state.autoBackupIntervalHours) || 24) * 3600000;
+        const lastOkMs = state.autoBackupLastStatus === "ok" && state.autoBackupLastAt
+          ? Date.parse(state.autoBackupLastAt)
+          : 0;
+        if (Number.isFinite(lastOkMs) && lastOkMs > 0 && nowMs - lastOkMs < intervalMs) {
+          return false;
+        }
+        // Cooldown di 10 minuti dopo un tentativo fallito per evitare loop se manca il Wi-Fi
+        if (lastAutoBackupAttemptMs > 0 && nowMs - lastAutoBackupAttemptMs < 600000) {
+          return false;
+        }
+        return true;
+      }
+
+      function maybeRunScheduledAutoBackup() {
+        if (!isAutoBackupDue()) return;
+        runCloudAutoBackup({ manual: false });
+      }
+
       function updateBackupModalStats() {
         const g = state.kids.giorgia;
         const n = state.kids.nicolo;
@@ -5027,6 +5377,7 @@
         } else {
           fsHint.textContent = "Il browser userà il download diretto del file .json nella cartella Download.";
         }
+        updateAutoBackupUi();
       }
 
       function openBackupModal() {
@@ -11498,6 +11849,36 @@
         const medEndSel = document.getElementById("setMedAlertEndHour");
         if (medStartSel) medStartSel.innerHTML = buildHourOptionsHtml(startHour, false);
         if (medEndSel) medEndSel.innerHTML = buildHourOptionsHtml(endHour, true);
+
+        const abEnChk = document.getElementById("setAutoBackupEnabledChk");
+        if (abEnChk) abEnChk.checked = Boolean(state.autoBackupEnabled);
+        const abIntSel = document.getElementById("setAutoBackupIntervalSel");
+        if (abIntSel) {
+          const abInt = [6, 12, 24, 72, 168].includes(Number(state.autoBackupIntervalHours)) ? Number(state.autoBackupIntervalHours) : 24;
+          abIntSel.value = String(abInt);
+        }
+        const abUrlInp = document.getElementById("setAutoBackupUrl");
+        if (abUrlInp) abUrlInp.value = state.autoBackupUrl || "";
+        const abSecInp = document.getElementById("setAutoBackupSecret");
+        if (abSecInp) {
+          abSecInp.value = state.autoBackupSecret || "";
+          abSecInp.type = "password";
+          const abVisBtn = document.getElementById("toggleAutoBackupSecretVisBtn");
+          if (abVisBtn) abVisBtn.textContent = "Mostra";
+        }
+        const abFldInp = document.getElementById("setAutoBackupFolderName");
+        if (abFldInp) abFldInp.value = (state.autoBackupFolderName || "Hub Famiglia Backup").trim() || "Hub Famiglia Backup";
+        const abPhotosChk = document.getElementById("setAutoBackupIncludePhotosChk");
+        if (abPhotosChk) abPhotosChk.checked = state.autoBackupIncludePhotos !== false;
+        const abPreview = document.getElementById("appsScriptCodePreview");
+        if (abPreview) {
+          abPreview.value = buildAppsScriptSource(
+            (abSecInp?.value || "").trim() || "CAMBIA-QUESTA-CHIAVE",
+            abFldInp?.value || "Hub Famiglia Backup"
+          );
+        }
+        updateAutoBackupUi();
+
         const fsSlider = document.getElementById("setFontScaleSlider");
         const fsLbl = document.getElementById("setFontScaleLbl");
         const fsPrev = document.getElementById("setFontScalePreview");
@@ -12583,6 +12964,16 @@
       document.getElementById("cancelBackupBtn").addEventListener("click", closeBackupModal);
       document.getElementById("saveBackupFolderBtn").addEventListener("click", saveBackupToFolder);
       document.getElementById("downloadBackupBtn").addEventListener("click", downloadBackupJson);
+      document.getElementById("runAutoBackupNowBtn").addEventListener("click", () => {
+        runCloudAutoBackup({ manual: true });
+      });
+      document.getElementById("openBackupSettingsBtn").addEventListener("click", () => {
+        closeBackupModal();
+        openSettings();
+        setTimeout(() => {
+          document.getElementById("settingsAutoBackupSection")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 60);
+      });
       document.getElementById("pickBackupFileBtn").addEventListener("click", pickBackupFile);
       document.getElementById("backupFileInput").addEventListener("change", async (e) => {
         const f = e.target.files?.[0];
@@ -12964,6 +13355,96 @@
         }, 180);
       });
 
+      function refreshAppsScriptPreview() {
+        const preview = document.getElementById("appsScriptCodePreview");
+        if (!preview) return;
+        const sec = (document.getElementById("setAutoBackupSecret")?.value || "").trim() || "CAMBIA-QUESTA-CHIAVE";
+        const fld = (document.getElementById("setAutoBackupFolderName")?.value || "Hub Famiglia Backup").trim() || "Hub Famiglia Backup";
+        preview.value = buildAppsScriptSource(sec, fld);
+      }
+
+      function applyAutoBackupFormIntoState() {
+        const abEnChk = document.getElementById("setAutoBackupEnabledChk");
+        const abIntSel = document.getElementById("setAutoBackupIntervalSel");
+        const abUrlInp = document.getElementById("setAutoBackupUrl");
+        const abSecInp = document.getElementById("setAutoBackupSecret");
+        const abFldInp = document.getElementById("setAutoBackupFolderName");
+        const abPhotosChk = document.getElementById("setAutoBackupIncludePhotosChk");
+        if (abEnChk) state.autoBackupEnabled = Boolean(abEnChk.checked);
+        const abIntVal = parseInt(abIntSel?.value, 10);
+        state.autoBackupIntervalHours = [6, 12, 24, 72, 168].includes(abIntVal) ? abIntVal : 24;
+        if (abUrlInp) state.autoBackupUrl = abUrlInp.value.trim();
+        if (abSecInp) state.autoBackupSecret = abSecInp.value.trim();
+        if (abFldInp) state.autoBackupFolderName = abFldInp.value.trim() || "Hub Famiglia Backup";
+        if (abPhotosChk) state.autoBackupIncludePhotos = Boolean(abPhotosChk.checked);
+      }
+
+      document.getElementById("toggleAutoBackupSecretVisBtn")?.addEventListener("click", () => {
+        const inp = document.getElementById("setAutoBackupSecret");
+        const btn = document.getElementById("toggleAutoBackupSecretVisBtn");
+        if (!inp) return;
+        const showing = inp.type === "text";
+        inp.type = showing ? "password" : "text";
+        if (btn) btn.textContent = showing ? "Mostra" : "Nascondi";
+      });
+
+      document.getElementById("genAutoBackupSecretBtn")?.addEventListener("click", () => {
+        const inp = document.getElementById("setAutoBackupSecret");
+        const btn = document.getElementById("toggleAutoBackupSecretVisBtn");
+        if (!inp) return;
+        inp.value = generateAutoBackupSecret();
+        inp.type = "text";
+        if (btn) btn.textContent = "Nascondi";
+        refreshAppsScriptPreview();
+        toast("Nuova chiave segreta generata! Ora premi \"Copia Script\".");
+      });
+
+      document.getElementById("setAutoBackupSecret")?.addEventListener("input", refreshAppsScriptPreview);
+      document.getElementById("setAutoBackupFolderName")?.addEventListener("input", refreshAppsScriptPreview);
+
+      document.getElementById("copyAppsScriptBtn")?.addEventListener("click", async () => {
+        const secInp = document.getElementById("setAutoBackupSecret");
+        const fldInp = document.getElementById("setAutoBackupFolderName");
+        if (secInp && !secInp.value.trim()) {
+          secInp.value = generateAutoBackupSecret();
+          secInp.type = "text";
+          const btn = document.getElementById("toggleAutoBackupSecretVisBtn");
+          if (btn) btn.textContent = "Nascondi";
+        }
+        const code = buildAppsScriptSource(
+          (secInp?.value || "").trim() || "CAMBIA-QUESTA-CHIAVE",
+          (fldInp?.value || "Hub Famiglia Backup").trim() || "Hub Famiglia Backup"
+        );
+        const preview = document.getElementById("appsScriptCodePreview");
+        if (preview) preview.value = code;
+        const details = document.getElementById("appsScriptGuideDetails");
+        if (details) details.open = true;
+        let copied = false;
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          try {
+            await navigator.clipboard.writeText(code);
+            copied = true;
+          } catch (_) {}
+        }
+        if (!copied && preview) {
+          try {
+            preview.focus();
+            preview.select();
+            copied = document.execCommand("copy");
+          } catch (_) {}
+        }
+        toast(copied
+          ? "📋 Script copiato con la tua chiave! Incollalo su script.google.com."
+          : "Script pronto nel riquadro qui sotto: seleziona e copia tutto.");
+      });
+
+      document.getElementById("testAutoBackupBtn")?.addEventListener("click", async () => {
+        applyAutoBackupFormIntoState();
+        save();
+        updateAutoBackupUi();
+        await runCloudAutoBackup({ manual: true });
+      });
+
       document.getElementById("resetCalColorsBtn").addEventListener("click", () => {
         DEFAULT_CALS.forEach(def => { draftColors[def.id] = def.color; });
         paintCalColorList();
@@ -13002,6 +13483,7 @@
         if (Number.isInteger(medStartSave)) state.medAlertStartHour = Math.min(23, Math.max(0, medStartSave));
         const medEndSave = parseInt(document.getElementById("setMedAlertEndHour")?.value, 10);
         if (Number.isInteger(medEndSave)) state.medAlertEndHour = Math.min(24, Math.max(1, medEndSave));
+        applyAutoBackupFormIntoState();
         const fsSliderSave = document.getElementById("setFontScaleSlider");
         if (fsSliderSave) {
           const fsVal = parseFloat(fsSliderSave.value);
@@ -13025,10 +13507,14 @@
         save();
         closeSettings();
         renderAll();
+        updateAutoBackupUi();
         toast("Impostazioni salvate.");
         if (state.clientId) await syncCalendarsFromGoogle(true);
         if (state.todoistToken && todoistChanged) {
           await syncTodoistShoppingList({ quiet: false });
+        }
+        if (state.autoBackupEnabled && isAutoBackupDue()) {
+          maybeRunScheduledAutoBackup();
         }
       });
 
@@ -14558,6 +15044,7 @@
           if (state.clientId && Date.now() - lastGoogleSyncAtMs > 90000) {
             syncCalendarsFromGoogle(false, true);
           }
+          maybeRunScheduledAutoBackup();
         }
       });
       window.addEventListener("focus", () => {
@@ -14570,6 +15057,7 @@
       setInterval(() => {
         ensureCurrentDayActive(false);
         checkMedicineAlerts(false);
+        maybeRunScheduledAutoBackup();
         if (state.clientId && hasValidToken() && Date.now() - lastGoogleSyncAtMs > 180000) {
           syncCalendarsFromGoogle(false, true);
         }
@@ -14585,6 +15073,7 @@
           setTimeout(() => { syncCalendarsFromGoogle(false); }, 600);
         }
         setTimeout(() => { checkMedicineAlerts(false); }, 3500);
+        setTimeout(() => { maybeRunScheduledAutoBackup(); }, 4500);
       });
     
       function openClassicDayModal(cellIso) {
