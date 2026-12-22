@@ -10385,7 +10385,7 @@
                 </div>
               </div>
 
-              <div class="list-box" style="max-height:480px;">
+              <div class="list-box" style="max-height:none; overflow-y:visible;">
                 ${
                   taxEvents.length === 0
                     ? `<div class="empty-txt">Nessun pagamento trovato nel calendario <strong>Tasse_CoseDaPagare</strong> per ${esc(mLabel)}.<br>Premi <strong>+ Nuovo Pagamento su Tasse_CoseDaPagare</strong> oppure <strong>🔄 Sync Google</strong> se li hai già creati dal telefono.</div>`
@@ -10630,7 +10630,7 @@
                 </div>
               </div>
 
-              <div class="list-box" style="max-height:520px;">
+              <div class="list-box" style="max-height:none; overflow-y:visible;">
                 ${
                   sortedMeds.length === 0
                     ? `<div class="empty-txt">Nessun farmaco registrato in casa. Premi <strong>+ Nuovo Farmaco</strong> oppure usa <strong>✨ Aggiungi Farmaco (Gemini)</strong>.</div>`
