@@ -3947,7 +3947,7 @@
           </div>
 
           <div class="field">
-            <label class="lbl" for="evEndDateInput">Data Fine</label>
+            <label class="lbl" for="evEndDateInput">Data Fine (stesso giorno = 1 giorno)</label>
             <input class="input" id="evEndDateInput" type="date" required />
           </div>
 
@@ -3977,7 +3977,10 @@
           </div>
 
           <div class="field full" id="evOvernightHintWrap" style="display:none;">
-            <span class="hint" id="evOvernightHint" style="color:#fde047; font-weight:700; font-size:13.5px;"></span>
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+              <span class="hint" id="evOvernightHint" style="color:#fde047; font-weight:700; font-size:13.5px;"></span>
+              <button type="button" class="btn btn-xs" id="evSnapSameDayBtn" style="display:none;">📅 Imposta stesso giorno</button>
+            </div>
           </div>
 
           <div class="field full">
@@ -14297,6 +14300,7 @@
         const endTimeInp = document.getElementById("evEndInput");
         const hintWrap = document.getElementById("evOvernightHintWrap");
         const hintEl = document.getElementById("evOvernightHint");
+        const snapBtn = document.getElementById("evSnapSameDayBtn");
         if (!startDateInp || !endDateInp || !startTimeInp || !endTimeInp) return;
 
         const sd = startDateInp.value;
@@ -14305,30 +14309,71 @@
 
         if (source === "endDate") {
           endDateInp.dataset.autoNextDay = "";
+          endDateInp.dataset.manualEndDate = (sd && endDateInp.value && endDateInp.value > sd) ? "1" : "";
         }
 
-        if (!allDay && sd && st && et) {
+        const isSameOrEmptyEndDate = !endDateInp.value || endDateInp.value <= sd;
+        if (!allDay && sd && st && source === "evStartInput" && isSameOrEmptyEndDate && endDateInp.dataset.manualEndDate !== "1") {
+          const [sh, sm] = st.split(":").map(Number);
+          if (Number.isFinite(sh) && Number.isFinite(sm)) {
+            const adj = !et || et <= st;
+            if (adj) {
+              if (sh < 23) {
+                endTimeInp.value = `${String(sh + 1).padStart(2, "0")}:${String(sm).padStart(2, "0")}`;
+              } else {
+                endTimeInp.value = "23:59";
+              }
+            }
+          }
+          if (!endDateInp.value || endDateInp.value < sd) {
+            endDateInp.value = sd;
+          }
+          endDateInp.dataset.autoNextDay = "";
+        } else if (!allDay && sd && st && endTimeInp.value && source !== "endDate") {
+          const curEt = endTimeInp.value;
           const nextDay = addDaysIso(sd, 1) || sd;
-          if (et < st && (!endDateInp.value || endDateInp.value <= sd)) {
+          if (curEt < st && isSameOrEmptyEndDate && source === "evEndInput") {
             endDateInp.value = nextDay;
             endDateInp.dataset.autoNextDay = "1";
-          } else if (et >= st && endDateInp.dataset.autoNextDay === "1" && endDateInp.value === nextDay) {
+            endDateInp.dataset.manualEndDate = "";
+          } else if (curEt >= st && endDateInp.dataset.autoNextDay === "1" && endDateInp.value === nextDay) {
+            endDateInp.value = sd;
+            endDateInp.dataset.autoNextDay = "";
+            endDateInp.dataset.manualEndDate = "";
+          } else if ((source === "evDateInput" || source === "evAllDayInput") && endDateInp.dataset.manualEndDate !== "1") {
             endDateInp.value = sd;
             endDateInp.dataset.autoNextDay = "";
           }
-        } else if (sd && (!endDateInp.value || endDateInp.value < sd)) {
+        } else if (sd && (!endDateInp.value || endDateInp.value < sd || ((source === "evDateInput" || source === "evAllDayInput") && endDateInp.dataset.manualEndDate !== "1"))) {
           endDateInp.value = sd;
           endDateInp.dataset.autoNextDay = "";
         }
 
         if (hintWrap && hintEl) {
           const ed = endDateInp.value || sd;
-          if (!allDay && sd && ed > sd) {
+          const curEt = endTimeInp.value || et;
+          const rep = document.getElementById("evRepeatSelect")?.value || "none";
+          if (sd && ed > sd) {
+            const spanDays = diffDaysIso(sd, ed) + 1;
             hintWrap.style.display = "";
-            hintEl.textContent = `🌙 Turno notturno / multi-giorno: termina il ${formatItDate(ed)} alle ${et || "07:00"}.`;
+            if (rep !== "none" && spanDays > 1) {
+              hintEl.textContent = `⚠️ Attenzione: tra Data Inizio e Data Fine ci sono ${spanDays} giorni! Con la ricorrenza attiva verrebbe ripetuto ogni giorno dell'intervallo. Per una scadenza singola imposta Data Fine = ${formatItDate(sd)}.`;
+              if (snapBtn) snapBtn.style.display = "";
+            } else if (!allDay) {
+              hintEl.textContent = `🌙 Turno notturno / multi-giorno (${spanDays} giorni): termina il ${formatItDate(ed)} alle ${curEt || "07:00"}.`;
+              if (snapBtn) snapBtn.style.display = spanDays > 2 ? "" : "none";
+            } else {
+              hintEl.textContent = `📅 Evento su ${spanDays} giorni consecutivi (${formatItDate(sd)} → ${formatItDate(ed)}). Per 1 solo giorno clicca "Imposta stesso giorno".`;
+              if (snapBtn) snapBtn.style.display = "";
+            }
+          } else if (!allDay && sd && ed === sd && st && curEt && curEt < st) {
+            hintWrap.style.display = "";
+            hintEl.textContent = `⚠️ L'ora di fine (${curEt}) è precedente all'ora di inizio (${st}): correggi l'orario di fine.`;
+            if (snapBtn) snapBtn.style.display = "none";
           } else {
             hintWrap.style.display = "none";
             hintEl.textContent = "";
+            if (snapBtn) snapBtn.style.display = "none";
           }
         }
       }
@@ -14351,12 +14396,16 @@
         const modal = document.getElementById("eventModal");
         const delBtn = document.getElementById("delEvBtn");
         const endDateInp = document.getElementById("evEndDateInput");
-        if (endDateInp) endDateInp.dataset.autoNextDay = "";
+        if (endDateInp) {
+          endDateInp.dataset.autoNextDay = "";
+          endDateInp.dataset.manualEndDate = "";
+        }
 
         if (ev) {
           const isAllDay = Boolean(ev.allDay || ev.start === "Tutto il giorno");
           const evDate = ev.date || isoDate(new Date());
           const evEndDate = resolveEffectiveEndDate(evDate, ev.endDate, isAllDay, ev.start, ev.end);
+          if (endDateInp && evEndDate > evDate) endDateInp.dataset.manualEndDate = "1";
           editingEventMeta = {
             extraRruleParts: Array.isArray(ev.extraRruleParts) ? [...ev.extraRruleParts] : [],
             origRepeat: ev.repeat || "none"
@@ -15669,6 +15718,17 @@
         evEndDateEl.addEventListener("change", () => syncEvOvernightUi("endDate"));
         evEndDateEl.addEventListener("input", () => syncEvOvernightUi("endDate"));
       }
+      document.getElementById("evRepeatSelect")?.addEventListener("change", () => syncEvOvernightUi("repeat"));
+      document.getElementById("evSnapSameDayBtn")?.addEventListener("click", () => {
+        const sd = document.getElementById("evDateInput")?.value || "";
+        const edEl = document.getElementById("evEndDateInput");
+        if (edEl && sd) {
+          edEl.value = sd;
+          edEl.dataset.manualEndDate = "";
+          edEl.dataset.autoNextDay = "";
+          syncEvOvernightUi("snap");
+        }
+      });
 
       document.getElementById("eventForm").addEventListener("submit", async e => {
         e.preventDefault();
