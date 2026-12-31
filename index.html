@@ -4679,6 +4679,11 @@
             dayOfMonth: 25,
             calendarSeriesKey: ""
           },
+          bankBalance: {
+            amount: 0,
+            updatedAt: "",
+            notes: ""
+          },
           flexia: {
             enabled: true,
             name: "Carta di Credito Flexia",
@@ -4787,6 +4792,12 @@
               notes: typeof x.notes === "string" ? x.notes.trim() : ""
             }))
           : [];
+        const bbRaw = raw.bankBalance && typeof raw.bankBalance === "object" ? raw.bankBalance : {};
+        const bankBalance = {
+          amount: Number.isFinite(Number(bbRaw.amount)) ? Number(bbRaw.amount) : 0,
+          updatedAt: typeof bbRaw.updatedAt === "string" ? bbRaw.updatedAt : "",
+          notes: typeof bbRaw.notes === "string" ? bbRaw.notes.trim() : ""
+        };
         const goals = Array.isArray(raw.goals)
           ? raw.goals.filter(x => x && typeof x.title === "string" && x.title.trim()).map(x => ({
               id: typeof x.id === "string" && x.id.trim() ? x.id.trim() : `goal_${uid()}`,
@@ -4797,7 +4808,7 @@
               notes: typeof x.notes === "string" ? x.notes.trim() : ""
             }))
           : def.goals;
-        return { incomes, mortgage, flexia, fixedExpenses, variableExpenses, goals };
+        return { incomes, mortgage, bankBalance, flexia, fixedExpenses, variableExpenses, goals };
       }
 
       function makeDefaultState() {
@@ -7669,17 +7680,103 @@
       function getTaxEventEffectiveInfo(ev) {
         const seriesKey = getTaxSeriesKey(ev);
         const occKey = getTaxOccurrenceKey(ev);
+        const evDate = String(ev?.date || "");
+        const evYear = /^\d{4}/.test(evDate) ? evDate.slice(0, 4) : "";
         const seriesMeta = state.taxEventMeta?.[seriesKey] || null;
         const occState = state.taxOccurrenceState?.[occKey] || null;
-        const hasOverride = Boolean(occState && occState.amount !== null && occState.amount !== undefined && Number.isFinite(Number(occState.amount)));
-        const amount = hasOverride ? Number(occState.amount) : (Number(seriesMeta?.amount) || 0);
+
+        const hasSingle = Boolean(occState && occState.amount !== null && occState.amount !== undefined && Number.isFinite(Number(occState.amount)));
+        if (hasSingle) {
+          return {
+            seriesKey,
+            occKey,
+            amount: Math.max(0, Number(occState.amount)),
+            paid: Boolean(occState?.paid),
+            hasOverride: true,
+            scopeType: "single",
+            scopeNote: "solo questa data"
+          };
+        }
+
+        if (evYear && seriesMeta?.yearAmounts && Object.prototype.hasOwnProperty.call(seriesMeta.yearAmounts, evYear)) {
+          const yAmt = Number(seriesMeta.yearAmounts[evYear]);
+          if (Number.isFinite(yAmt)) {
+            return {
+              seriesKey,
+              occKey,
+              amount: Math.max(0, yAmt),
+              paid: Boolean(occState?.paid),
+              hasOverride: true,
+              scopeType: "year",
+              scopeNote: `anno ${evYear}`
+            };
+          }
+        }
+
+        if (evDate && Array.isArray(seriesMeta?.history) && seriesMeta.history.length > 0) {
+          const sorted = [...seriesMeta.history]
+            .filter(h => h && /^\d{4}-\d{2}-\d{2}$/.test(String(h.fromDate || "")))
+            .sort((a, b) => a.fromDate.localeCompare(b.fromDate));
+          let matched = null;
+          for (const h of sorted) {
+            if (h.fromDate <= evDate) matched = h;
+          }
+          if (matched) {
+            return {
+              seriesKey,
+              occKey,
+              amount: Math.max(0, Number(matched.amount) || 0),
+              paid: Boolean(occState?.paid),
+              hasOverride: true,
+              scopeType: "from_date",
+              scopeNote: `dal ${formatItDate(matched.fromDate)}`
+            };
+          }
+        }
+
         return {
           seriesKey,
           occKey,
-          amount,
+          amount: Math.max(0, Number(seriesMeta?.amount) || 0),
           paid: Boolean(occState?.paid),
-          hasOverride
+          hasOverride: false,
+          scopeType: "series",
+          scopeNote: ""
         };
+      }
+
+      function applyTaxEventPrice(ev, amount, scope = "year") {
+        const val = Math.max(0, Number(amount) || 0);
+        const seriesKey = getTaxSeriesKey(ev);
+        const occKey = getTaxOccurrenceKey(ev);
+        const evDate = String(ev?.date || "");
+        const evYear = /^\d{4}/.test(evDate) ? evDate.slice(0, 4) : "";
+        if (!state.taxEventMeta || typeof state.taxEventMeta !== "object") state.taxEventMeta = {};
+        if (!state.taxOccurrenceState || typeof state.taxOccurrenceState !== "object") state.taxOccurrenceState = {};
+
+        const prevMeta = (state.taxEventMeta[seriesKey] && typeof state.taxEventMeta[seriesKey] === "object")
+          ? state.taxEventMeta[seriesKey]
+          : { amount: 0 };
+
+        if (scope === "single") {
+          const prevOcc = state.taxOccurrenceState[occKey] || { paid: false, amount: null };
+          state.taxOccurrenceState[occKey] = { ...prevOcc, amount: val };
+        } else if (scope === "year" && evYear) {
+          const nextYears = { ...(prevMeta.yearAmounts || {}), [evYear]: val };
+          state.taxEventMeta[seriesKey] = { ...prevMeta, yearAmounts: nextYears };
+          if (state.taxOccurrenceState[occKey]) state.taxOccurrenceState[occKey].amount = null;
+        } else if (scope === "from_date" && /^\d{4}-\d{2}-\d{2}$/.test(evDate)) {
+          const nextHist = Array.isArray(prevMeta.history) ? [...prevMeta.history] : [];
+          const idx = nextHist.findIndex(h => h && h.fromDate === evDate);
+          if (idx >= 0) nextHist[idx] = { fromDate: evDate, amount: val };
+          else nextHist.push({ fromDate: evDate, amount: val });
+          nextHist.sort((a, b) => String(a.fromDate || "").localeCompare(String(b.fromDate || "")));
+          state.taxEventMeta[seriesKey] = { ...prevMeta, history: nextHist };
+          if (state.taxOccurrenceState[occKey]) state.taxOccurrenceState[occKey].amount = null;
+        } else {
+          state.taxEventMeta[seriesKey] = { amount: val, yearAmounts: {}, history: [] };
+          if (state.taxOccurrenceState[occKey]) state.taxOccurrenceState[occKey].amount = null;
+        }
       }
 
       function filterCalendarOnlyTaxes() {
@@ -7711,6 +7808,9 @@
       let contabilitaViewMonth = new Date().getMonth();
       let contabilitaViewMode = "month"; // "month" | "year"
       let contabilitaYearScope = "full"; // "full" | "ytd"
+      let contiSimImmediate = 0;
+      let contiSimMonthly = 0;
+      let contiSimClosesFlexia = false;
 
       function formatEuroIt(val) {
         const num = Number(val) || 0;
@@ -11686,7 +11786,7 @@
                   <span class="tag">${esc(dowLbl)} ${esc(formatItDate(ev.date))}</span>
                   <span class="tag tag-muted">${esc(catObj ? `${catObj.icon} ${catObj.label}` : "Altro")}</span>
                   <span class="item-txt ${info.paid ? "done" : ""}">${esc(ev.title)}${isRec ? " 🔁" : ""}</span>
-                  ${info.hasOverride ? `<span class="hint" style="font-size:12px;">(prezzo solo ${esc(singleMonthName)})</span>` : ""}
+                  ${info.scopeNote ? `<span class="tag tag-muted">${esc(info.scopeNote)}</span>` : ""}
                   ${ev.notes ? `<span class="hint" style="font-size:12.5px;">• ${esc(ev.notes)}</span>` : ""}
                 </div>
                 <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
@@ -11913,12 +12013,14 @@
               if (!ev) return;
               const info = getTaxEventEffectiveInfo(ev);
               const isRec = Boolean(ev.recurringEventId || (ev.repeat && ev.repeat !== "none"));
+              const evYearStr = /^\d{4}/.test(String(ev.date || "")) ? String(ev.date).slice(0, 4) : String(taxViewYear);
+              const defaultScope = !isRec ? "series" : (info.scopeType && info.scopeType !== "series" ? info.scopeType : "year");
               openTouchAddModal({
                 title: `💶 Prezzo — ${ev.title}`,
                 html: `
                   <div class="field full">
                     <span class="lbl">Importo (€)</span>
-                    <input class="input" id="tmTaxPriceNum" type="number" step="0.01" min="0" value="${info.amount.toFixed(2)}" style="font-size:24px; font-weight:900;" />
+                    <input class="input" id="tmTaxPriceNum" type="text" inputmode="decimal" value="${info.amount.toFixed(2)}" style="font-size:24px; font-weight:900;" />
                   </div>
                   <div class="field full">
                     <div class="slider-box">
@@ -11932,8 +12034,10 @@
                         <div class="field full">
                           <span class="lbl">Applica importo a:</span>
                           <select class="select" id="tmTaxScopeSel">
-                            <option value="series" ${!info.hasOverride ? "selected" : ""}>Tutte le ricorrenze mensili (predefinito)</option>
-                            <option value="single" ${info.hasOverride ? "selected" : ""}>Solo questa data (${esc(formatItDate(ev.date))})</option>
+                            <option value="year" ${defaultScope === "year" ? "selected" : ""}>Solo anno ${esc(evYearStr)} (non modifica altri anni, es. IRPEF/IMU)</option>
+                            <option value="from_date" ${defaultScope === "from_date" ? "selected" : ""}>Da ${esc(formatItDate(ev.date))} in poi (lascia invariato il passato)</option>
+                            <option value="single" ${defaultScope === "single" ? "selected" : ""}>Solo questa singola data (${esc(formatItDate(ev.date))})</option>
+                            <option value="series" ${defaultScope === "series" ? "selected" : ""}>Tutte le ricorrenze (passate e future)</option>
                           </select>
                         </div>
                       `
@@ -11947,32 +12051,21 @@
                   sl.addEventListener("input", () => {
                     const v = parseFloat(sl.value) || 0;
                     num.value = v.toFixed(2);
-                    lbl.textContent = `€ ${v.toFixed(2)}`;
+                    lbl.textContent = `€ ${formatEuroIt(v)}`;
                   });
                   num.addEventListener("input", () => {
-                    const v = Math.max(0, parseFloat(num.value) || 0);
+                    const v = Math.max(0, parseEuroInput(num.value));
                     sl.value = String(Math.min(1500, v));
-                    lbl.textContent = `€ ${v.toFixed(2)}`;
+                    lbl.textContent = `€ ${formatEuroIt(v)}`;
                   });
                 },
                 onConfirm: (b) => {
-                  const val = Math.max(0, parseFloat(b.querySelector("#tmTaxPriceNum").value) || 0);
-                  const scope = isRec ? (b.querySelector("#tmTaxScopeSel")?.value || "series") : "series";
-                  if (!state.taxEventMeta || typeof state.taxEventMeta !== "object") state.taxEventMeta = {};
-                  if (!state.taxOccurrenceState || typeof state.taxOccurrenceState !== "object") state.taxOccurrenceState = {};
-
-                  if (scope === "single") {
-                    const prev = state.taxOccurrenceState[info.occKey] || { paid: false, amount: null };
-                    state.taxOccurrenceState[info.occKey] = { ...prev, amount: val };
-                  } else {
-                    state.taxEventMeta[info.seriesKey] = { amount: val };
-                    if (state.taxOccurrenceState[info.occKey]) {
-                      state.taxOccurrenceState[info.occKey].amount = null;
-                    }
-                  }
+                  const val = Math.max(0, parseEuroInput(b.querySelector("#tmTaxPriceNum").value));
+                  const scope = isRec ? (b.querySelector("#tmTaxScopeSel")?.value || "year") : "series";
+                  applyTaxEventPrice(ev, val, scope);
                   save();
                   openPageSheet("tasse");
-                  toast(`Importo salvato: € ${val.toFixed(2)}`);
+                  toast(`Importo salvato: € ${formatEuroIt(val)}`);
                 }
               });
             });
@@ -12080,6 +12173,13 @@
             ? countMonthsInclusive(contabilitaViewYear, contabilitaViewMonth, acc.mortgage.endDate)
             : 0;
           const remMortgageNominal = remMortgageMonths * (Number(acc.mortgage.monthlyPayment) || 0);
+
+          const bankBal = Number(acc.bankBalance?.amount) || 0;
+          const bankUpdatedStr = acc.bankBalance?.updatedAt
+            ? new Date(acc.bankBalance.updatedAt).toLocaleString("it-IT", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })
+            : "non ancora aggiornato";
+          const bankNotes = acc.bankBalance?.notes || "";
+          const simMaxSlider = Math.max(5000, Math.ceil(Math.max(bankBal, flexiaUsed, 5000) / 500) * 500);
 
           const isSurplusPos = snap.surplus >= 0;
           const isAvgSurplusPos = annual.avgSurplusMonthly >= 0;
@@ -12190,6 +12290,54 @@
                     </div>
                   `
               }
+            </div>
+
+            <div class="card" style="margin-bottom:14px; border-color: rgba(56, 189, 248, 0.45);">
+              <div class="fin-split-grid" style="margin-bottom:0;">
+                <div style="display:flex; flex-direction:column; gap:10px; background:var(--bg-panel-2); padding:14px; border-radius:12px; border:1px solid var(--border);">
+                  <div class="card-head" style="margin-bottom:2px;">
+                    <div>
+                      <h3 class="card-title">🏦 Saldo Conto Reale</h3>
+                      <span class="hint" style="font-size:12.5px;">Aggiornato: ${esc(bankUpdatedStr)}${bankNotes ? ` • ${esc(bankNotes)}` : ""}</span>
+                    </div>
+                  </div>
+                  <div style="font-size:30px; font-weight:900; font-variant-numeric:tabular-nums;" class="${bankBal >= 0 ? "val-ok" : "val-danger"}">€ ${formatEuroIt(bankBal)}</div>
+                  <div class="hint" style="font-size:13px;">
+                    Saldo teorico a fine ${esc(mLabel)} (Saldo Reale + Accumulo del mese):
+                    <strong style="font-variant-numeric:tabular-nums;">€ ${formatEuroIt(bankBal + snap.surplus)}</strong>
+                  </div>
+                  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button type="button" class="btn btn-sm btn-primary" id="contiSetBankBalBtn">✏️ Imposta Saldo Esatto</button>
+                    <button type="button" class="btn btn-sm" id="contiBankAddBtn">➕ Entrata</button>
+                    <button type="button" class="btn btn-sm" id="contiBankSubBtn">➖ Uscita</button>
+                  </div>
+                </div>
+
+                <div style="display:flex; flex-direction:column; gap:10px; background:var(--bg-panel-2); padding:14px; border-radius:12px; border:1px solid var(--border);">
+                  <div class="card-head" style="margin-bottom:2px;">
+                    <div>
+                      <h3 class="card-title">🧪 Simulatore Accantonamenti</h3>
+                      <span class="hint" style="font-size:12.5px;">Simula senza modificare mai il tuo Saldo Conto Reale</span>
+                    </div>
+                    <button type="button" class="btn btn-xs" id="contiSimResetBtn">↺ Azzera</button>
+                  </div>
+                  <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:8px;">
+                    <div style="display:flex; flex-direction:column; gap:4px;">
+                      <span class="hint" style="font-size:12.5px; font-weight:800;">Accantona / Sposta subito (€)</span>
+                      <input class="input" id="contiSimImmInp" type="text" inputmode="decimal" value="${contiSimImmediate.toFixed(2)}" />
+                    </div>
+                    <div style="display:flex; flex-direction:column; gap:4px;">
+                      <span class="hint" style="font-size:12.5px; font-weight:800;">Accantona ogni mese (€/mese)</span>
+                      <input class="input" id="contiSimMonthInp" type="text" inputmode="decimal" value="${contiSimMonthly.toFixed(2)}" />
+                    </div>
+                  </div>
+                  <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                    ${flexiaUsed > 0 ? `<button type="button" class="btn btn-xs ${contiSimClosesFlexia ? "btn-primary" : ""}" id="contiSimFlexiaPayoffBtn">💳 Simula estinzione Flexia (€ ${formatEuroIt(flexiaUsed)})</button>` : ""}
+                    <button type="button" class="btn btn-xs" id="contiSimAdd500Btn">💰 Simula € 500/mese</button>
+                  </div>
+                  <div id="contiSimResultBox" class="backup-box" style="padding:10px 12px; gap:6px; font-size:13.5px;"></div>
+                </div>
+              </div>
             </div>
 
             <div class="fin-split-grid">
@@ -12496,6 +12644,148 @@
             taxYearScope = contabilitaYearScope;
             openPageSheet("tasse");
           });
+          function renderContiSimulatorOutput() {
+            const box = document.getElementById("contiSimResultBox");
+            if (!box) return;
+            const imm = Math.max(0, Number(contiSimImmediate) || 0);
+            const mon = Math.max(0, Number(contiSimMonthly) || 0);
+            const simClosesFlexiaNow = Boolean(contiSimClosesFlexia && flexiaUsed > 0 && imm >= flexiaUsed);
+
+            let sumPlannedIncome12 = 0;
+            let sumPlannedOut12 = 0;
+            let sumFreedFlexia12 = 0;
+            let runningFree = bankBal - imm;
+            let proj6Free = runningFree;
+            let proj12Free = runningFree;
+            let minFree12 = runningFree;
+            let minFreeLabel = "Oggi";
+
+            for (let k = 1; k <= 12; k++) {
+              const fd = new Date(contabilitaViewYear, contabilitaViewMonth + k, 1);
+              const fYear = fd.getFullYear();
+              const fMonth = fd.getMonth();
+              const ms = computeAccountingMonthSnapshot(fYear, fMonth);
+              const freed = simClosesFlexiaNow ? ms.flexiaAmount : 0;
+              const plannedOut = ms.taxesOtherTotal + ms.mortgageAmount + ms.flexiaAmount + ms.fixedExpensesTotal;
+              sumPlannedIncome12 += ms.incomeMonthlyTotal;
+              sumPlannedOut12 += plannedOut;
+              sumFreedFlexia12 += freed;
+              runningFree += (ms.incomeMonthlyTotal - plannedOut + freed - mon);
+              if (runningFree < minFree12) {
+                minFree12 = runningFree;
+                minFreeLabel = `${monthNames[fMonth]} ${fYear}`;
+              }
+              if (k === 6) proj6Free = runningFree;
+              if (k === 12) proj12Free = runningFree;
+            }
+
+            const avgPlannedIn = sumPlannedIncome12 / 12;
+            const avgPlannedOut = (sumPlannedOut12 - sumFreedFlexia12) / 12;
+            const avgPlannedSurplus = avgPlannedIn - avgPlannedOut;
+            const afterImmBank = bankBal - imm;
+            const monthlyLeftAfterAcc = avgPlannedSurplus - mon;
+            const freedFlexiaAvg = sumFreedFlexia12 / 12;
+            const savedMonthly6 = 6 * mon;
+            const savedMonthly12 = 12 * mon;
+            const extraImmSaved = simClosesFlexiaNow ? 0 : imm;
+            const savedAt6 = extraImmSaved + savedMonthly6;
+            const savedAt12 = extraImmSaved + savedMonthly12;
+
+            box.innerHTML = `
+              <div class="hint" style="font-size:12.5px; line-height:1.4;">
+                <strong>Base calcolo (prossimi 12 mesi previsti):</strong>
+                Entrate € ${formatEuroIt(avgPlannedIn)}/m − Uscite fisse, Mutuo${simClosesFlexiaNow ? "" : ", Flexia"} &amp; Tasse € ${formatEuroIt(avgPlannedOut)}/m
+                = <strong class="${avgPlannedSurplus >= 0 ? "val-ok" : "val-danger"}">${avgPlannedSurplus >= 0 ? "+" : ""}€ ${formatEuroIt(avgPlannedSurplus)}/m</strong>
+              </div>
+              <div><strong>Saldo Conto Libero Sim. Oggi:</strong> <strong class="${afterImmBank >= 0 ? "val-ok" : "val-danger"}" style="font-variant-numeric:tabular-nums;">€ ${formatEuroIt(afterImmBank)}</strong> <span class="hint">(Conto Reale invariato: € ${formatEuroIt(bankBal)})</span></div>
+              <div><strong>Capacità Media Libera / Mese:</strong> <strong class="${monthlyLeftAfterAcc >= 0 ? "val-ok" : "val-danger"}" style="font-variant-numeric:tabular-nums;">${monthlyLeftAfterAcc >= 0 ? "+" : ""}€ ${formatEuroIt(monthlyLeftAfterAcc)}</strong>${freedFlexiaAvg > 0 ? ` <span class="tag tag-ok">+€ ${formatEuroIt(freedFlexiaAvg)}/m liberati da Flexia</span>` : ""}</div>
+              <div><strong>Tra 6 mesi:</strong> Conto libero <strong>€ ${formatEuroIt(proj6Free)}</strong> • Accantonato <strong>€ ${formatEuroIt(savedAt6)}</strong></div>
+              <div><strong>Tra 12 mesi:</strong> Conto libero <strong>€ ${formatEuroIt(proj12Free)}</strong> • Accantonato <strong>€ ${formatEuroIt(savedAt12)}</strong></div>
+              <div class="hint" style="font-size:12.5px;">📉 Punto minimo stimato sul conto nei prossimi 12 mesi: <strong class="${minFree12 >= 0 ? "val-ok" : "val-danger"}">€ ${formatEuroIt(minFree12)}</strong> (${esc(minFreeLabel)})</div>
+            `;
+          }
+          renderContiSimulatorOutput();
+
+          document.getElementById("contiSetBankBalBtn")?.addEventListener("click", () => {
+            openTouchAddModal({
+              title: "🏦 Imposta Saldo Conto Reale",
+              html: `
+                <div class="field full"><span class="lbl">Saldo Conto Attuale Reale (€)</span><input class="input" id="tmBankAmt" type="text" inputmode="decimal" value="${bankBal.toFixed(2)}" style="font-size:24px; font-weight:900;" /></div>
+                <div class="field full"><span class="lbl">Nome Conto / Note (opzionale)</span><input class="input" id="tmBankNotes" type="text" value="${esc(bankNotes)}" placeholder="Es. Conto Famiglia / BancoPosta" /></div>
+              `,
+              onConfirm: (b) => {
+                const amt = parseEuroInput(b.querySelector("#tmBankAmt").value);
+                const notes = b.querySelector("#tmBankNotes").value.trim();
+                const curAcc = normalizeAccountingState(state.accounting);
+                state.accounting = curAcc;
+                curAcc.bankBalance = { amount: amt, updatedAt: new Date().toISOString(), notes };
+                save();
+                openPageSheet("contabilita");
+                toast(`Saldo conto reale impostato: € ${formatEuroIt(amt)}`);
+              }
+            });
+          });
+
+          function openQuickBankAdjustModal(sign) {
+            openTouchAddModal({
+              title: sign > 0 ? "➕ Entrata su Saldo Conto" : "➖ Uscita da Saldo Conto",
+              html: `<div class="field full"><span class="lbl">Importo (€)</span><input class="input" id="tmBankAdjAmt" type="text" inputmode="decimal" placeholder="Es. 250.00" style="font-size:24px; font-weight:900;" /></div>`,
+              onConfirm: (b) => {
+                const v = Math.max(0, parseEuroInput(b.querySelector("#tmBankAdjAmt").value));
+                if (v <= 0) { toast("Inserisci un importo valido."); return false; }
+                const curAcc = normalizeAccountingState(state.accounting);
+                state.accounting = curAcc;
+                const prevAmt = Number(curAcc.bankBalance?.amount) || 0;
+                curAcc.bankBalance = {
+                  ...(curAcc.bankBalance || {}),
+                  amount: prevAmt + (sign * v),
+                  updatedAt: new Date().toISOString()
+                };
+                save();
+                openPageSheet("contabilita");
+                toast(`Saldo conto aggiornato: € ${formatEuroIt(curAcc.bankBalance.amount)}`);
+              }
+            });
+          }
+
+          document.getElementById("contiBankAddBtn")?.addEventListener("click", () => openQuickBankAdjustModal(1));
+          document.getElementById("contiBankSubBtn")?.addEventListener("click", () => openQuickBankAdjustModal(-1));
+
+          const simImmInp = document.getElementById("contiSimImmInp");
+          const simMonthInp = document.getElementById("contiSimMonthInp");
+          if (simImmInp) {
+            simImmInp.addEventListener("input", () => {
+              contiSimImmediate = Math.max(0, parseEuroInput(simImmInp.value));
+              if (contiSimImmediate < flexiaUsed) contiSimClosesFlexia = false;
+              renderContiSimulatorOutput();
+            });
+          }
+          if (simMonthInp) {
+            simMonthInp.addEventListener("input", () => {
+              contiSimMonthly = Math.max(0, parseEuroInput(simMonthInp.value));
+              renderContiSimulatorOutput();
+            });
+          }
+          document.getElementById("contiSimFlexiaPayoffBtn")?.addEventListener("click", () => {
+            contiSimImmediate = flexiaUsed;
+            contiSimClosesFlexia = true;
+            if (simImmInp) simImmInp.value = contiSimImmediate.toFixed(2);
+            renderContiSimulatorOutput();
+          });
+          document.getElementById("contiSimAdd500Btn")?.addEventListener("click", () => {
+            contiSimMonthly = 500;
+            if (simMonthInp) simMonthInp.value = "500.00";
+            renderContiSimulatorOutput();
+          });
+          document.getElementById("contiSimResetBtn")?.addEventListener("click", () => {
+            contiSimImmediate = 0;
+            contiSimMonthly = 0;
+            contiSimClosesFlexia = false;
+            if (simImmInp) simImmInp.value = "0.00";
+            if (simMonthInp) simMonthInp.value = "0.00";
+            renderContiSimulatorOutput();
+          });
+
           document.getElementById("contiLockBtn")?.addEventListener("click", () => {
             financeUnlocked = false;
             financePinDraft = "";
