@@ -7844,8 +7844,10 @@
         const series2Y = groupSeries(twoYearEvs);
 
         const items = TAX_CHECKLIST_RULES.map(rule => {
+          const evPool = rule.biennial ? twoYearEvs : yearEvs;
           const pool = rule.biennial ? series2Y : series1Y;
           const matched = pool.filter(s => rule.match(s.txt));
+          const matchedEvents = evPool.filter(ev => rule.match(`${ev?.title || ""} ${ev?.notes || ""}`.toLowerCase()));
           if (Array.isArray(rule.expectedMonths) && rule.expectedMonths.length > 0) {
             const coveredMonths = new Set();
             matched.forEach(s => s.months.forEach(m => coveredMonths.add(m)));
@@ -7856,6 +7858,7 @@
             return {
               rule,
               matched,
+              matchedEvents,
               foundCount,
               expectedCount: rule.expectedMonths.length,
               missingCount,
@@ -7874,6 +7877,7 @@
           return {
             rule,
             matched,
+            matchedEvents,
             foundCount,
             expectedCount: rule.expectedCount,
             missingCount,
@@ -12116,7 +12120,7 @@
                           </div>
                         </div>
                         <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-                          ${it.foundCount > 0 ? `<button type="button" class="btn btn-xs tax-audit-find-btn" data-q="${esc(it.rule.searchHint)}">🔍 Mostra</button>` : ""}
+                          ${it.foundCount > 0 ? `<button type="button" class="btn btn-xs tax-audit-find-btn" data-rule-id="${it.rule.id}">🔍 Mostra</button>` : ""}
                           <button type="button" class="btn btn-xs ${it.status === "ok" ? "" : "btn-primary"} tax-audit-add-btn" data-rule-id="${it.rule.id}">+ Aggiungi</button>
                         </div>
                       </div>
@@ -12442,41 +12446,101 @@
             taxChecklistOpen = false;
             openPageSheet("tasse");
           });
+          function openAuditAddPrefillModal(auditIt) {
+            if (!auditIt) return;
+            const rule = auditIt.rule;
+            let targetTitle = rule.prefill.title;
+            let targetDate = (taxViewYear === curYear && taxViewMonth === curMonth)
+              ? isoDate(new Date())
+              : `${taxViewYear}-${String(taxViewMonth + 1).padStart(2, "0")}-01`;
+            if (Array.isArray(auditIt.missingMonths) && auditIt.missingMonths.length > 0) {
+              const mm = auditIt.missingMonths[0];
+              const dayNum = rule.id === "chk_irpef" ? 30 : 16;
+              targetDate = `${taxViewYear}-${String(mm).padStart(2, "0")}-${String(dayNum).padStart(2, "0")}`;
+              if (rule.id === "chk_irpef") {
+                targetTitle = mm === 6 ? "🧾 IRPEF (Saldo / 1° Acconto Giugno)" : "🧾 IRPEF (2° Acconto Novembre)";
+              } else if (rule.id === "chk_imu") {
+                targetTitle = mm === 6 ? "🏠 IMU (Acconto Giugno)" : "🏠 IMU (Saldo Dicembre)";
+              }
+            }
+            openEvModal(null, {
+              calendarId: "Tasse_CoseDaPagare",
+              title: targetTitle,
+              date: targetDate,
+              allDay: true,
+              repeat: rule.prefill.repeat,
+              repeatInterval: rule.prefill.repeatInterval
+            });
+          }
+
           bodyEl.querySelectorAll(".tax-audit-find-btn").forEach(btn => {
             btn.addEventListener("click", () => {
-              taxSearchQuery = btn.dataset.q || "";
-              taxCategoryFilter = "all";
-              taxSearchAllYears = true;
-              openPageSheet("tasse");
+              const auditIt = taxAudit.items.find(x => x.rule.id === btn.dataset.ruleId);
+              if (!auditIt) return;
+              const evs = auditIt.matchedEvents || [];
+              const sumFound = evs.reduce((s, e) => s + getTaxEventEffectiveInfo(e).amount, 0);
+              const periodLbl = auditIt.rule.biennial ? `${auditYear}–${auditYear + 1}` : String(auditYear);
+              openTouchAddModal({
+                title: `🔍 Eventi trovati — ${auditIt.rule.label}`,
+                html: `
+                  <div class="field full">
+                    <div class="hint" style="font-size:13.5px; margin-bottom:6px;">
+                      Periodo analizzato: <strong>${esc(periodLbl)}</strong> • Trovate <strong>${evs.length}</strong> scadenze (Totale associato: <strong>€ ${formatEuroIt(sumFound)}</strong>)
+                    </div>
+                    <div class="list-box" style="max-height:360px;">
+                      ${
+                        evs.length === 0
+                          ? `<div class="empty-txt">Nessuna scadenza trovata.</div>`
+                          : evs.map((ev, eIdx) => {
+                              const info = getTaxEventEffectiveInfo(ev);
+                              const isRec = Boolean(ev.recurringEventId || (ev.repeat && ev.repeat !== "none"));
+                              return `
+                                <div class="item-row" style="border-left:5px solid #f43f5e;">
+                                  <div class="item-left" style="flex-wrap:wrap;">
+                                    <span class="tag">${esc(formatItDate(ev.date))}</span>
+                                    <span class="item-txt ${info.paid ? "done" : ""}">${esc(ev.title)}${isRec ? " 🔁" : ""}</span>
+                                    ${ev.notes ? `<span class="hint" style="font-size:12px;">• ${esc(ev.notes)}</span>` : ""}
+                                  </div>
+                                  <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                                    <span class="tag ${info.amount > 0 ? "tag-ok" : "tag-muted"}">${info.amount > 0 ? `€ ${formatEuroIt(info.amount)}` : "Senza €"}</span>
+                                    ${info.paid ? `<span class="tag tag-ok">Pagato</span>` : ""}
+                                    <button type="button" class="btn btn-xs tax-audit-modal-ev-btn" data-ev-idx="${eIdx}" title="Modifica evento su Google Calendar">📅</button>
+                                  </div>
+                                </div>
+                              `;
+                            }).join("")
+                      }
+                    </div>
+                  </div>
+                  ${
+                    auditIt.status !== "ok"
+                      ? `<div class="field full"><button type="button" class="btn btn-sm btn-primary" id="taxAuditModalAddMissingBtn">+ Aggiungi scadenza mancante</button></div>`
+                      : ""
+                  }
+                `,
+                onMount: (b) => {
+                  b.querySelectorAll(".tax-audit-modal-ev-btn").forEach(evBtn => {
+                    evBtn.addEventListener("click", () => {
+                      const ev = evs[Number(evBtn.dataset.evIdx)];
+                      if (!ev) return;
+                      const targetEv = ev._masterEventId ? (state.events.find(x => x.id === ev._masterEventId) || ev) : ev;
+                      document.getElementById("touchAddModal")?.classList.remove("open");
+                      openEvModal(targetEv);
+                    });
+                  });
+                  b.querySelector("#taxAuditModalAddMissingBtn")?.addEventListener("click", () => {
+                    document.getElementById("touchAddModal")?.classList.remove("open");
+                    openAuditAddPrefillModal(auditIt);
+                  });
+                },
+                onConfirm: () => true
+              });
             });
           });
           bodyEl.querySelectorAll(".tax-audit-add-btn").forEach(btn => {
             btn.addEventListener("click", () => {
               const auditIt = taxAudit.items.find(x => x.rule.id === btn.dataset.ruleId);
-              if (!auditIt) return;
-              const rule = auditIt.rule;
-              let targetTitle = rule.prefill.title;
-              let targetDate = (taxViewYear === curYear && taxViewMonth === curMonth)
-                ? isoDate(new Date())
-                : `${taxViewYear}-${String(taxViewMonth + 1).padStart(2, "0")}-01`;
-              if (Array.isArray(auditIt.missingMonths) && auditIt.missingMonths.length > 0) {
-                const mm = auditIt.missingMonths[0];
-                const dayNum = rule.id === "chk_irpef" ? 30 : 16;
-                targetDate = `${taxViewYear}-${String(mm).padStart(2, "0")}-${String(dayNum).padStart(2, "0")}`;
-                if (rule.id === "chk_irpef") {
-                  targetTitle = mm === 6 ? "🧾 IRPEF (Saldo / 1° Acconto Giugno)" : "🧾 IRPEF (2° Acconto Novembre)";
-                } else if (rule.id === "chk_imu") {
-                  targetTitle = mm === 6 ? "🏠 IMU (Acconto Giugno)" : "🏠 IMU (Saldo Dicembre)";
-                }
-              }
-              openEvModal(null, {
-                calendarId: "Tasse_CoseDaPagare",
-                title: targetTitle,
-                date: targetDate,
-                allDay: true,
-                repeat: rule.prefill.repeat,
-                repeatInterval: rule.prefill.repeatInterval
-              });
+              openAuditAddPrefillModal(auditIt);
             });
           });
 
