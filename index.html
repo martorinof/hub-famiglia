@@ -7648,7 +7648,8 @@
       let financePinDraft = "";
       let contabilitaViewYear = new Date().getFullYear();
       let contabilitaViewMonth = new Date().getMonth();
-      let contabilitaBudgetScope = "month"; // "month" | "year_avg"
+      let contabilitaViewMode = "month"; // "month" | "year"
+      let contabilitaYearScope = "full"; // "full" | "ytd"
 
       function formatEuroIt(val) {
         const num = Number(val) || 0;
@@ -7890,6 +7891,8 @@
 
       function renderPinGateInSheet(titleEl, subEl, bodyEl, targetModeLabel, targetSheet) {
         financePinDraft = "";
+        const ov = document.getElementById("pageSheetOverlay");
+        if (ov) ov.classList.add("open");
         titleEl.textContent = `🔒 Accesso Protetto — ${targetModeLabel}`;
         subEl.textContent = "Inserisci il PIN per visualizzare i dati riservati (modificabile nelle Impostazioni)";
         bodyEl.innerHTML = `
@@ -9102,6 +9105,7 @@
 
         const ov = document.getElementById("pageSheetOverlay");
         ov.classList.toggle("is-riepilogo-fit", mode === "riepilogo");
+        ov.classList.add("open");
         const titleEl = document.getElementById("pageSheetTitle");
         const subEl = document.getElementById("pageSheetSubtitle");
         const bodyEl = document.getElementById("pageSheetBody");
@@ -11876,9 +11880,43 @@
             "Gennaio", "Febbraio", "Marzo", "Aprile", "Maggio", "Giugno",
             "Luglio", "Agosto", "Settembre", "Ottobre", "Novembre", "Dicembre"
           ];
+          const nowDt = new Date();
+          const curYear = nowDt.getFullYear();
+          const curMonth = nowDt.getMonth();
+          const isYearMode = contabilitaViewMode === "year";
           const mLabel = `${monthNames[contabilitaViewMonth]} ${contabilitaViewYear}`;
           const snap = computeAccountingMonthSnapshot(contabilitaViewYear, contabilitaViewMonth);
           const annual = computeAccountingAnnualSummary(contabilitaViewYear);
+
+          const maxMonthIdx = !isYearMode
+            ? contabilitaViewMonth
+            : (contabilitaYearScope === "ytd" && contabilitaViewYear === curYear
+                ? curMonth
+                : (contabilitaYearScope === "ytd" && contabilitaViewYear > curYear ? -1 : 11));
+          const yearSnapshots = [];
+          let scopeIncome = 0;
+          let scopeTaxes = 0;
+          let scopeMortgage = 0;
+          let scopeFlexia = 0;
+          let scopeFixed = 0;
+          let scopeExpenses = 0;
+          for (let mIdx = 0; mIdx <= maxMonthIdx; mIdx++) {
+            const ms = computeAccountingMonthSnapshot(contabilitaViewYear, mIdx);
+            yearSnapshots.push(ms);
+            scopeIncome += ms.incomeMonthlyTotal;
+            scopeTaxes += ms.taxesOtherTotal;
+            scopeMortgage += ms.mortgageAmount;
+            scopeFlexia += ms.flexiaAmount;
+            scopeFixed += ms.fixedExpensesTotal;
+            scopeExpenses += ms.totalExpenses;
+          }
+          const scopeSurplus = scopeIncome - scopeExpenses;
+          const scopeAvgSurplus = yearSnapshots.length > 0 ? (scopeSurplus / yearSnapshots.length) : 0;
+          const scopeTitle = !isYearMode
+            ? mLabel
+            : (contabilitaYearScope === "ytd" && contabilitaViewYear === curYear
+                ? `Anno ${contabilitaViewYear} (Gen–${monthNames[curMonth]})`
+                : `Anno Completo ${contabilitaViewYear}`);
 
           const flexiaUsed = Math.max(0, Number(acc.flexia.usedBalance) || 0);
           const flexiaLimit = Math.max(100, Number(acc.flexia.limit) || 5000);
@@ -11902,25 +11940,54 @@
 
           const isSurplusPos = snap.surplus >= 0;
           const isAvgSurplusPos = annual.avgSurplusMonthly >= 0;
+          const isScopeSurplusPos = scopeSurplus >= 0;
+          const isScopeAvgPos = scopeAvgSurplus >= 0;
 
-          titleEl.textContent = `💰 Contabilità & Bilancio — ${mLabel}`;
+          titleEl.textContent = `💰 Contabilità & Bilancio — ${scopeTitle}`;
           subEl.textContent = "Entrate, Tasse da calendario, Mutuo, Carta Flexia, Capacità di Accumulo e Obiettivi (protetta da PIN)";
 
           bodyEl.innerHTML = `
             <div class="totals-strip">
-              <div class="tot-box"><span class="tot-lbl">Entrate Mensili</span><span class="tot-val val-ok">€ ${formatEuroIt(snap.incomeMonthlyTotal)}</span></div>
-              <div class="tot-box"><span class="tot-lbl">Uscite ${esc(mLabel)}</span><span class="tot-val val-danger">€ ${formatEuroIt(snap.totalExpenses)}</span></div>
-              <div class="tot-box"><span class="tot-lbl">Accumulo ${esc(mLabel)}</span><span class="tot-val ${isSurplusPos ? "val-ok" : "val-danger"}">${isSurplusPos ? "+" : ""}€ ${formatEuroIt(snap.surplus)}</span></div>
-              <div class="tot-box"><span class="tot-lbl">Media Reale / Mese (${contabilitaViewYear})</span><span class="tot-val ${isAvgSurplusPos ? "val-ok" : "val-danger"}">${isAvgSurplusPos ? "+" : ""}€ ${formatEuroIt(annual.avgSurplusMonthly)}</span></div>
+              ${
+                isYearMode
+                  ? `
+                    <div class="tot-box"><span class="tot-lbl">Entrate (${esc(scopeTitle)})</span><span class="tot-val val-ok">€ ${formatEuroIt(scopeIncome)}</span></div>
+                    <div class="tot-box"><span class="tot-lbl">Uscite (${esc(scopeTitle)})</span><span class="tot-val val-danger">€ ${formatEuroIt(scopeExpenses)}</span></div>
+                    <div class="tot-box"><span class="tot-lbl">Accumulo Totale</span><span class="tot-val ${isScopeSurplusPos ? "val-ok" : "val-danger"}">${isScopeSurplusPos ? "+" : ""}€ ${formatEuroIt(scopeSurplus)}</span></div>
+                    <div class="tot-box"><span class="tot-lbl">Media Reale / Mese (${yearSnapshots.length} m.)</span><span class="tot-val ${isScopeAvgPos ? "val-ok" : "val-danger"}">${isScopeAvgPos ? "+" : ""}€ ${formatEuroIt(scopeAvgSurplus)}</span></div>
+                  `
+                  : `
+                    <div class="tot-box"><span class="tot-lbl">Entrate Mensili</span><span class="tot-val val-ok">€ ${formatEuroIt(snap.incomeMonthlyTotal)}</span></div>
+                    <div class="tot-box"><span class="tot-lbl">Uscite ${esc(mLabel)}</span><span class="tot-val val-danger">€ ${formatEuroIt(snap.totalExpenses)}</span></div>
+                    <div class="tot-box"><span class="tot-lbl">Accumulo ${esc(mLabel)}</span><span class="tot-val ${isSurplusPos ? "val-ok" : "val-danger"}">${isSurplusPos ? "+" : ""}€ ${formatEuroIt(snap.surplus)}</span></div>
+                    <div class="tot-box"><span class="tot-lbl">Media Reale / Mese (${contabilitaViewYear})</span><span class="tot-val ${isAvgSurplusPos ? "val-ok" : "val-danger"}">${isAvgSurplusPos ? "+" : ""}€ ${formatEuroIt(annual.avgSurplusMonthly)}</span></div>
+                  `
+              }
             </div>
 
             <div class="card">
               <div class="card-head">
                 <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-                  <button class="btn btn-sm" id="contiPrevMonthBtn" type="button">&lsaquo; Prec</button>
-                  <button class="btn btn-sm" id="contiCurMonthBtn" type="button">Mese Corrente</button>
-                  <button class="btn btn-sm" id="contiNextMonthBtn" type="button">Succ &rsaquo;</button>
-                  <span class="badge" style="font-size:15px;">📅 ${esc(mLabel)}</span>
+                  <button class="btn btn-sm ${!isYearMode ? "btn-primary" : ""}" id="contiModeMonthBtn" type="button">📅 Vista Mese</button>
+                  <button class="btn btn-sm ${isYearMode ? "btn-primary" : ""}" id="contiModeYearBtn" type="button">📊 Vista Annuale</button>
+                  ${
+                    isYearMode
+                      ? `
+                        <button class="btn btn-sm" id="contiPrevYearBtn" type="button">&lsaquo; ${contabilitaViewYear - 1}</button>
+                        <button class="btn btn-sm" id="contiCurYearBtn" type="button">Anno ${curYear}</button>
+                        <button class="btn btn-sm" id="contiNextYearBtn" type="button">${contabilitaViewYear + 1} &rsaquo;</button>
+                        <button class="btn btn-xs ${contabilitaYearScope === "full" ? "btn-primary" : ""}" id="contiYearFullBtn" type="button">Gen–Dic Completo</button>
+                        <button class="btn btn-xs ${contabilitaYearScope === "ytd" ? "btn-primary" : ""}" id="contiYearYtdBtn" type="button">Fino a Mese Corrente</button>
+                      `
+                      : `
+                        <button class="btn btn-sm" id="contiPrevMonthBtn" type="button">&lsaquo; Prec</button>
+                        <button class="btn btn-sm" id="contiCurMonthBtn" type="button">Oggi</button>
+                        <button class="btn btn-sm" id="contiNextMonthBtn" type="button">Succ &rsaquo;</button>
+                        <button class="btn btn-xs" id="contiJumpPrevYearBtn" type="button">-1 Anno</button>
+                        <button class="btn btn-xs" id="contiJumpNextYearBtn" type="button">+1 Anno</button>
+                        <span class="badge" style="font-size:15px;">📅 ${esc(mLabel)}</span>
+                      `
+                  }
                 </div>
                 <div style="display:flex; gap:8px; flex-wrap:wrap;">
                   <button class="btn btn-sm" id="contiOpenTaxesBtn" type="button">💶 Apri Tasse (${snap.taxEventsCount})</button>
@@ -11928,15 +11995,56 @@
                 </div>
               </div>
 
-              <div class="hint" style="font-size:13.5px; margin-bottom:10px; line-height:1.45;">
-                <strong>Composizione Uscite ${esc(mLabel)}:</strong>
-                Tasse/Scadenze (esclusi Mutuo/Flexia): <strong>€ ${formatEuroIt(snap.taxesOtherTotal)}</strong> •
-                Mutuo: <strong>€ ${formatEuroIt(snap.mortgageAmount)}</strong> •
-                Flexia: <strong>€ ${formatEuroIt(snap.flexiaAmount)}</strong> •
-                Altre Uscite Fisse: <strong>€ ${formatEuroIt(snap.fixedExpensesTotal)}</strong>
-                &nbsp;|&nbsp;
-                <strong>Proiezione Accumulo Annuo ${contabilitaViewYear}:</strong> <span class="${isAvgSurplusPos ? "val-ok" : "val-danger"}" style="font-weight:900;">${annual.surplusAnnual >= 0 ? "+" : ""}€ ${formatEuroIt(annual.surplusAnnual)}</span>
-              </div>
+              ${
+                isYearMode
+                  ? `
+                    <div class="hint" style="font-size:13.5px; margin-bottom:10px; line-height:1.45;">
+                      <strong>Riepilogo ${esc(scopeTitle)}:</strong>
+                      Entrate: <strong>€ ${formatEuroIt(scopeIncome)}</strong> •
+                      Tasse/Scadenze: <strong>€ ${formatEuroIt(scopeTaxes)}</strong> •
+                      Mutuo: <strong>€ ${formatEuroIt(scopeMortgage)}</strong> •
+                      Flexia: <strong>€ ${formatEuroIt(scopeFlexia)}</strong> •
+                      Altre Uscite: <strong>€ ${formatEuroIt(scopeFixed)}</strong>
+                    </div>
+                    <div class="list-box" style="max-height:none; overflow-y:visible;">
+                      ${
+                        yearSnapshots.length === 0
+                          ? `<div class="empty-txt">Anno futuro rispetto al periodo selezionato: premi <strong>Gen–Dic Completo</strong> per vedere la proiezione annuale.</div>`
+                          : yearSnapshots.map(ms => {
+                              const pos = ms.surplus >= 0;
+                              return `
+                                <div class="item-row" style="border-left:5px solid ${pos ? "#22c55e" : "#ef4444"};">
+                                  <div class="item-left" style="flex-direction:column; align-items:flex-start; gap:3px;">
+                                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                                      <strong style="font-size:17px;">📅 ${esc(monthNames[ms.month0])} ${ms.year}</strong>
+                                      <span class="tag tag-muted">${ms.taxEventsCount} tasse</span>
+                                    </div>
+                                    <div class="hint" style="font-size:13px;">
+                                      Entrate € ${formatEuroIt(ms.incomeMonthlyTotal)} • Tasse € ${formatEuroIt(ms.taxesOtherTotal)} • Mutuo € ${formatEuroIt(ms.mortgageAmount)} • Flexia € ${formatEuroIt(ms.flexiaAmount)}${ms.fixedExpensesTotal > 0 ? ` • Altre € ${formatEuroIt(ms.fixedExpensesTotal)}` : ""}
+                                    </div>
+                                  </div>
+                                  <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                                    <strong class="${pos ? "val-ok" : "val-danger"}" style="font-size:18px; font-variant-numeric:tabular-nums;">${pos ? "+" : ""}€ ${formatEuroIt(ms.surplus)}</strong>
+                                    <button type="button" class="btn btn-xs conti-open-month-btn" data-month="${ms.month0}">Apri Mese</button>
+                                  </div>
+                                </div>
+                              `;
+                            }).join("")
+                      }
+                    </div>
+                  `
+                  : `
+                    <div class="hint" style="font-size:13.5px; margin-bottom:4px; line-height:1.45;">
+                      <strong>Composizione Uscite ${esc(mLabel)}:</strong>
+                      Tasse/Scadenze (esclusi Mutuo/Flexia): <strong>€ ${formatEuroIt(snap.taxesOtherTotal)}</strong> •
+                      Mutuo: <strong>€ ${formatEuroIt(snap.mortgageAmount)}</strong> •
+                      Flexia: <strong>€ ${formatEuroIt(snap.flexiaAmount)}</strong> •
+                      Altre Uscite Fisse: <strong>€ ${formatEuroIt(snap.fixedExpensesTotal)}</strong>
+                      &nbsp;|&nbsp;
+                      <strong>Proiezione Accumulo Annuo ${contabilitaViewYear}:</strong> <span class="${isAvgSurplusPos ? "val-ok" : "val-danger"}" style="font-weight:900;">${annual.surplusAnnual >= 0 ? "+" : ""}€ ${formatEuroIt(annual.surplusAnnual)}</span>
+                    </div>
+                  `
+              }
             </div>
 
             <div class="fin-split-grid">
@@ -12102,6 +12210,49 @@
             </div>
           `;
 
+          document.getElementById("contiModeMonthBtn")?.addEventListener("click", () => {
+            contabilitaViewMode = "month";
+            openPageSheet("contabilita");
+          });
+          document.getElementById("contiModeYearBtn")?.addEventListener("click", () => {
+            contabilitaViewMode = "year";
+            openPageSheet("contabilita");
+          });
+          document.getElementById("contiYearFullBtn")?.addEventListener("click", () => {
+            contabilitaYearScope = "full";
+            openPageSheet("contabilita");
+          });
+          document.getElementById("contiYearYtdBtn")?.addEventListener("click", () => {
+            contabilitaYearScope = "ytd";
+            openPageSheet("contabilita");
+          });
+          document.getElementById("contiPrevYearBtn")?.addEventListener("click", () => {
+            contabilitaViewYear--;
+            openPageSheet("contabilita");
+          });
+          document.getElementById("contiCurYearBtn")?.addEventListener("click", () => {
+            contabilitaViewYear = curYear;
+            openPageSheet("contabilita");
+          });
+          document.getElementById("contiNextYearBtn")?.addEventListener("click", () => {
+            contabilitaViewYear++;
+            openPageSheet("contabilita");
+          });
+          document.getElementById("contiJumpPrevYearBtn")?.addEventListener("click", () => {
+            contabilitaViewYear--;
+            openPageSheet("contabilita");
+          });
+          document.getElementById("contiJumpNextYearBtn")?.addEventListener("click", () => {
+            contabilitaViewYear++;
+            openPageSheet("contabilita");
+          });
+          bodyEl.querySelectorAll(".conti-open-month-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+              contabilitaViewMonth = Math.min(11, Math.max(0, parseInt(btn.dataset.month, 10) || 0));
+              contabilitaViewMode = "month";
+              openPageSheet("contabilita");
+            });
+          });
           document.getElementById("contiPrevMonthBtn")?.addEventListener("click", () => {
             const d = new Date(contabilitaViewYear, contabilitaViewMonth - 1, 1);
             contabilitaViewYear = d.getFullYear();
@@ -12123,6 +12274,8 @@
           document.getElementById("contiOpenTaxesBtn")?.addEventListener("click", () => {
             taxViewYear = contabilitaViewYear;
             taxViewMonth = contabilitaViewMonth;
+            taxViewMode = contabilitaViewMode;
+            taxYearScope = contabilitaYearScope;
             openPageSheet("tasse");
           });
           document.getElementById("contiLockBtn")?.addEventListener("click", () => {
