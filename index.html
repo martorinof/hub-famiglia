@@ -1577,6 +1577,138 @@
       transition: width 0.25s ease;
     }
 
+    .sim-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .sim-kpi-pill {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .sim-kpi-pill .lbl {
+      font-size: 11.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .sim-kpi-pill .val {
+      font-size: 16px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sim-chart-box {
+      background: var(--bg-panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .sim-month-card {
+      background: var(--bg-panel-2);
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--accent);
+      border-radius: 12px;
+      padding: 11px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .sim-month-card.sim-neg {
+      border-left-color: #ef4444;
+      background: rgba(239, 68, 68, 0.08);
+    }
+
+    .sim-month-card.sim-warn {
+      border-left-color: #f59e0b;
+    }
+
+    .sim-month-card.sim-pos {
+      border-left-color: #22c55e;
+    }
+
+    .sim-month-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .sim-eq-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sim-eq-chip {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 3px 8px;
+      font-weight: 700;
+    }
+
+    .sim-month-details {
+      border-top: 1px dashed var(--border);
+      padding-top: 6px;
+    }
+
+    .sim-month-details summary {
+      cursor: pointer;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--accent);
+      user-select: none;
+    }
+
+    .sim-detail-cols {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 10px;
+      margin-top: 8px;
+      font-size: 12.5px;
+    }
+
+    .sim-detail-col {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .sim-detail-line {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: baseline;
+      border-bottom: 1px dotted rgba(148, 163, 184, 0.25);
+      padding-bottom: 3px;
+    }
+
+    .sim-detail-line:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
     .item-left input[type="checkbox"] {
       width: 26px;
       height: 26px;
@@ -4221,7 +4353,7 @@
           </div>
         </div>
         <div class="field full">
-          <label class="lbl" for="setFinancePin">🔐 Protezione PIN Contabilità (massimo 6 cifre)</label>
+          <label class="lbl" for="setFinancePin">🔐 Protezione PIN Contabilità &amp; Tasse (massimo 6 cifre)</label>
           <div class="backup-box" style="padding:10px 12px; gap:8px;">
             <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
               <input class="input" id="setFinancePin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="1510" style="max-width:190px; font-weight:900; letter-spacing:3px;" />
@@ -4867,7 +4999,8 @@
           taxEventMeta: {},
           taxOccurrenceState: {},
           financePin: DEFAULT_FINANCE_PIN,
-          pinProtectTaxes: false,
+          pinProtectTaxes: true,
+          pinProtectTaxesPolicy: 2,
           accounting: makeDefaultAccountingState(),
           medicines: [],
           weeklyMeals: normalizeWeeklyMeals(null),
@@ -5074,7 +5207,8 @@
           taxEventMeta: (p.taxEventMeta && typeof p.taxEventMeta === "object" && !Array.isArray(p.taxEventMeta)) ? p.taxEventMeta : {},
           taxOccurrenceState: (p.taxOccurrenceState && typeof p.taxOccurrenceState === "object" && !Array.isArray(p.taxOccurrenceState)) ? p.taxOccurrenceState : {},
           financePin: normalizeFinancePin(p.financePin),
-          pinProtectTaxes: Boolean(p.pinProtectTaxes),
+          pinProtectTaxes: p.pinProtectTaxesPolicy === 2 ? Boolean(p.pinProtectTaxes) : true,
+          pinProtectTaxesPolicy: 2,
           accounting: normalizeAccountingState(p.accounting),
           medicines: Array.isArray(p.medicines) ? p.medicines.map(m => ({
             id: m.id || uid(),
@@ -5385,6 +5519,7 @@
           taxOccurrenceState: state.taxOccurrenceState || {},
           financePin: normalizeFinancePin(state.financePin),
           pinProtectTaxes: Boolean(state.pinProtectTaxes),
+          pinProtectTaxesPolicy: 2,
           accounting: normalizeAccountingState(state.accounting),
           medicines: Array.isArray(state.medicines) ? state.medicines : [],
           weeklyMeals: state.weeklyMeals,
@@ -8045,6 +8180,9 @@
       let contiSimImmediate = 0;
       let contiSimMonthly = 0;
       let contiSimClosesFlexia = false;
+      let contiSimHorizonMonths = 12;
+      let contiSimIncludeCurrent = false;
+      let contiSimFilterMode = "all"; // "all" | "critical"
 
       function formatEuroIt(val) {
         const num = Number(val) || 0;
@@ -8147,39 +8285,69 @@
         }
       }
 
-      function computeAccountingMonthSnapshot(year, month0) {
+      function computeAccountingMonthSnapshot(year, month0, withDetails = false) {
         const acc = normalizeAccountingState(state.accounting);
         const lastDay = new Date(year, month0 + 1, 0).getDate();
         const mStartIso = `${year}-${String(month0 + 1).padStart(2, "0")}-01`;
         const mEndIso = `${year}-${String(month0 + 1).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`;
         const curMonthKey = `${year}-${String(month0 + 1).padStart(2, "0")}`;
 
+        const incomeItems = [];
         let incomeMonthlyTotal = 0;
         acc.incomes.forEach(inc => {
           if (!inc.active) return;
           const eff = getEffectiveRecurringItemInfo(inc, curMonthKey);
           if (!eff.activeInMonth) return;
-          incomeMonthlyTotal += inc.frequency === "yearly" ? (eff.amount / 12) : eff.amount;
+          const monthlyAmount = inc.frequency === "yearly" ? (eff.amount / 12) : eff.amount;
+          incomeMonthlyTotal += monthlyAmount;
+          if (withDetails) {
+            incomeItems.push({
+              title: String(inc.title || "Entrata"),
+              amount: monthlyAmount,
+              rawAmount: eff.amount,
+              frequency: inc.frequency || "monthly",
+              note: eff.note || ""
+            });
+          }
         });
 
+        const fixedItems = [];
         let fixedExpensesTotal = 0;
         acc.fixedExpenses.forEach(fx => {
           if (!fx.active) return;
           const eff = getEffectiveRecurringItemInfo(fx, curMonthKey);
           if (!eff.activeInMonth) return;
           fixedExpensesTotal += eff.amount;
+          if (withDetails) {
+            fixedItems.push({
+              title: String(fx.title || "Uscita fissa"),
+              amount: eff.amount,
+              note: eff.note || ""
+            });
+          }
         });
 
+        const variableItems = [];
         let variableExpensesTotal = 0;
         let variableExpensesCount = 0;
         acc.variableExpenses.forEach(vx => {
           if (String(vx.date || "").startsWith(curMonthKey)) {
-            variableExpensesTotal += Math.max(0, Number(vx.amount) || 0);
+            const amt = Math.max(0, Number(vx.amount) || 0);
+            variableExpensesTotal += amt;
             variableExpensesCount++;
+            if (withDetails) {
+              variableItems.push({
+                title: String(vx.title || "Spesa una-tantum"),
+                date: String(vx.date || ""),
+                amount: amt
+              });
+            }
           }
         });
 
         const taxEvents = getEventsInRange(mStartIso, mEndIso, new Set(["Tasse_CoseDaPagare"]));
+        const taxItems = [];
+        const unpricedTaxItems = [];
         let taxesOtherTotal = 0;
         let mortgageFromCal = 0;
         let hasMortgageInCal = false;
@@ -8187,7 +8355,8 @@
         let hasFlexiaInCal = false;
 
         taxEvents.forEach(ev => {
-          const eff = getTaxEventEffectiveInfo(ev).amount;
+          const effInfo = getTaxEventEffectiveInfo(ev);
+          const eff = effInfo.amount;
           if (isMortgageEvent(ev)) {
             hasMortgageInCal = true;
             mortgageFromCal += (eff > 0 ? eff : acc.mortgage.monthlyPayment);
@@ -8196,6 +8365,17 @@
             flexiaFromCal += (eff > 0 ? eff : acc.flexia.monthlyInstallment);
           } else {
             taxesOtherTotal += eff;
+            if (withDetails) {
+              const row = {
+                title: String(ev.title || "Scadenza"),
+                date: String(ev.date || ""),
+                amount: eff,
+                paid: Boolean(effInfo.paid),
+                scopeNote: effInfo.scopeNote || ""
+              };
+              taxItems.push(row);
+              if (eff <= 0) unpricedTaxItems.push(row);
+            }
           }
         });
 
@@ -8216,7 +8396,7 @@
         const totalExpenses = taxesOtherTotal + mortgageAmount + flexiaAmount + fixedExpensesTotal + variableExpensesTotal;
         const surplus = incomeMonthlyTotal - totalExpenses;
 
-        return {
+        const res = {
           year,
           month0,
           incomeMonthlyTotal,
@@ -8232,6 +8412,24 @@
           surplus,
           taxEventsCount: taxEvents.length
         };
+        if (withDetails) {
+          res.details = {
+            incomeItems,
+            fixedItems,
+            variableItems,
+            taxItems: taxItems.sort((a, b) => a.date.localeCompare(b.date) || b.amount - a.amount),
+            unpricedTaxItems,
+            mortgageSource: hasMortgageInCal
+              ? "evento su Tasse_CoseDaPagare"
+              : (mortgageActiveInMonth ? "rata automatica Mutuo" : "non attivo / scaduto"),
+            flexiaSource: hasFlexiaInCal
+              ? "evento su Tasse_CoseDaPagare"
+              : (flexiaActiveInMonth
+                  ? (acc.flexia.alwaysInBudget ? "rata fissa budget mensile" : "rimborso debito residuo")
+                  : "non attiva / azzerata")
+          };
+        }
+        return res;
       }
 
       function computeAccountingAnnualSummary(year) {
@@ -8381,7 +8579,7 @@
         subEl.textContent = "Inserisci il PIN per visualizzare i dati riservati (modificabile nelle Impostazioni)";
         bodyEl.innerHTML = `
           <div class="fin-pin-box">
-            <div style="font-size:20px; font-weight:900;">Inserisci PIN Contabilità</div>
+            <div style="font-size:20px; font-weight:900;">Inserisci PIN Riservato (Contabilità &amp; Tasse)</div>
             <div class="hint" style="font-size:13.5px; margin-top:4px;">PIN predefinito iniziale: <strong>1510</strong></div>
             <div class="fin-pin-dots" id="finPinDots">&mdash;</div>
             <input type="password" inputmode="numeric" maxlength="6" id="finPinDirectInput" class="input" placeholder="Oppure digita PIN e premi Invio..." style="text-align:center; font-size:18px; letter-spacing:4px; margin-bottom:12px;" />
@@ -12174,6 +12372,7 @@
                   <button class="btn btn-sm" id="taxFilterCalOnlyBtn" type="button">📅 Solo Tasse in Calendario</button>
                   <button class="btn btn-sm" id="taxOpenContiBtn" type="button">💰 Contabilità</button>
                   <button class="btn btn-sm" id="taxSyncGoogleBtn" type="button">🔄 Sync Google</button>
+                  ${state.pinProtectTaxes ? `<button class="btn btn-sm btn-primary" id="taxLockBtn" type="button">🔒 Blocca</button>` : ""}
                 </div>
               </div>
 
@@ -12564,6 +12763,12 @@
           document.getElementById("taxSyncGoogleBtn")?.addEventListener("click", async () => {
             await syncCalendarsFromGoogle(true);
           });
+          document.getElementById("taxLockBtn")?.addEventListener("click", () => {
+            financeUnlocked = false;
+            financePinDraft = "";
+            openPageSheet("tasse");
+            toast("Sezione Tasse bloccata con PIN.");
+          });
 
           bodyEl.querySelectorAll(".tax-leg-chk").forEach(chk => {
             chk.addEventListener("change", () => {
@@ -12819,10 +13024,14 @@
                   <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
                     ${flexiaUsed > 0 ? `<button type="button" class="btn btn-xs ${contiSimClosesFlexia ? "btn-primary" : ""}" id="contiSimFlexiaPayoffBtn">💳 Simula estinzione Flexia (€ ${formatEuroIt(flexiaUsed)})</button>` : ""}
                     <button type="button" class="btn btn-xs" id="contiSimAdd500Btn">💰 Simula € 500/mese</button>
+                    <span class="hint" style="font-size:12px; margin-left:auto;">Orizzonte:</span>
+                    ${[6, 12, 24].map(h => `<button type="button" class="btn btn-xs conti-sim-horizon-btn ${contiSimHorizonMonths === h ? "btn-primary" : ""}" data-horizon="${h}">${h} Mesi</button>`).join("")}
+                    <button type="button" class="btn btn-xs ${contiSimIncludeCurrent ? "btn-primary" : ""}" id="contiSimIncludeCurBtn" title="Include anche il mese aperto in alto anziché partire dal mese successivo">${contiSimIncludeCurrent ? `✓ Da ${esc(mLabel)}` : "Inizio: Mese Succ."}</button>
                   </div>
-                  <div id="contiSimResultBox" class="backup-box" style="padding:10px 12px; gap:6px; font-size:13.5px;"></div>
+                  <div id="contiSimResultBox" class="backup-box" style="padding:10px 12px; gap:8px; font-size:13.5px;"></div>
                 </div>
               </div>
+              <div id="contiSimDetailedWrap" style="margin-top:14px; padding-top:14px; border-top:1.5px dashed var(--border);"></div>
             </div>
 
             <div class="fin-split-grid">
@@ -13134,63 +13343,439 @@
           });
           function renderContiSimulatorOutput() {
             const box = document.getElementById("contiSimResultBox");
+            const detailWrap = document.getElementById("contiSimDetailedWrap");
             if (!box) return;
+            const horizon = [6, 12, 24].includes(Number(contiSimHorizonMonths)) ? Number(contiSimHorizonMonths) : 12;
+            const startOffset = contiSimIncludeCurrent ? 0 : 1;
             const imm = Math.max(0, Number(contiSimImmediate) || 0);
             const mon = Math.max(0, Number(contiSimMonthly) || 0);
             const simClosesFlexiaNow = Boolean(contiSimClosesFlexia && flexiaUsed > 0 && imm >= flexiaUsed);
+            const extraImmSaved = simClosesFlexiaNow ? 0 : imm;
 
-            let sumPlannedIncome12 = 0;
-            let sumPlannedOut12 = 0;
-            let sumFreedFlexia12 = 0;
+            let simFlexiaRem = simClosesFlexiaNow ? 0 : flexiaUsed;
             let runningFree = bankBal - imm;
-            let proj6Free = runningFree;
-            let proj12Free = runningFree;
-            let minFree12 = runningFree;
-            let minFreeLabel = "Oggi";
+            const startFreeBal = runningFree;
 
-            for (let k = 1; k <= 12; k++) {
-              const fd = new Date(contabilitaViewYear, contabilitaViewMonth + k, 1);
+            let sumIncome = 0;
+            let sumTaxes = 0;
+            let sumTaxEventsCount = 0;
+            let sumMortgage = 0;
+            let sumFlexia = 0;
+            let sumFreedFlexia = 0;
+            let sumFixed = 0;
+            let sumVariable = 0;
+            let minFree = runningFree;
+            let minFreeLabel = "Partenza";
+            let minFreeReason = "";
+            let maxOutMonth = null;
+            let bestSurplusMonth = null;
+            const allUnpriced = [];
+            const timeline = [];
+
+            for (let k = 0; k < horizon; k++) {
+              const fd = new Date(contabilitaViewYear, contabilitaViewMonth + startOffset + k, 1);
               const fYear = fd.getFullYear();
               const fMonth = fd.getMonth();
-              const ms = computeAccountingMonthSnapshot(fYear, fMonth);
-              const freed = simClosesFlexiaNow ? ms.flexiaAmount : 0;
-              const plannedOut = ms.taxesOtherTotal + ms.mortgageAmount + ms.flexiaAmount + ms.fixedExpensesTotal;
-              sumPlannedIncome12 += ms.incomeMonthlyTotal;
-              sumPlannedOut12 += plannedOut;
-              sumFreedFlexia12 += freed;
-              runningFree += (ms.incomeMonthlyTotal - plannedOut + freed - mon);
-              if (runningFree < minFree12) {
-                minFree12 = runningFree;
-                minFreeLabel = `${monthNames[fMonth]} ${fYear}`;
+              const ms = computeAccountingMonthSnapshot(fYear, fMonth, true);
+              const mName = `${monthNames[fMonth]} ${fYear}`;
+              const shortLbl = `${monthNames[fMonth].slice(0, 3)} ${String(fYear).slice(2)}`;
+
+              let simFlexiaAmt = ms.flexiaAmount;
+              let freedFlexiaThisMonth = 0;
+              let flexiaNote = ms.details?.flexiaSource || "";
+              let flexiaJustCleared = false;
+
+              if (simClosesFlexiaNow) {
+                freedFlexiaThisMonth = ms.flexiaAmount;
+                simFlexiaAmt = 0;
+                flexiaNote = ms.flexiaAmount > 0 ? "azzerata da estinzione simulata" : "non attiva";
+              } else if (!ms.hasFlexiaInCal && ms.flexiaAmount > 0 && !acc.flexia.alwaysInBudget) {
+                if (simFlexiaRem <= 0) {
+                  freedFlexiaThisMonth = ms.flexiaAmount;
+                  simFlexiaAmt = 0;
+                  flexiaNote = "debito già estinto nei mesi precedenti";
+                } else if (simFlexiaRem < ms.flexiaAmount) {
+                  freedFlexiaThisMonth = ms.flexiaAmount - simFlexiaRem;
+                  simFlexiaAmt = simFlexiaRem;
+                  simFlexiaRem = 0;
+                  flexiaJustCleared = true;
+                  flexiaNote = "ultima rata ridotta a saldo";
+                } else {
+                  simFlexiaRem -= ms.flexiaAmount;
+                  if (simFlexiaRem <= 0) flexiaJustCleared = true;
+                  flexiaNote = simFlexiaRem <= 0
+                    ? "ultima rata (saldo azzerato!)"
+                    : `residuo dopo rata: € ${formatEuroIt(simFlexiaRem)}`;
+                }
               }
-              if (k === 6) proj6Free = runningFree;
-              if (k === 12) proj12Free = runningFree;
+
+              const totalOutBeforeAcc = ms.taxesOtherTotal + ms.mortgageAmount + simFlexiaAmt + ms.fixedExpensesTotal + ms.variableExpensesTotal;
+              const netBeforeAcc = ms.incomeMonthlyTotal - totalOutBeforeAcc;
+              const netAfterAcc = netBeforeAcc - mon;
+              const prevFree = runningFree;
+              runningFree = prevFree + netAfterAcc;
+              const savedTotal = extraImmSaved + ((k + 1) * mon);
+
+              sumIncome += ms.incomeMonthlyTotal;
+              sumTaxes += ms.taxesOtherTotal;
+              sumTaxEventsCount += (ms.details?.taxItems?.length || 0);
+              sumMortgage += ms.mortgageAmount;
+              sumFlexia += simFlexiaAmt;
+              sumFreedFlexia += freedFlexiaThisMonth;
+              sumFixed += ms.fixedExpensesTotal;
+              sumVariable += ms.variableExpensesTotal;
+
+              (ms.details?.unpricedTaxItems || []).forEach(ut => {
+                allUnpriced.push({ monthLabel: mName, ...ut });
+              });
+
+              const rowObj = {
+                idx: k + 1,
+                year: fYear,
+                month0: fMonth,
+                label: mName,
+                shortLbl,
+                startFree: prevFree,
+                income: ms.incomeMonthlyTotal,
+                taxes: ms.taxesOtherTotal,
+                mortgage: ms.mortgageAmount,
+                flexia: simFlexiaAmt,
+                flexiaNote,
+                flexiaJustCleared,
+                fixed: ms.fixedExpensesTotal,
+                variable: ms.variableExpensesTotal,
+                totalOutBeforeAcc,
+                netBeforeAcc,
+                accMonthly: mon,
+                netAfterAcc,
+                endFree: runningFree,
+                savedTotal,
+                totalWealth: runningFree + savedTotal,
+                details: ms.details || { incomeItems: [], fixedItems: [], variableItems: [], taxItems: [], unpricedTaxItems: [] }
+              };
+              timeline.push(rowObj);
+
+              if (runningFree < minFree) {
+                minFree = runningFree;
+                minFreeLabel = mName;
+                const topTaxes = rowObj.details.taxItems.filter(t => t.amount > 0).slice(0, 2).map(t => t.title).join(", ");
+                minFreeReason = rowObj.taxes > 0
+                  ? `Tasse € ${formatEuroIt(rowObj.taxes)}${topTaxes ? ` (${topTaxes})` : ""}`
+                  : `Flusso mese ${netAfterAcc >= 0 ? "+" : ""}€ ${formatEuroIt(netAfterAcc)}`;
+              }
+              if (!maxOutMonth || totalOutBeforeAcc > maxOutMonth.totalOutBeforeAcc) maxOutMonth = rowObj;
+              if (!bestSurplusMonth || netBeforeAcc > bestSurplusMonth.netBeforeAcc) bestSurplusMonth = rowObj;
             }
 
-            const avgPlannedIn = sumPlannedIncome12 / 12;
-            const avgPlannedOut = (sumPlannedOut12 - sumFreedFlexia12) / 12;
-            const avgPlannedSurplus = avgPlannedIn - avgPlannedOut;
-            const afterImmBank = bankBal - imm;
-            const monthlyLeftAfterAcc = avgPlannedSurplus - mon;
-            const freedFlexiaAvg = sumFreedFlexia12 / 12;
-            const savedMonthly6 = 6 * mon;
-            const savedMonthly12 = 12 * mon;
-            const extraImmSaved = simClosesFlexiaNow ? 0 : imm;
-            const savedAt6 = extraImmSaved + savedMonthly6;
-            const savedAt12 = extraImmSaved + savedMonthly12;
+            const totalPlannedOut = sumTaxes + sumMortgage + sumFlexia + sumFixed + sumVariable;
+            const totalNaturalSurplus = sumIncome - totalPlannedOut;
+            const avgIn = sumIncome / horizon;
+            const avgOut = totalPlannedOut / horizon;
+            const avgSurplus = totalNaturalSurplus / horizon;
+            const avgLeftAfterAcc = avgSurplus - mon;
+            const avgFreedFlexia = sumFreedFlexia / horizon;
+
+            const startPeriodLbl = timeline[0]?.label || "";
+            const endPeriodLbl = timeline[timeline.length - 1]?.label || "";
+            const rowAt3 = timeline[Math.min(2, timeline.length - 1)];
+            const rowAt6 = timeline[Math.min(5, timeline.length - 1)];
+            const rowAt12 = timeline[Math.min(11, timeline.length - 1)];
+            const rowAtEnd = timeline[timeline.length - 1];
+            const negativeMonthsCount = timeline.filter(r => r.endFree < 0).length;
 
             box.innerHTML = `
-              <div class="hint" style="font-size:12.5px; line-height:1.4;">
-                <strong>Base calcolo (prossimi 12 mesi previsti):</strong>
-                Entrate € ${formatEuroIt(avgPlannedIn)}/m − Uscite fisse, Mutuo${simClosesFlexiaNow ? "" : ", Flexia"} &amp; Tasse € ${formatEuroIt(avgPlannedOut)}/m
-                = <strong class="${avgPlannedSurplus >= 0 ? "val-ok" : "val-danger"}">${avgPlannedSurplus >= 0 ? "+" : ""}€ ${formatEuroIt(avgPlannedSurplus)}/m</strong>
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; border-bottom:1px solid var(--border); padding-bottom:6px;">
+                <span style="font-size:12.5px; font-weight:800;">📅 Periodo: ${esc(startPeriodLbl)} → ${esc(endPeriodLbl)} (${horizon} mesi)</span>
+                <span class="hint" style="font-size:12px;">Partenza: Reale € ${formatEuroIt(bankBal)}${imm > 0 ? ` − € ${formatEuroIt(imm)} = <strong>€ ${formatEuroIt(startFreeBal)}</strong>` : ""}</span>
               </div>
-              <div><strong>Saldo Conto Libero Sim. Oggi:</strong> <strong class="${afterImmBank >= 0 ? "val-ok" : "val-danger"}" style="font-variant-numeric:tabular-nums;">€ ${formatEuroIt(afterImmBank)}</strong> <span class="hint">(Conto Reale invariato: € ${formatEuroIt(bankBal)})</span></div>
-              <div><strong>Capacità Media Libera / Mese:</strong> <strong class="${monthlyLeftAfterAcc >= 0 ? "val-ok" : "val-danger"}" style="font-variant-numeric:tabular-nums;">${monthlyLeftAfterAcc >= 0 ? "+" : ""}€ ${formatEuroIt(monthlyLeftAfterAcc)}</strong>${freedFlexiaAvg > 0 ? ` <span class="tag tag-ok">+€ ${formatEuroIt(freedFlexiaAvg)}/m liberati da Flexia</span>` : ""}</div>
-              <div><strong>Tra 6 mesi:</strong> Conto libero <strong>€ ${formatEuroIt(proj6Free)}</strong> • Accantonato <strong>€ ${formatEuroIt(savedAt6)}</strong></div>
-              <div><strong>Tra 12 mesi:</strong> Conto libero <strong>€ ${formatEuroIt(proj12Free)}</strong> • Accantonato <strong>€ ${formatEuroIt(savedAt12)}</strong></div>
-              <div class="hint" style="font-size:12.5px;">📉 Punto minimo stimato sul conto nei prossimi 12 mesi: <strong class="${minFree12 >= 0 ? "val-ok" : "val-danger"}">€ ${formatEuroIt(minFree12)}</strong> (${esc(minFreeLabel)})</div>
+
+              <div class="sim-summary-grid">
+                <div class="sim-kpi-pill">
+                  <span class="lbl">Entrate Medie / Mese</span>
+                  <span class="val val-ok">+€ ${formatEuroIt(avgIn)}</span>
+                  <span class="hint" style="font-size:11.5px;">Tot ${horizon}m: € ${formatEuroIt(sumIncome)}</span>
+                </div>
+                <div class="sim-kpi-pill">
+                  <span class="lbl">Uscite Medie / Mese</span>
+                  <span class="val val-danger">-€ ${formatEuroIt(avgOut)}</span>
+                  <span class="hint" style="font-size:11.5px;">Tot ${horizon}m: € ${formatEuroIt(totalPlannedOut)}</span>
+                </div>
+                <div class="sim-kpi-pill">
+                  <span class="lbl">Margine Prima Accant.</span>
+                  <span class="val ${avgSurplus >= 0 ? "val-ok" : "val-danger"}">${avgSurplus >= 0 ? "+" : ""}€ ${formatEuroIt(avgSurplus)}/m</span>
+                  <span class="hint" style="font-size:11.5px;">Dopo accant.: ${avgLeftAfterAcc >= 0 ? "+" : ""}€ ${formatEuroIt(avgLeftAfterAcc)}/m</span>
+                </div>
+                <div class="sim-kpi-pill">
+                  <span class="lbl">Fine Periodo (${esc(rowAtEnd?.shortLbl || "")})</span>
+                  <span class="val ${(rowAtEnd?.endFree || 0) >= 0 ? "val-ok" : "val-danger"}">€ ${formatEuroIt(rowAtEnd?.endFree || 0)}</span>
+                  <span class="hint" style="font-size:11.5px;">Accantonato: € ${formatEuroIt(rowAtEnd?.savedTotal || 0)}</span>
+                </div>
+              </div>
+
+              <div class="hint" style="font-size:12.5px; line-height:1.5; background:var(--bg-panel); padding:8px 10px; border-radius:9px; border:1px solid var(--border);">
+                <strong>Composizione Uscite (${horizon} mesi):</strong>
+                Mutuo <strong>€ ${formatEuroIt(sumMortgage)}</strong> (€ ${formatEuroIt(sumMortgage / horizon)}/m) •
+                Flexia <strong>€ ${formatEuroIt(sumFlexia)}</strong> (€ ${formatEuroIt(sumFlexia / horizon)}/m${avgFreedFlexia > 0 ? `, risparmiati € ${formatEuroIt(sumFreedFlexia)}` : ""}) •
+                Uscite Fisse <strong>€ ${formatEuroIt(sumFixed)}</strong> (€ ${formatEuroIt(sumFixed / horizon)}/m) •
+                Tasse/Scadenze (<strong>${sumTaxEventsCount}</strong>) <strong>€ ${formatEuroIt(sumTaxes)}</strong> (€ ${formatEuroIt(sumTaxes / horizon)}/m)${sumVariable > 0 ? ` • Una-Tantum <strong>€ ${formatEuroIt(sumVariable)}</strong>` : ""}
+              </div>
+
+              <div style="display:flex; flex-wrap:wrap; gap:8px; font-size:12.5px; align-items:center;">
+                ${horizon > 6 && rowAt6 ? `<span><strong>Tra 6m (${esc(rowAt6.shortLbl)}):</strong> Libero € ${formatEuroIt(rowAt6.endFree)} (Acc. € ${formatEuroIt(rowAt6.savedTotal)})</span>` : (rowAt3 && horizon === 6 ? `<span><strong>Tra 3m (${esc(rowAt3.shortLbl)}):</strong> Libero € ${formatEuroIt(rowAt3.endFree)} (Acc. € ${formatEuroIt(rowAt3.savedTotal)})</span>` : "")}
+                ${horizon === 24 && rowAt12 ? `<span>• <strong>Tra 12m (${esc(rowAt12.shortLbl)}):</strong> Libero € ${formatEuroIt(rowAt12.endFree)} (Acc. € ${formatEuroIt(rowAt12.savedTotal)})</span>` : ""}
+              </div>
+
+              <div class="hint" style="font-size:12.5px; line-height:1.45;">
+                📉 <strong>Punto minimo sul conto:</strong> <strong class="${minFree >= 0 ? "val-ok" : "val-danger"}">€ ${formatEuroIt(minFree)}</strong> (${esc(minFreeLabel)}${minFreeReason ? ` — ${esc(minFreeReason)}` : ""})${negativeMonthsCount > 0 ? ` • <span class="val-danger" style="font-weight:800;">⚠️ ${negativeMonthsCount} ${negativeMonthsCount === 1 ? "mese sotto zero" : "mesi sotto zero"}</span>` : ""}
+                ${allUnpriced.length > 0 ? `<br>🔎 <span class="val-warn" style="font-weight:800;">Verifica dati:</span> ${allUnpriced.length} ${allUnpriced.length === 1 ? "scadenza fiscale ha" : "scadenze fiscali hanno"} importo € 0,00 nei prossimi ${horizon} mesi (${esc(allUnpriced.slice(0, 3).map(u => `${u.title} [${u.monthLabel}]`).join(", "))}${allUnpriced.length > 3 ? "…" : ""}). Controllale nella tabella qui sotto o in <strong>Tasse</strong>.` : ""}
+              </div>
             `;
+
+            if (!detailWrap) return;
+
+            const hasSavings = extraImmSaved > 0 || mon > 0;
+            const chartPts = [
+              { shortLbl: "Start", fullLbl: "Partenza Oggi", free: startFreeBal, total: startFreeBal + extraImmSaved, netFlow: 0 },
+              ...timeline.map(r => ({ shortLbl: r.shortLbl, fullLbl: r.label, free: r.endFree, total: r.totalWealth, netFlow: r.netAfterAcc }))
+            ];
+            const allYVals = [0];
+            chartPts.forEach(p => {
+              allYVals.push(p.free);
+              if (hasSavings) allYVals.push(p.total);
+            });
+            let minY = Math.min(...allYVals);
+            let maxY = Math.max(...allYVals);
+            if (maxY - minY < 100) { maxY += 50; minY -= 50; }
+            const padY = (maxY - minY) * 0.12;
+            const yLo = minY - padY;
+            const yHi = maxY + padY;
+
+            const svgW = 840;
+            const svgH = 225;
+            const padL = 74;
+            const padR = 24;
+            const padT = 22;
+            const padB = 34;
+            const plotW = svgW - padL - padR;
+            const plotH = svgH - padT - padB;
+            const xAt = idx => padL + (chartPts.length <= 1 ? plotW / 2 : (idx / (chartPts.length - 1)) * plotW);
+            const yAt = val => padT + ((yHi - val) / (yHi - yLo)) * plotH;
+            const yZero = yAt(0);
+
+            const freePolyPts = chartPts.map((p, i) => `${xAt(i).toFixed(1)},${yAt(p.free).toFixed(1)}`).join(" ");
+            const totalPolyPts = hasSavings ? chartPts.map((p, i) => `${xAt(i).toFixed(1)},${yAt(p.total).toFixed(1)}`).join(" ") : "";
+            const labelStep = chartPts.length > 15 ? 2 : 1;
+
+            const chartSvg = `
+              <div class="sim-chart-box">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+                  <div>
+                    <strong style="font-size:15px;">📈 Grafico Andamento Simulato (${horizon} mesi)</strong>
+                    <div class="hint" style="font-size:12px;">Mostra mese per mese come varia il saldo del conto${hasSavings ? " rispetto al patrimonio totale con il fondo accantonato" : ""}.</div>
+                  </div>
+                  <div style="display:flex; gap:12px; flex-wrap:wrap; font-size:12px; font-weight:800;">
+                    <span style="color:#38bdf8;">● Conto Libero</span>
+                    ${hasSavings ? `<span style="color:#22c55e;">● Conto + Accantonato</span>` : ""}
+                    <span style="color:#ef4444;">--- Soglia € 0</span>
+                  </div>
+                </div>
+                <svg viewBox="0 0 ${svgW} ${svgH}" style="width:100%; height:auto; display:block; overflow:visible;" role="img" aria-label="Grafico andamento simulazione conto">
+                  <line x1="${padL}" y1="${yAt(maxY).toFixed(1)}" x2="${svgW - padR}" y2="${yAt(maxY).toFixed(1)}" stroke="rgba(148,163,184,0.22)" stroke-width="1" />
+                  <line x1="${padL}" y1="${yAt(minY).toFixed(1)}" x2="${svgW - padR}" y2="${yAt(minY).toFixed(1)}" stroke="rgba(148,163,184,0.22)" stroke-width="1" />
+                  <line x1="${padL}" y1="${yZero.toFixed(1)}" x2="${svgW - padR}" y2="${yZero.toFixed(1)}" stroke="${minY < 0 ? "#ef4444" : "rgba(148,163,184,0.5)"}" stroke-width="${minY < 0 ? "1.6" : "1"}" stroke-dasharray="5,4" />
+                  <text x="${padL - 8}" y="${(yAt(maxY) + 4).toFixed(1)}" text-anchor="end" font-size="11" font-weight="700" fill="currentColor" opacity="0.75">€ ${formatEuroIt(maxY).replace(",00", "")}</text>
+                  <text x="${padL - 8}" y="${(yZero + 4).toFixed(1)}" text-anchor="end" font-size="11" font-weight="800" fill="${minY < 0 ? "#ef4444" : "currentColor"}" opacity="0.85">€ 0</text>
+                  ${minY < -50 ? `<text x="${padL - 8}" y="${(yAt(minY) + 4).toFixed(1)}" text-anchor="end" font-size="11" font-weight="700" fill="#ef4444">€ ${formatEuroIt(minY).replace(",00", "")}</text>` : ""}
+                  ${hasSavings ? `<polyline fill="none" stroke="#22c55e" stroke-width="2.5" stroke-dasharray="6,4" points="${totalPolyPts}" />` : ""}
+                  <polyline fill="none" stroke="#38bdf8" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" points="${freePolyPts}" />
+                  ${chartPts.map((p, i) => {
+                    const cx = xAt(i);
+                    const cy = yAt(p.free);
+                    const dotCol = p.free < 0 ? "#ef4444" : "#38bdf8";
+                    const showLbl = i === 0 || i === chartPts.length - 1 || (i % labelStep === 0);
+                    return `
+                      <g>
+                        <title>${esc(p.fullLbl)}: Conto Libero € ${formatEuroIt(p.free)}${hasSavings ? ` | Conto + Accantonato € ${formatEuroIt(p.total)}` : ""}</title>
+                        <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${i === 0 || i === chartPts.length - 1 ? 4.8 : 3.8}" fill="${dotCol}" stroke="#0f172a" stroke-width="1.2" />
+                        ${hasSavings ? `<circle cx="${cx.toFixed(1)}" cy="${yAt(p.total).toFixed(1)}" r="3" fill="#22c55e" />` : ""}
+                        ${showLbl ? `<text x="${cx.toFixed(1)}" y="${svgH - 10}" text-anchor="middle" font-size="10.5" font-weight="700" fill="currentColor" opacity="0.8">${esc(p.shortLbl)}</text>` : ""}
+                      </g>
+                    `;
+                  }).join("")}
+                </svg>
+              </div>
+            `;
+
+            const filteredTimeline = contiSimFilterMode === "critical"
+              ? timeline.filter(r => r.endFree < 0 || r.netBeforeAcc < 0 || r.taxes > 0 || r.details.unpricedTaxItems.length > 0)
+              : timeline;
+
+            const ledgerHtml = filteredTimeline.length === 0
+              ? `<div class="empty-txt">Nessun mese critico o con scadenze fiscali in questo orizzonte.</div>`
+              : filteredTimeline.map(r => {
+                  const isNegBal = r.endFree < 0;
+                  const isNegFlow = r.netAfterAcc < 0;
+                  const cardCls = isNegBal ? "sim-neg" : (isNegFlow || r.taxes > r.income * 0.4 ? "sim-warn" : "sim-pos");
+                  const isMinMonth = r.label === minFreeLabel;
+                  const isMaxOutMonth = maxOutMonth && r.label === maxOutMonth.label && r.totalOutBeforeAcc > 0;
+
+                  const incNames = r.details.incomeItems.map(i => `${i.title} (€ ${formatEuroIt(i.amount)})`).join(", ");
+                  const taxNamed = r.details.taxItems.slice(0, 4).map(t =>
+                    `${t.title} ${t.amount > 0 ? `€ ${formatEuroIt(t.amount)}` : "⚠️ € 0"}`
+                  ).join(" • ");
+                  const moreTaxesCount = Math.max(0, r.details.taxItems.length - 4);
+
+                  let storyParts = [];
+                  if (r.income > 0) {
+                    storyParts.push(`Entrate per <strong>€ ${formatEuroIt(r.income)}</strong>${incNames ? ` (${esc(incNames)})` : ""}`);
+                  } else {
+                    storyParts.push(`<span class="val-danger">Nessuna entrata prevista</span>`);
+                  }
+                  const obligParts = [];
+                  if (r.mortgage > 0) obligParts.push(`Mutuo € ${formatEuroIt(r.mortgage)}`);
+                  if (r.flexia > 0) obligParts.push(`Flexia € ${formatEuroIt(r.flexia)}`);
+                  else if (r.flexiaNote && simClosesFlexiaNow) obligParts.push(`Flexia € 0 (estinta)`);
+                  if (r.fixed > 0) obligParts.push(`Fisse € ${formatEuroIt(r.fixed)}`);
+                  if (r.variable > 0) obligParts.push(`Una-tantum € ${formatEuroIt(r.variable)}`);
+                  if (obligParts.length > 0) {
+                    storyParts.push(`spese ricorrenti <strong>€ ${formatEuroIt(r.mortgage + r.flexia + r.fixed + r.variable)}</strong> (${esc(obligParts.join(" + "))})`);
+                  }
+                  if (r.details.taxItems.length > 0) {
+                    storyParts.push(`<strong>${r.details.taxItems.length} ${r.details.taxItems.length === 1 ? "scadenza" : "scadenze"} Tasse</strong> per <strong>€ ${formatEuroIt(r.taxes)}</strong>${taxNamed ? `: ${esc(taxNamed)}${moreTaxesCount > 0 ? ` (+altre ${moreTaxesCount})` : ""}` : ""}`);
+                  } else {
+                    storyParts.push(`nessuna tassa in calendario`);
+                  }
+
+                  const storyEnd = r.netBeforeAcc >= 0
+                    ? `Avanzo del mese prima dell'accantonamento: <strong class="val-ok">+€ ${formatEuroIt(r.netBeforeAcc)}</strong>.`
+                    : `Disavanzo del mese prima dell'accantonamento: <strong class="val-danger">€ ${formatEuroIt(r.netBeforeAcc)}</strong> (coperto attingendo dal saldo precedente).`;
+
+                  return `
+                    <div class="sim-month-card ${cardCls}">
+                      <div class="sim-month-head">
+                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                          <strong style="font-size:16px;">${r.idx}. ${esc(r.label)}</strong>
+                          ${isNegBal ? `<span class="tag tag-danger">🔴 Conto sotto zero</span>` : (r.netAfterAcc >= 0 ? `<span class="tag tag-ok">📈 Mese in attivo</span>` : `<span class="tag tag-warn">📉 Mese in calo</span>`)}
+                          ${isMinMonth ? `<span class="tag tag-danger">Punto minimo</span>` : ""}
+                          ${isMaxOutMonth && !isMinMonth ? `<span class="tag tag-warn">Picco spese</span>` : ""}
+                          ${r.flexiaJustCleared ? `<span class="tag tag-ok">🎉 Flexia estinta</span>` : ""}
+                          ${r.details.unpricedTaxItems.length > 0 ? `<span class="tag tag-warn">⚠️ ${r.details.unpricedTaxItems.length} senza €</span>` : ""}
+                        </div>
+                        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; font-variant-numeric:tabular-nums;">
+                          <span class="hint" style="font-size:12.5px;">Flusso netto: <strong class="${r.netAfterAcc >= 0 ? "val-ok" : "val-danger"}">${r.netAfterAcc >= 0 ? "+" : ""}€ ${formatEuroIt(r.netAfterAcc)}</strong></span>
+                          <span style="font-size:16px; font-weight:900;">Fine Mese: <span class="${isNegBal ? "val-danger" : "val-ok"}">€ ${formatEuroIt(r.endFree)}</span></span>
+                        </div>
+                      </div>
+
+                      <div class="sim-eq-strip">
+                        <span class="sim-eq-chip">Partenza € ${formatEuroIt(r.startFree)}</span>
+                        <span>+</span>
+                        <span class="sim-eq-chip val-ok">Entrate € ${formatEuroIt(r.income)}</span>
+                        <span>−</span>
+                        <span class="sim-eq-chip val-danger">Rate/Fisse € ${formatEuroIt(r.mortgage + r.flexia + r.fixed + r.variable)}</span>
+                        <span>−</span>
+                        <span class="sim-eq-chip ${r.taxes > 0 ? "val-danger" : ""}">Tasse € ${formatEuroIt(r.taxes)}</span>
+                        ${r.accMonthly > 0 ? `<span>−</span><span class="sim-eq-chip">Accant. € ${formatEuroIt(r.accMonthly)}</span>` : ""}
+                        <span>=</span>
+                        <span class="sim-eq-chip ${isNegBal ? "val-danger" : "val-ok"}" style="font-weight:900;">€ ${formatEuroIt(r.endFree)}</span>
+                        ${r.savedTotal > 0 ? `<span class="hint" style="font-size:12px;">(Fondo accantonato: <strong>€ ${formatEuroIt(r.savedTotal)}</strong>)</span>` : ""}
+                      </div>
+
+                      <div class="hint" style="font-size:12.5px; line-height:1.45;">
+                        <strong>Cosa succede:</strong> ${storyParts.join("; ")}. ${storyEnd}${r.accMonthly > 0 ? ` Accantonando € ${formatEuroIt(r.accMonthly)}, la variazione netta sul conto è <strong class="${r.netAfterAcc >= 0 ? "val-ok" : "val-danger"}">${r.netAfterAcc >= 0 ? "+" : ""}€ ${formatEuroIt(r.netAfterAcc)}</strong>.` : ""}
+                      </div>
+
+                      <details class="sim-month-details">
+                        <summary>🔍 Verifica voci esatte di ${esc(r.label)} (${r.details.incomeItems.length} entrate • ${r.details.taxItems.length} tasse • Mutuo/Flexia/Fisse)</summary>
+                        <div class="sim-detail-cols">
+                          <div class="sim-detail-col">
+                            <strong style="font-size:12px; text-transform:uppercase; color:var(--muted);">💵 Entrate &amp; Spese Ricorrenti</strong>
+                            ${
+                              r.details.incomeItems.length === 0
+                                ? `<div class="sim-detail-line"><span>Nessuna entrata attiva</span><span class="val-danger">€ 0,00</span></div>`
+                                : r.details.incomeItems.map(inc => `
+                                    <div class="sim-detail-line">
+                                      <span>+ ${esc(inc.title)}${inc.frequency === "yearly" ? ` <span class="hint">(annuale € ${formatEuroIt(inc.rawAmount)} ÷12)</span>` : (inc.frequency === "one_time" ? ` <span class="hint">(una-tantum ${esc(inc.note)})</span>` : "")}</span>
+                                      <strong class="val-ok">+€ ${formatEuroIt(inc.amount)}</strong>
+                                    </div>
+                                  `).join("")
+                            }
+                            ${r.mortgage > 0 || acc.mortgage.enabled ? `
+                              <div class="sim-detail-line">
+                                <span>− ${esc(acc.mortgage.name || "Mutuo")} <span class="hint">(${esc(r.details.mortgageSource || "")})</span></span>
+                                <strong class="${r.mortgage > 0 ? "val-danger" : ""}">-€ ${formatEuroIt(r.mortgage)}</strong>
+                              </div>
+                            ` : ""}
+                            <div class="sim-detail-line">
+                              <span>− ${esc(acc.flexia.name || "Carta Flexia")} <span class="hint">(${esc(r.flexiaNote || r.details.flexiaSource || "")})</span></span>
+                              <strong class="${r.flexia > 0 ? "val-danger" : "val-ok"}">${r.flexia > 0 ? `-€ ${formatEuroIt(r.flexia)}` : "€ 0,00"}</strong>
+                            </div>
+                            ${r.details.fixedItems.map(fx => `
+                              <div class="sim-detail-line">
+                                <span>− ${esc(fx.title)}${fx.note ? ` <span class="hint">(${esc(fx.note)})</span>` : ""}</span>
+                                <strong class="val-danger">-€ ${formatEuroIt(fx.amount)}</strong>
+                              </div>
+                            `).join("")}
+                            ${r.details.variableItems.map(vx => `
+                              <div class="sim-detail-line">
+                                <span>− Una-tantum ${esc(vx.title)} (${esc(formatItDate(vx.date))})</span>
+                                <strong class="val-danger">-€ ${formatEuroIt(vx.amount)}</strong>
+                              </div>
+                            `).join("")}
+                          </div>
+
+                          <div class="sim-detail-col">
+                            <strong style="font-size:12px; text-transform:uppercase; color:var(--muted);">💶 Scadenze su Tasse_CoseDaPagare (${r.details.taxItems.length})</strong>
+                            ${
+                              r.details.taxItems.length === 0
+                                ? `<div class="sim-detail-line"><span class="hint">Nessuna tassa/scadenza in questo mese.</span><strong>€ 0,00</strong></div>`
+                                : r.details.taxItems.map(tx => `
+                                    <div class="sim-detail-line">
+                                      <span>${esc(formatItDate(tx.date).slice(0, 5))} • ${esc(tx.title)}${tx.paid ? ` <span class="tag tag-ok" style="padding:1px 5px; font-size:10px;">Pagata</span>` : ""}${tx.amount <= 0 ? ` <span class="tag tag-warn" style="padding:1px 5px; font-size:10px;">Senza €</span>` : ""}</span>
+                                      <strong class="${tx.amount > 0 ? "val-danger" : "val-warn"}">${tx.amount > 0 ? `-€ ${formatEuroIt(tx.amount)}` : "€ 0,00"}</strong>
+                                    </div>
+                                  `).join("")
+                            }
+                          </div>
+                        </div>
+                      </details>
+                    </div>
+                  `;
+                }).join("");
+
+            detailWrap.innerHTML = `
+              ${chartSvg}
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+                <div>
+                  <strong style="font-size:16px;">📋 Cronoprogramma Dettagliato Mese per Mese</strong>
+                  <div class="hint" style="font-size:12.5px;">Controlla ogni entrata, rata e scadenza fiscale per verificare subito se mancano importi o ci sono anomalie.</div>
+                </div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                  <button type="button" class="btn btn-xs ${contiSimFilterMode === "all" ? "btn-primary" : ""}" id="contiSimFilterAllBtn">Tutti (${timeline.length})</button>
+                  <button type="button" class="btn btn-xs ${contiSimFilterMode === "critical" ? "btn-primary" : ""}" id="contiSimFilterCritBtn">Solo Tasse / Calo</button>
+                  <button type="button" class="btn btn-xs" id="contiSimExpandAllBtn">▾ Espandi Voci</button>
+                  <button type="button" class="btn btn-xs" id="contiSimCollapseAllBtn">▴ Comprimi</button>
+                </div>
+              </div>
+              <div style="display:flex; flex-direction:column; gap:8px;">
+                ${ledgerHtml}
+              </div>
+            `;
+
+            document.getElementById("contiSimFilterAllBtn")?.addEventListener("click", () => {
+              contiSimFilterMode = "all";
+              renderContiSimulatorOutput();
+            });
+            document.getElementById("contiSimFilterCritBtn")?.addEventListener("click", () => {
+              contiSimFilterMode = "critical";
+              renderContiSimulatorOutput();
+            });
+            document.getElementById("contiSimExpandAllBtn")?.addEventListener("click", () => {
+              detailWrap.querySelectorAll("details.sim-month-details").forEach(d => { d.open = true; });
+            });
+            document.getElementById("contiSimCollapseAllBtn")?.addEventListener("click", () => {
+              detailWrap.querySelectorAll("details.sim-month-details").forEach(d => { d.open = false; });
+            });
           }
           renderContiSimulatorOutput();
 
@@ -13271,6 +13856,19 @@
             contiSimClosesFlexia = false;
             if (simImmInp) simImmInp.value = "0.00";
             if (simMonthInp) simMonthInp.value = "0.00";
+            renderContiSimulatorOutput();
+          });
+          bodyEl.querySelectorAll(".conti-sim-horizon-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+              contiSimHorizonMonths = parseInt(btn.dataset.horizon, 10) || 12;
+              bodyEl.querySelectorAll(".conti-sim-horizon-btn").forEach(b => b.classList.toggle("btn-primary", b === btn));
+              renderContiSimulatorOutput();
+            });
+          });
+          document.getElementById("contiSimIncludeCurBtn")?.addEventListener("click", (ev) => {
+            contiSimIncludeCurrent = !contiSimIncludeCurrent;
+            ev.currentTarget.classList.toggle("btn-primary", contiSimIncludeCurrent);
+            ev.currentTarget.textContent = contiSimIncludeCurrent ? `✓ Da ${mLabel}` : "Inizio: Mese Succ.";
             renderContiSimulatorOutput();
           });
 
@@ -16196,7 +16794,10 @@
           state.financePin = DEFAULT_FINANCE_PIN;
         }
         const pinTaxSaveChk = document.getElementById("setPinProtectTaxesChk");
-        if (pinTaxSaveChk) state.pinProtectTaxes = Boolean(pinTaxSaveChk.checked);
+        if (pinTaxSaveChk) {
+          state.pinProtectTaxes = Boolean(pinTaxSaveChk.checked);
+          state.pinProtectTaxesPolicy = 2;
+        }
         applyAutoBackupFormIntoState();
         const fsSliderSave = document.getElementById("setFontScaleSlider");
         if (fsSliderSave) {
