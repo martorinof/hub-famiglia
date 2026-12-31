@@ -12163,45 +12163,78 @@
                 <h3 class="card-title">🎯 Obiettivi Previsti &amp; Piano Accumulo</h3>
                 <button class="btn btn-sm btn-primary" id="contiAddGoalBtn" type="button">+ Nuovo Obiettivo</button>
               </div>
+              <div class="hint" style="font-size:13.5px; margin-bottom:10px; line-height:1.45;">
+                <strong>Capacità di Accumulo Media (${contabilitaViewYear}):</strong>
+                <span class="${isAvgSurplusPos ? "val-ok" : "val-danger"}" style="font-weight:900;">${annual.avgSurplusMonthly >= 0 ? "+" : ""}€ ${formatEuroIt(annual.avgSurplusMonthly)}/mese</span>
+                (€ ${formatEuroIt(annual.surplusAnnual)}/anno)
+                ${snap.incomeMonthlyTotal <= 0 ? `• 💡 <em>Inserisci le Entrate (Stipendio/Assegni) qui sopra per calcolare le date sugli obiettivi di risparmio.</em>` : ""}
+              </div>
               <div class="list-box" style="max-height:none; overflow-y:visible;">
                 ${
                   acc.goals.length === 0
                     ? `<div class="empty-txt">Nessun obiettivo salvato. Aggiungi un obiettivo di risparmio o estinzione!</div>`
                     : acc.goals.map(g => {
-                        const target = Math.max(1, Number(g.targetAmount) || 1);
-                        const saved = Math.max(0, Number(g.savedAmount) || 0);
-                        const missing = Math.max(0, target - saved);
+                        const isFlexiaGoal = g.id === "goal_flexia" || /\bflexia\b/i.test(String(g.title || ""));
+                        const target = isFlexiaGoal
+                          ? Math.max(flexiaLimit, flexiaUsed, 1)
+                          : Math.max(1, Number(g.targetAmount) || 1);
+                        const saved = isFlexiaGoal
+                          ? Math.max(0, target - flexiaUsed)
+                          : Math.max(0, Number(g.savedAmount) || 0);
+                        const missing = isFlexiaGoal
+                          ? flexiaUsed
+                          : Math.max(0, target - saved);
                         const pct = Math.min(100, Math.round((saved / target) * 100));
                         const dedicated = Math.max(0, Number(g.monthlyAllocation) || 0);
-                        const rateUsed = dedicated > 0 ? dedicated : Math.max(0, annual.avgSurplusMonthly);
+                        const rateUsed = dedicated > 0
+                          ? dedicated
+                          : (isFlexiaGoal
+                              ? (flexiaRata > 0 ? flexiaRata : Math.max(0, annual.avgSurplusMonthly))
+                              : Math.max(0, annual.avgSurplusMonthly));
+                        const rateSourceLbl = dedicated > 0
+                          ? "(quota dedicata)"
+                          : (isFlexiaGoal && flexiaRata > 0 ? "(rata Flexia impostata)" : "(accumulo medio annuo)");
                         const monthsNeeded = missing <= 0 ? 0 : (rateUsed > 0 ? Math.ceil(missing / rateUsed) : Infinity);
                         const etaLabel = missing <= 0
-                          ? "✅ Raggiunto!"
+                          ? (isFlexiaGoal ? "✅ Carta Flexia azzerata!" : "✅ Raggiunto!")
                           : (Number.isFinite(monthsNeeded)
                               ? (() => {
                                   const dt = new Date(contabilitaViewYear, contabilitaViewMonth + monthsNeeded, 1);
                                   return `Previsto in ${monthsNeeded} ${monthsNeeded === 1 ? "mese" : "mesi"} (${monthNames[dt.getMonth()]} ${dt.getFullYear()})`;
                                 })()
-                              : "Inserisci entrate / quota mensile per stimare la data");
+                              : "Inserisci entrate / rata o quota mensile per stimare la data");
+                        const extraSurplus = isFlexiaGoal && missing > 0 && annual.avgSurplusMonthly > 0
+                          ? annual.avgSurplusMonthly
+                          : 0;
+                        const combinedRate = rateUsed + extraSurplus;
+                        const fastMonths = extraSurplus > 0 && combinedRate > 0 ? Math.ceil(missing / combinedRate) : 0;
+                        const fastEtaHtml = extraSurplus > 0 && fastMonths > 0 && fastMonths < monthsNeeded
+                          ? (() => {
+                              const dtFast = new Date(contabilitaViewYear, contabilitaViewMonth + fastMonths, 1);
+                              return `<div class="hint" style="font-size:12.5px;">⚡ Usando anche l'accumulo medio (+€ ${formatEuroIt(extraSurplus)}/m → totale € ${formatEuroIt(combinedRate)}/m): estinzione in <strong>${fastMonths} ${fastMonths === 1 ? "mese" : "mesi"}</strong> (${esc(monthNames[dtFast.getMonth()])} ${dtFast.getFullYear()}).</div>`;
+                            })()
+                          : "";
                         return `
-                          <div class="item-row" style="flex-direction:column; align-items:stretch; gap:8px; border-left:5px solid #6366f1;">
+                          <div class="item-row" style="flex-direction:column; align-items:stretch; gap:8px; border-left:5px solid ${isFlexiaGoal ? "#ec4899" : "#6366f1"};">
                             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-                              <div>
+                              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                                 <strong style="font-size:18px;">${esc(g.title)}</strong>
-                                ${g.notes ? `<span class="hint" style="font-size:13px;"> • ${esc(g.notes)}</span>` : ""}
+                                ${isFlexiaGoal ? `<span class="tag tag-muted">🔗 Sincronizzato con Carta Flexia</span>` : ""}
+                                ${g.notes ? `<span class="hint" style="font-size:13px;">• ${esc(g.notes)}</span>` : ""}
                               </div>
                               <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-                                <span class="badge">€ ${formatEuroIt(saved)} / € ${formatEuroIt(target)} (${pct}%)</span>
-                                <button type="button" class="btn btn-xs conti-goal-addsave" data-id="${g.id}">+ € Accantona</button>
+                                <span class="badge">${isFlexiaGoal ? "Libero" : "Accant."}: € ${formatEuroIt(saved)} / € ${formatEuroIt(target)} (${pct}%)</span>
+                                <button type="button" class="btn btn-xs conti-goal-addsave" data-id="${g.id}">${isFlexiaGoal ? "➖ Riduci Debito" : "+ € Accantona"}</button>
                                 <button type="button" class="btn btn-xs conti-goal-edit" data-id="${g.id}">✏️</button>
                                 <button type="button" class="x-btn conti-goal-del" data-id="${g.id}">&times;</button>
                               </div>
                             </div>
-                            <div class="fin-progress-track"><div class="fin-progress-fill" style="width:${pct}%;"></div></div>
+                            <div class="fin-progress-track"><div class="fin-progress-fill" style="width:${pct}%; background:${isFlexiaGoal && missing > 0 ? "#ec4899" : (missing <= 0 ? "#22c55e" : "var(--accent)")};"></div></div>
                             <div class="hint" style="font-size:13px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;">
-                              <span>Mancano: <strong>€ ${formatEuroIt(missing)}</strong> • Ritmo: <strong>€ ${formatEuroIt(rateUsed)}/mese</strong> ${dedicated > 0 ? "(quota dedicata)" : "(accumulo medio annuo)"}</span>
+                              <span>${isFlexiaGoal ? "Debito residuo da estinguere" : "Mancano"}: <strong>€ ${formatEuroIt(missing)}</strong> • Ritmo: <strong>€ ${formatEuroIt(rateUsed)}/mese</strong> ${rateSourceLbl}</span>
                               <strong>${esc(etaLabel)}</strong>
                             </div>
+                            ${fastEtaHtml}
                           </div>
                         `;
                       }).join("")
@@ -12499,16 +12532,21 @@
             btn.addEventListener("click", () => {
               const g = acc.goals.find(x => x.id === btn.dataset.id);
               if (!g) return;
+              const isFlexiaGoal = g.id === "goal_flexia" || /\bflexia\b/i.test(String(g.title || ""));
               openTouchAddModal({
-                title: `🎯 Accantona per: ${g.title}`,
-                html: `<div class="field full"><span class="lbl">Importo da aggiungere (€)</span><input class="input" id="tmGlAddVal" type="number" step="10" min="0" placeholder="Es. 200.00" style="font-size:24px; font-weight:900;" /></div>`,
+                title: isFlexiaGoal ? `💳 Riduci Debito Flexia` : `🎯 Accantona per: ${g.title}`,
+                html: `<div class="field full"><span class="lbl">${isFlexiaGoal ? "Importo rimborsato (€ da scalare dal debito Flexia)" : "Importo da aggiungere (€)"}</span><input class="input" id="tmGlAddVal" type="number" step="10" min="0" placeholder="Es. 200.00" style="font-size:24px; font-weight:900;" /></div>`,
                 onConfirm: (b) => {
                   const v = Math.max(0, parseFloat(b.querySelector("#tmGlAddVal").value) || 0);
                   if (v <= 0) return;
-                  g.savedAmount = Math.max(0, (Number(g.savedAmount) || 0) + v);
+                  if (isFlexiaGoal) {
+                    acc.flexia.usedBalance = Math.max(0, (Number(acc.flexia.usedBalance) || 0) - v);
+                  } else {
+                    g.savedAmount = Math.max(0, (Number(g.savedAmount) || 0) + v);
+                  }
                   save();
                   openPageSheet("contabilita");
-                  toast(`Accantonati € ${formatEuroIt(v)}!`);
+                  toast(isFlexiaGoal ? `Scalati € ${formatEuroIt(v)} dal debito Flexia!` : `Accantonati € ${formatEuroIt(v)}!`);
                 }
               });
             });
