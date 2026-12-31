@@ -4744,7 +4744,8 @@
               id: typeof x.id === "string" && x.id.trim() ? x.id.trim() : `inc_${uid()}`,
               name: x.name.trim(),
               amount: Math.max(0, Number(x.amount) || 0),
-              frequency: x.frequency === "yearly" ? "yearly" : "monthly",
+              frequency: ["monthly", "yearly", "one_time"].includes(x.frequency) ? x.frequency : "monthly",
+              onceDate: /^\d{4}-\d{2}-\d{2}$/.test(String(x.onceDate || "")) ? String(x.onceDate) : "",
               active: x.active !== false,
               notes: typeof x.notes === "string" ? x.notes.trim() : "",
               startYm: /^\d{4}-\d{2}$/.test(String(x.startYm || "")) ? String(x.startYm) : "",
@@ -7844,6 +7845,22 @@
 
       function getEffectiveRecurringItemInfo(item, ymKey) {
         if (!item) return { amount: 0, activeInMonth: false, note: "" };
+        if (item.frequency === "one_time") {
+          const onceDate = /^\d{4}-\d{2}-\d{2}$/.test(String(item.onceDate || "")) ? String(item.onceDate) : "";
+          const onceYm = onceDate ? onceDate.slice(0, 7) : "";
+          if (onceYm && onceYm === ymKey) {
+            return {
+              amount: Math.max(0, Number(item.amount) || 0),
+              activeInMonth: true,
+              note: formatItDate(onceDate)
+            };
+          }
+          return {
+            amount: 0,
+            activeInMonth: false,
+            note: onceDate ? `solo ${formatItDate(onceDate)}` : "una-tantum"
+          };
+        }
         if (item.startYm && ymKey < item.startYm) {
           return { amount: 0, activeInMonth: false, note: `inizia ${item.startYm.slice(5)}/${item.startYm.slice(0, 4)}` };
         }
@@ -12397,27 +12414,30 @@
             <div class="fin-split-grid">
               <div class="card" style="margin-bottom:0; overflow:visible;">
                 <div class="card-head">
-                  <h3 class="card-title">💵 Entrate Ricorrenti (${acc.incomes.length})</h3>
+                  <h3 class="card-title">💵 Entrate (${acc.incomes.length})</h3>
                   <button class="btn btn-sm btn-primary" id="contiAddIncomeBtn" type="button">+ Nuova Entrata</button>
                 </div>
                 <div class="list-box" style="max-height:none; overflow-y:visible;">
                   ${
                     acc.incomes.length === 0
-                      ? `<div class="empty-txt">Nessuna entrata configurata. Premi <strong>+ Nuova Entrata</strong> per aggiungere stipendio o assegni familiari.</div>`
+                      ? `<div class="empty-txt">Nessuna entrata configurata. Premi <strong>+ Nuova Entrata</strong> per aggiungere stipendio, assegni, tredicesima o regali/bonifici una-tantum.</div>`
                       : acc.incomes.map(inc => {
                           const eff = getEffectiveRecurringItemInfo(inc, activeYmKey);
                           const isInactiveThisMonth = !inc.active || !eff.activeInMonth;
+                          const freqTag = inc.frequency === "one_time"
+                            ? "Una-Tantum"
+                            : (inc.frequency === "yearly" ? "Annuale ÷12" : "Mensile");
                           return `
                             <div class="item-row" style="border-left:5px solid ${!isInactiveThisMonth ? "#22c55e" : "#64748b"};">
                               <div class="item-left" style="flex-wrap:wrap;">
                                 <input type="checkbox" class="conti-inc-active" data-id="${inc.id}" ${inc.active ? "checked" : ""} title="Attiva o sospendi entrata" />
-                                <span class="tag ${!isInactiveThisMonth ? "tag-ok" : "tag-muted"}">${inc.frequency === "yearly" ? "Annuale ÷12" : "Mensile"}</span>
+                                <span class="tag ${!isInactiveThisMonth ? "tag-ok" : "tag-muted"}">${freqTag}</span>
                                 <span class="item-txt ${isInactiveThisMonth ? "done" : ""}">${esc(inc.name)}</span>
                                 ${eff.note ? `<span class="tag tag-muted">${esc(eff.note)}</span>` : ""}
                                 ${inc.notes ? `<span class="hint" style="font-size:12.5px;">• ${esc(inc.notes)}</span>` : ""}
                               </div>
                               <div style="display:flex; gap:6px; align-items:center;">
-                                <strong style="font-size:17px; font-variant-numeric:tabular-nums;">€ ${formatEuroIt(eff.amount)}${inc.frequency === "yearly" ? `/anno (€ ${formatEuroIt(eff.amount / 12)}/m)` : ""}</strong>
+                                <strong style="font-size:17px; font-variant-numeric:tabular-nums;">€ ${formatEuroIt(eff.amount)}${inc.frequency === "yearly" && eff.activeInMonth ? `/anno (€ ${formatEuroIt(eff.amount / 12)}/m)` : ""}</strong>
                                 <button type="button" class="btn btn-xs conti-inc-edit" data-id="${inc.id}">✏️</button>
                                 <button type="button" class="x-btn conti-inc-del" data-id="${inc.id}">&times;</button>
                               </div>
@@ -12868,15 +12888,43 @@
           });
 
           function openIncomeModal(existing) {
-            const effCur = existing ? getEffectiveRecurringItemInfo(existing, activeYmKey).amount : 0;
-            const item = existing || { id: "", name: "", amount: 0, frequency: "monthly", active: true, notes: "", startYm: "" };
+            const defaultOnceDate = (contabilitaViewYear === curYear && contabilitaViewMonth === curMonth)
+              ? isoDate(nowDt)
+              : `${contabilitaViewYear}-${String(contabilitaViewMonth + 1).padStart(2, "0")}-15`;
+            const isExistingOneTime = existing?.frequency === "one_time";
+            const effCur = existing
+              ? (isExistingOneTime ? (Number(existing.amount) || 0) : getEffectiveRecurringItemInfo(existing, activeYmKey).amount)
+              : 0;
+            const item = existing || { id: "", name: "", amount: 0, frequency: "monthly", onceDate: defaultOnceDate, active: true, notes: "", startYm: "" };
+            const incPresets = [
+              { lbl: "💼 Stipendio", name: "Stipendio", freq: "monthly" },
+              { lbl: "🎄 Tredicesima", name: "Tredicesima", freq: "one_time" },
+              { lbl: "🏦 Bonifico", name: "Bonifico", freq: "one_time" },
+              { lbl: "🎁 Regalo", name: "Regalo / Mamma", freq: "one_time" }
+            ];
             openTouchAddModal({
               title: existing ? "✏️ Modifica Entrata" : "💵 Nuova Entrata",
               html: `
-                <div class="field full"><span class="lbl">Descrizione (es. Stipendio, Assegni Familiari)</span><input class="input" id="tmIncName" type="text" value="${esc(item.name)}" placeholder="Es. Stipendio" /></div>
+                ${
+                  !existing
+                    ? `<div class="field full"><div class="quick-chips-row">${incPresets.map(p => `<button type="button" class="btn btn-xs conti-inc-preset" data-name="${esc(p.name)}" data-freq="${p.freq}">${esc(p.lbl)}</button>`).join("")}</div></div>`
+                    : ""
+                }
+                <div class="field full"><span class="lbl">Descrizione (es. Stipendio, Tredicesima, Bonifico, Regalo)</span><input class="input" id="tmIncName" type="text" value="${esc(item.name)}" placeholder="Es. Tredicesima o Bonifico" /></div>
                 <div class="field"><span class="lbl">Importo (€)</span><input class="input" id="tmIncAmt" type="text" inputmode="decimal" value="${(Number(existing ? effCur : item.amount) || 0).toFixed(2)}" /></div>
-                <div class="field"><span class="lbl">Frequenza</span><select class="select" id="tmIncFreq"><option value="monthly" ${item.frequency !== "yearly" ? "selected" : ""}>Mensile (€/mese)</option><option value="yearly" ${item.frequency === "yearly" ? "selected" : ""}>Annuale (÷ 12)</option></select></div>
-                <div class="field full">
+                <div class="field">
+                  <span class="lbl">Ricorrenza</span>
+                  <select class="select" id="tmIncFreq">
+                    <option value="monthly" ${item.frequency === "monthly" ? "selected" : ""}>Mensile (€/mese)</option>
+                    <option value="one_time" ${item.frequency === "one_time" ? "selected" : ""}>Una-Tantum (solo nel mese/data)</option>
+                    <option value="yearly" ${item.frequency === "yearly" ? "selected" : ""}>Annuale spalmata (÷ 12)</option>
+                  </select>
+                </div>
+                <div class="field full" id="tmIncOnceDateWrap" style="display:${item.frequency === "one_time" ? "flex" : "none"};">
+                  <span class="lbl">Data incasso Una-Tantum (conta solo in questo mese, senza dividere per 12)</span>
+                  <input class="input" id="tmIncOnceDate" type="date" value="${esc(item.onceDate || defaultOnceDate)}" />
+                </div>
+                <div class="field full" id="tmIncScopeWrap" style="display:${item.frequency === "one_time" ? "none" : "flex"};">
                   <span class="lbl">${existing ? "Applica nuovo importo:" : "Valida a partire da:"}</span>
                   <select class="select" id="tmIncScope">
                     ${
@@ -12895,10 +12943,34 @@
                 </div>
                 <div class="field full"><span class="lbl">Note (opzionale)</span><input class="input" id="tmIncNotes" type="text" value="${esc(item.notes || "")}" /></div>
               `,
+              onMount: (b) => {
+                const freqSel = b.querySelector("#tmIncFreq");
+                const onceWrap = b.querySelector("#tmIncOnceDateWrap");
+                const scopeWrap = b.querySelector("#tmIncScopeWrap");
+                const syncFreqFields = () => {
+                  const isOne = freqSel?.value === "one_time";
+                  if (onceWrap) onceWrap.style.display = isOne ? "flex" : "none";
+                  if (scopeWrap) scopeWrap.style.display = isOne ? "none" : "flex";
+                };
+                freqSel?.addEventListener("change", syncFreqFields);
+                b.querySelectorAll(".conti-inc-preset").forEach(btn => {
+                  btn.addEventListener("click", () => {
+                    const nInp = b.querySelector("#tmIncName");
+                    if (nInp) nInp.value = btn.dataset.name || "";
+                    if (freqSel && btn.dataset.freq) freqSel.value = btn.dataset.freq;
+                    syncFreqFields();
+                    b.querySelector("#tmIncAmt")?.focus();
+                  });
+                });
+              },
               onConfirm: (b) => {
                 const name = b.querySelector("#tmIncName").value.trim();
                 const amt = Math.max(0, parseEuroInput(b.querySelector("#tmIncAmt").value));
-                const freq = b.querySelector("#tmIncFreq").value === "yearly" ? "yearly" : "monthly";
+                const rawFreq = b.querySelector("#tmIncFreq").value;
+                const freq = ["monthly", "yearly", "one_time"].includes(rawFreq) ? rawFreq : "monthly";
+                const onceDate = /^\d{4}-\d{2}-\d{2}$/.test(b.querySelector("#tmIncOnceDate")?.value || "")
+                  ? b.querySelector("#tmIncOnceDate").value
+                  : defaultOnceDate;
                 const scope = b.querySelector("#tmIncScope")?.value || "all";
                 const notes = b.querySelector("#tmIncNotes").value.trim();
                 if (!name) { toast("Inserisci una descrizione."); return false; }
@@ -12909,23 +12981,33 @@
                   target.name = name;
                   target.frequency = freq;
                   target.notes = notes;
-                  applyRecurringAmountEdit(target, amt, scope, activeYmKey);
+                  if (freq === "one_time") {
+                    target.amount = amt;
+                    target.onceDate = onceDate;
+                    target.startYm = "";
+                    target.history = [];
+                    target.singleOverrides = {};
+                  } else {
+                    target.onceDate = "";
+                    applyRecurringAmountEdit(target, amt, scope, activeYmKey);
+                  }
                 } else {
                   curAcc.incomes.push({
                     id: `inc_${uid()}`,
                     name,
                     amount: amt,
                     frequency: freq,
+                    onceDate: freq === "one_time" ? onceDate : "",
                     active: true,
                     notes,
-                    startYm: scope === "from_month" ? activeYmKey : "",
+                    startYm: (freq !== "one_time" && scope === "from_month") ? activeYmKey : "",
                     history: [],
                     singleOverrides: {}
                   });
                 }
                 save();
                 openPageSheet("contabilita");
-                toast("Entrata salvata.");
+                toast(freq === "one_time" ? "Entrata una-tantum salvata." : "Entrata salvata.");
               }
             });
           }
