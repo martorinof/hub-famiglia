@@ -7605,7 +7605,10 @@
       let taxViewMonth = new Date().getMonth();
       let taxViewMode = "month"; // "month" | "year"
       let taxYearScope = "full"; // "full" | "ytd"
-      let taxCategoryFilter = "all"; // "all" | "auto_moto" | "irpef" | "imu" | "irpef_imu" | "casa_utenze" | "altro"
+      let taxCategoryFilter = "all"; // "all" | "auto_moto" | "irpef" | "imu" | "irpef_imu" | "casa_utenze" | "condominio_avola" | "altro"
+      let taxSearchQuery = "";
+      let taxSearchAllYears = false;
+      let taxChecklistOpen = false;
 
       const TAX_CATEGORIES = [
         { key: "all", label: "Tutte", icon: "📋" },
@@ -7614,6 +7617,7 @@
         { key: "imu", label: "IMU", icon: "🏠" },
         { key: "irpef_imu", label: "IRPEF + IMU", icon: "🏛️" },
         { key: "casa_utenze", label: "Acqua, TARI & Fognatura", icon: "💧" },
+        { key: "condominio_avola", label: "Condominio & Avola", icon: "🏢" },
         { key: "altro", label: "Altro", icon: "📌" }
       ];
 
@@ -7628,9 +7632,12 @@
         if (/\b(acqua|tari|spazzatur\w*|rifiut\w*|immondizi\w*|fognatur\w*|fogna|idrico|depurazion\w*|nettezza\s*urbana)\b/i.test(txt)) {
           return "casa_utenze";
         }
+        if (/\b(condomini\w*|basso\s*commerciale|avola|presenz\w*|alloggiat\w*|casa\s*vacanz\w*|tassa\s*soggiorno)\b/i.test(txt)) {
+          return "condominio_avola";
+        }
         const hasAutoKeyword = /\b(bollo|rca|rc\s*auto|moto|motocicl\w*|scooter|auto|autovettur\w*|macchina|veicol\w*|tagliand\w*|revision[ei]|gomm[ae]|pneumatic\w*|meccanic\w*|telepass|patent[ei]|carrozzer\w*)\b/i.test(txt);
-        const hasAssicurazioneAuto = /\bassicurazion\w*\b/i.test(txt) && !/\b(casa|abitazione|mutuo|incendio|scoppio|vita|infortuni|sanitaria|salute)\b/i.test(txt);
-        const hasManutenzioneAuto = /\bmanutenzion\w*\b/i.test(txt) && !/\b(casa|caldaia|condominio|giardino)\b/i.test(txt);
+        const hasAssicurazioneAuto = /\bassicurazion\w*\b/i.test(txt) && !/\b(casa|abitazione|mutuo|incendio|scoppio|vita|infortuni|sanitaria|salute|basso|negozio|avola)\b/i.test(txt);
+        const hasManutenzioneAuto = /\bmanutenzion\w*\b/i.test(txt) && !/\b(casa|caldaia|condominio|giardino|basso|avola)\b/i.test(txt);
         if (hasAutoKeyword || hasAssicurazioneAuto || hasManutenzioneAuto) {
           return "auto_moto";
         }
@@ -7668,6 +7675,197 @@
           remaining: Math.max(0, total - paid),
           unpriced
         };
+      }
+
+      const TAX_CHECKLIST_RULES = [
+        {
+          id: "chk_auto_bollo",
+          label: "🚗 Bolli Auto & Moto (3 auto + 1 moto)",
+          expectedCount: 4,
+          minOccPerSeries: 1,
+          biennial: false,
+          searchHint: "bollo",
+          prefill: { title: "🚗 Bollo Auto/Moto", repeat: "yearly", repeatInterval: 1 },
+          match: (txt) => /\bbollo\b/i.test(txt)
+        },
+        {
+          id: "chk_auto_assic",
+          label: "🛡️ Assicurazioni Auto & Moto (3 auto + 1 moto)",
+          expectedCount: 4,
+          minOccPerSeries: 1,
+          biennial: false,
+          searchHint: "assicurazion",
+          prefill: { title: "🛡️ Assicurazione Auto/Moto", repeat: "yearly", repeatInterval: 1 },
+          match: (txt) => /\b(rca|rc\s*auto)\b/i.test(txt) || (/\bassicurazion\w*\b/i.test(txt) && !/\b(casa|abitazione|mutuo|incendio|scoppio|vita|infortuni|sanitaria|salute|basso|negozio|avola)\b/i.test(txt))
+        },
+        {
+          id: "chk_auto_rev",
+          label: "🔧 Revisioni Auto & Moto (3 auto + 1 moto, biennali)",
+          expectedCount: 4,
+          minOccPerSeries: 1,
+          biennial: true,
+          searchHint: "revision",
+          prefill: { title: "🔧 Revisione Auto/Moto", repeat: "yearly", repeatInterval: 2 },
+          match: (txt) => /\brevision[ei]\b/i.test(txt)
+        },
+        {
+          id: "chk_auto_tag",
+          label: "🛢️ Tagliandi / Manutenzioni Auto & Moto (3 auto + 1 moto)",
+          expectedCount: 4,
+          minOccPerSeries: 1,
+          biennial: false,
+          searchHint: "tagliand",
+          prefill: { title: "🛢️ Tagliando Auto/Moto", repeat: "yearly", repeatInterval: 1 },
+          match: (txt) => /\btagliand\w*\b/i.test(txt) || (/\bmanutenzion\w*\b/i.test(txt) && !/\b(casa|caldaia|condominio|giardino|basso|avola)\b/i.test(txt))
+        },
+        {
+          id: "chk_condo_casa",
+          label: "🏢 Condominio Casa Abitazione (ogni 3 mesi)",
+          expectedCount: 1,
+          minOccPerSeries: 3,
+          biennial: false,
+          searchHint: "condomini",
+          prefill: { title: "🏢 Condominio Casa", repeat: "monthly", repeatInterval: 3 },
+          match: (txt) => /\bcondomini\w*\b/i.test(txt) && !/\b(basso|commerciale|negozio|locale|bottega|avola)\b/i.test(txt)
+        },
+        {
+          id: "chk_condo_basso",
+          label: "🏪 Condominio Basso Commerciale (ogni 3 mesi)",
+          expectedCount: 1,
+          minOccPerSeries: 3,
+          biennial: false,
+          searchHint: "basso",
+          prefill: { title: "🏪 Condominio Basso Commerciale", repeat: "monthly", repeatInterval: 3 },
+          match: (txt) => /\b(basso|commerciale|negozio|bottega)\b/i.test(txt) && /\b(condomini\w*|basso\s*commerciale)\b/i.test(txt)
+        },
+        {
+          id: "chk_avola_presenze",
+          label: "🏖️ Dichiarazione Presenze Casa Vacanze Avola (ogni 4 mesi)",
+          expectedCount: 1,
+          minOccPerSeries: 3,
+          biennial: false,
+          searchHint: "presenz",
+          prefill: { title: "🏖️ Dichiarazione Presenze Casa Vacanze Avola", repeat: "monthly", repeatInterval: 4 },
+          match: (txt) => /\b(presenz\w*|alloggiat\w*|dichiarazion\w*|turist\w*|istat|tassa\s*soggiorno)\b/i.test(txt) && /\b(avola|vacanz\w*|casa\s*vacanz\w*|dichiarazione\s*presenz\w*)\b/i.test(txt)
+        },
+        {
+          id: "chk_acqua_casa",
+          label: "💧 Acqua Casa Abitazione",
+          expectedCount: 1,
+          minOccPerSeries: 1,
+          biennial: false,
+          searchHint: "acqua",
+          prefill: { title: "💧 Bolletta Acqua Casa", repeat: "monthly", repeatInterval: 3 },
+          match: (txt) => /\b(acqua|idrico|canone\s*idrico)\b/i.test(txt) && !/\bavola\b/i.test(txt)
+        },
+        {
+          id: "chk_acqua_avola",
+          label: "💧 Acqua Casa Vacanze Avola",
+          expectedCount: 1,
+          minOccPerSeries: 1,
+          biennial: false,
+          searchHint: "avola",
+          prefill: { title: "💧 Bolletta Acqua Casa Avola", repeat: "monthly", repeatInterval: 3 },
+          match: (txt) => /\b(acqua|idrico|canone\s*idrico)\b/i.test(txt) && /\bavola\b/i.test(txt)
+        },
+        {
+          id: "chk_tari_casa",
+          label: "🗑️ TARI Casa Abitazione",
+          expectedCount: 1,
+          minOccPerSeries: 1,
+          biennial: false,
+          searchHint: "tari",
+          prefill: { title: "🗑️ TARI Casa", repeat: "yearly", repeatInterval: 1 },
+          match: (txt) => /\b(tari|spazzatur\w*|rifiut\w*|immondiz\w*|nettezza)\b/i.test(txt) && !/\bavola\b/i.test(txt)
+        },
+        {
+          id: "chk_tari_avola",
+          label: "🗑️ TARI Casa Vacanze Avola",
+          expectedCount: 1,
+          minOccPerSeries: 1,
+          biennial: false,
+          searchHint: "avola",
+          prefill: { title: "🗑️ TARI Casa Avola", repeat: "yearly", repeatInterval: 1 },
+          match: (txt) => /\b(tari|spazzatur\w*|rifiut\w*|immondiz\w*|nettezza)\b/i.test(txt) && /\bavola\b/i.test(txt)
+        },
+        {
+          id: "chk_irpef",
+          label: "🧾 IRPEF",
+          expectedCount: 1,
+          minOccPerSeries: 1,
+          biennial: false,
+          searchHint: "irpef",
+          prefill: { title: "🧾 IRPEF", repeat: "yearly", repeatInterval: 1 },
+          match: (txt) => /\b(irpef|730|addizionale)\b/i.test(txt)
+        },
+        {
+          id: "chk_imu",
+          label: "🏠 IMU",
+          expectedCount: 1,
+          minOccPerSeries: 1,
+          biennial: false,
+          searchHint: "imu",
+          prefill: { title: "🏠 IMU", repeat: "yearly", repeatInterval: 1 },
+          match: (txt) => /\b(imu|tasi)\b/i.test(txt)
+        }
+      ];
+
+      function buildTaxChecklistAudit(targetYear) {
+        const yearEvs = getEventsInRange(`${targetYear}-01-01`, `${targetYear}-12-31`, new Set(["Tasse_CoseDaPagare"]));
+        const twoYearEvs = getEventsInRange(`${targetYear}-01-01`, `${targetYear + 1}-12-31`, new Set(["Tasse_CoseDaPagare"]));
+
+        function groupSeries(evList) {
+          const map = new Map();
+          evList.forEach(ev => {
+            const sk = getTaxSeriesKey(ev);
+            if (!sk) return;
+            if (!map.has(sk)) {
+              map.set(sk, {
+                seriesKey: sk,
+                title: String(ev.title || "").trim(),
+                notes: String(ev.notes || "").trim(),
+                txt: `${ev.title || ""} ${ev.notes || ""}`.toLowerCase(),
+                count: 0
+              });
+            }
+            map.get(sk).count++;
+          });
+          return Array.from(map.values());
+        }
+
+        const series1Y = groupSeries(yearEvs);
+        const series2Y = groupSeries(twoYearEvs);
+
+        const items = TAX_CHECKLIST_RULES.map(rule => {
+          const pool = rule.biennial ? series2Y : series1Y;
+          const matched = pool.filter(s => rule.match(s.txt));
+          const foundCount = matched.length;
+          const missingCount = Math.max(0, rule.expectedCount - foundCount);
+          const hasLowRecurrence = !rule.biennial && rule.minOccPerSeries > 1 && matched.some(s => s.count < rule.minOccPerSeries);
+          const status = foundCount === 0
+            ? "missing"
+            : (missingCount > 0 || hasLowRecurrence ? "partial" : "ok");
+          return {
+            rule,
+            matched,
+            foundCount,
+            expectedCount: rule.expectedCount,
+            missingCount,
+            hasLowRecurrence,
+            status
+          };
+        });
+
+        const attentionCount = items.filter(x => x.status !== "ok").length;
+        return { year: targetYear, items, attentionCount };
+      }
+
+      function matchesTaxSearchQuery(ev, query) {
+        const q = String(query || "").trim().toLowerCase();
+        if (!q) return true;
+        const txt = `${ev?.title || ""} ${ev?.notes || ""} ${ev?.date || ""} ${formatItDate(ev?.date || "")}`.toLowerCase();
+        const tokens = q.split(/\s+/).filter(Boolean);
+        return tokens.every(tok => txt.includes(tok));
       }
 
       function getTaxSeriesKey(ev) {
@@ -11770,20 +11968,32 @@
           titleEl.textContent = `💶 Tasse & Pagamenti — ${scopeLabel}`;
           subEl.textContent = "Letti dal calendario Tasse_CoseDaPagare • Storico ±2 anni, filtri per Auto/Moto, IRPEF, IMU, Acqua/TARI/Fognatura";
 
-          const windowTaxEvents = (wStartIso && wEndIso)
-            ? getEventsInRange(wStartIso, wEndIso, new Set(["Tasse_CoseDaPagare"]))
-            : [];
+          const auditYear = taxViewYear;
+          const taxAudit = buildTaxChecklistAudit(auditYear);
+          const windowTaxEvents = (() => {
+            if (taxSearchAllYears) {
+              return getEventsInRange(`${curYear - 2}-01-01`, `${curYear + 2}-12-31`, new Set(["Tasse_CoseDaPagare"]));
+            }
+            return (wStartIso && wEndIso)
+              ? getEventsInRange(wStartIso, wEndIso, new Set(["Tasse_CoseDaPagare"]))
+              : [];
+          })();
+
+          const activeScopeTitle = taxSearchAllYears
+            ? `Tutti gli anni (${curYear - 2}–${curYear + 2})`
+            : scopeLabel;
 
           const catStats = {};
+          const searchMatchedBase = windowTaxEvents.filter(ev => matchesTaxSearchQuery(ev, taxSearchQuery));
           TAX_CATEGORIES.forEach(c => {
-            const subList = windowTaxEvents.filter(ev => matchesTaxCategoryFilter(ev, c.key));
+            const subList = searchMatchedBase.filter(ev => matchesTaxCategoryFilter(ev, c.key));
             catStats[c.key] = computeTaxListTotals(subList);
           });
 
-          const filteredEvents = windowTaxEvents.filter(ev => matchesTaxCategoryFilter(ev, taxCategoryFilter));
+          const filteredEvents = searchMatchedBase.filter(ev => matchesTaxCategoryFilter(ev, taxCategoryFilter));
           const activeStats = computeTaxListTotals(filteredEvents);
           const activeCatObj = TAX_CATEGORIES.find(c => c.key === taxCategoryFilter) || TAX_CATEGORIES[0];
-          const activeCatTitle = taxCategoryFilter === "all" ? scopeLabel : `${activeCatObj.label} (${scopeLabel})`;
+          const activeCatTitle = taxCategoryFilter === "all" ? activeScopeTitle : `${activeCatObj.label} (${activeScopeTitle})`;
 
           const legacyNonSpesa = (state.tasks || []).filter(t => t && t.type !== "spesa");
 
@@ -11795,7 +12005,6 @@
             const [ey, em, ed] = String(ev.date || "").split("-").map(Number);
             const dObj = new Date(ey || taxViewYear, (em || 1) - 1, ed || 1);
             const dowLbl = dayShort[dObj.getDay()] || "";
-            const singleMonthName = monthNames[(em || 1) - 1] || monthNames[taxViewMonth];
             return `
               <div class="item-row" style="border-left:5px solid #f43f5e;">
                 <div class="item-left" style="flex-wrap:wrap;">
@@ -11816,39 +12025,85 @@
             `;
           }
 
-          let rowsHtml = "";
-          if (filteredEvents.length === 0) {
-            rowsHtml = `<div class="empty-txt">Nessun pagamento trovato per <strong>${esc(activeCatTitle)}</strong>.<br>Premi <strong>+ Nuovo Pagamento su Tasse_CoseDaPagare</strong> oppure <strong>🔄 Sync Google</strong> per scaricare fino a 2 anni indietro e 2 avanti.</div>`;
-          } else if (isYearMode) {
-            const monthBuckets = new Map();
-            filteredEvents.forEach((ev, idx) => {
-              const ym = String(ev.date || "").slice(0, 7) || `${taxViewYear}-01`;
-              if (!monthBuckets.has(ym)) monthBuckets.set(ym, []);
-              monthBuckets.get(ym).push({ ev, idx });
-            });
-            rowsHtml = Array.from(monthBuckets.entries()).map(([ym, entries]) => {
-              const [yy, mm] = ym.split("-").map(Number);
-              const subTot = computeTaxListTotals(entries.map(x => x.ev));
-              const mName = `${monthNames[(mm || 1) - 1] || ""} ${yy || taxViewYear}`;
-              return `
-                <div class="tax-month-subhead">
-                  <span>📅 ${esc(mName)} (${entries.length} ${entries.length === 1 ? "voce" : "voci"})</span>
-                  <span style="font-variant-numeric:tabular-nums;">Totale: € ${formatEuroIt(subTot.total)} <span class="hint" style="font-size:12.5px;">(Pagato: € ${formatEuroIt(subTot.paid)})</span></span>
-                </div>
-                ${entries.map(x => renderTaxOccurrenceRow(x.ev, x.idx)).join("")}
-              `;
-            }).join("");
-          } else {
-            rowsHtml = filteredEvents.map((ev, idx) => renderTaxOccurrenceRow(ev, idx)).join("");
+          function buildTaxRowsHtml(list) {
+            if (list.length === 0) {
+              return `<div class="empty-txt">Nessun pagamento trovato per <strong>${esc(activeCatTitle)}</strong>${taxSearchQuery ? ` con ricerca "<strong>${esc(taxSearchQuery)}</strong>"` : ""}.<br>Premi <strong>+ Nuovo Pagamento</strong>, attiva <strong>🌐 Tutti gli anni</strong> oppure <strong>🔄 Sync Google</strong>.</div>`;
+            }
+            if (isYearMode || taxSearchAllYears) {
+              const monthBuckets = new Map();
+              list.forEach((ev, idx) => {
+                const ym = String(ev.date || "").slice(0, 7) || `${taxViewYear}-01`;
+                if (!monthBuckets.has(ym)) monthBuckets.set(ym, []);
+                monthBuckets.get(ym).push({ ev, idx });
+              });
+              return Array.from(monthBuckets.entries()).map(([ym, entries]) => {
+                const [yy, mm] = ym.split("-").map(Number);
+                const subTot = computeTaxListTotals(entries.map(x => x.ev));
+                const mName = `${monthNames[(mm || 1) - 1] || ""} ${yy || taxViewYear}`;
+                return `
+                  <div class="tax-month-subhead">
+                    <span>📅 ${esc(mName)} (${entries.length} ${entries.length === 1 ? "voce" : "voci"})</span>
+                    <span style="font-variant-numeric:tabular-nums;">Totale: € ${formatEuroIt(subTot.total)} <span class="hint" style="font-size:12.5px;">(Pagato: € ${formatEuroIt(subTot.paid)})</span></span>
+                  </div>
+                  ${entries.map(x => renderTaxOccurrenceRow(x.ev, x.idx)).join("")}
+                `;
+              }).join("");
+            }
+            return list.map((ev, idx) => renderTaxOccurrenceRow(ev, idx)).join("");
           }
 
+          const rowsHtml = buildTaxRowsHtml(filteredEvents);
+          const checklistHtml = taxChecklistOpen
+            ? `
+              <div class="card" id="taxChecklistCard" style="margin-bottom:14px; border-color:${taxAudit.attentionCount > 0 ? "rgba(245, 158, 11, 0.55)" : "rgba(34, 197, 94, 0.5)"};">
+                <div class="card-head">
+                  <div>
+                    <h3 class="card-title">🔎 Controllo Scadenze Mancanti — Anno ${auditYear}</h3>
+                    <span class="hint" style="font-size:13px;">Verifica automatica su 3 auto + 1 moto, condomini trimestrali, Avola quadrimestrale, acqua, TARI, IRPEF e IMU.</span>
+                  </div>
+                  <button class="btn btn-xs" id="taxCloseChecklistBtn" type="button">Chiudi ✕</button>
+                </div>
+                <div class="list-box" style="max-height:none; overflow-y:visible;">
+                  ${taxAudit.items.map(it => {
+                    const tagCls = it.status === "ok" ? "tag-ok" : (it.status === "partial" ? "tag-warn" : "tag-danger");
+                    const badgeTxt = it.status === "ok"
+                      ? `✅ OK (${it.foundCount}/${it.expectedCount})`
+                      : (it.status === "partial"
+                          ? `⚠️ ${it.foundCount}/${it.expectedCount}${it.hasLowRecurrence ? " • controlla ricorrenza" : ` • mancano ${it.missingCount}`}`
+                          : `❌ Mancante (0/${it.expectedCount})`);
+                    const foundNames = it.matched.map(m => `${m.title}${m.count > 1 ? ` (${m.count}×)` : ""}`).join(", ");
+                    return `
+                      <div class="item-row" style="border-left:5px solid ${it.status === "ok" ? "#22c55e" : (it.status === "partial" ? "#f59e0b" : "#ef4444")};">
+                        <div class="item-left" style="flex-direction:column; align-items:flex-start; gap:4px;">
+                          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                            <span class="tag ${tagCls}">${esc(badgeTxt)}</span>
+                            <strong style="font-size:16.5px;">${esc(it.rule.label)}</strong>
+                          </div>
+                          <div class="hint" style="font-size:13px;">
+                            ${foundNames ? `Trovati in calendario: <strong>${esc(foundNames)}</strong>` : "Nessuna voce trovata in Tasse_CoseDaPagare per questo periodo."}
+                          </div>
+                        </div>
+                        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                          ${it.foundCount > 0 ? `<button type="button" class="btn btn-xs tax-audit-find-btn" data-q="${esc(it.rule.searchHint)}">🔍 Mostra</button>` : ""}
+                          <button type="button" class="btn btn-xs ${it.status === "ok" ? "" : "btn-primary"} tax-audit-add-btn" data-rule-id="${it.rule.id}">+ Aggiungi</button>
+                        </div>
+                      </div>
+                    `;
+                  }).join("")}
+                </div>
+              </div>
+            `
+            : "";
+
           bodyEl.innerHTML = `
-            <div class="totals-strip">
+            <div class="totals-strip" id="taxTotalsStrip">
               <div class="tot-box"><span class="tot-lbl">Totale ${esc(activeCatTitle)}</span><span class="tot-val">€ ${formatEuroIt(activeStats.total)}</span></div>
               <div class="tot-box"><span class="tot-lbl">Già Pagato</span><span class="tot-val val-ok">€ ${formatEuroIt(activeStats.paid)}</span></div>
               <div class="tot-box"><span class="tot-lbl">Da Pagare / Previsto</span><span class="tot-val val-danger">€ ${formatEuroIt(activeStats.remaining)}</span></div>
               <div class="tot-box"><span class="tot-lbl">Voci Filtrate</span><span class="tot-val">${activeStats.count}${activeStats.unpriced > 0 ? ` <span class="hint" style="font-size:12px;">(${activeStats.unpriced} senza €)</span>` : ""}</span></div>
             </div>
+
+            ${checklistHtml}
 
             <div class="card">
               <div class="card-head">
@@ -11875,6 +12130,7 @@
                   }
                 </div>
                 <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button class="btn btn-sm ${taxChecklistOpen ? "btn-primary" : (taxAudit.attentionCount > 0 ? "btn-backup" : "")}" id="taxToggleChecklistBtn" type="button">🔎 Controllo Mancanti (${taxAudit.attentionCount})</button>
                   <button class="btn btn-sm btn-primary" id="taxAddNewEventBtn" type="button">+ Nuovo Pagamento</button>
                   <button class="btn btn-sm" id="taxFilterCalOnlyBtn" type="button">📅 Solo Tasse in Calendario</button>
                   <button class="btn btn-sm" id="taxOpenContiBtn" type="button">💰 Contabilità</button>
@@ -11882,7 +12138,13 @@
                 </div>
               </div>
 
-              <div class="tax-cat-strip" aria-label="Filtri categorie tasse">
+              <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:8px;">
+                <input class="input" id="taxSearchInput" type="search" value="${esc(taxSearchQuery)}" placeholder="🔍 Cerca tassa/scadenza (es. Avola, condominio, Yaris, bollo, IRPEF)..." style="flex:1 1 260px;" />
+                <button class="btn btn-sm" id="taxSearchClearBtn" type="button" title="Pulisci ricerca" style="display:${taxSearchQuery ? "inline-flex" : "none"};">✕ Pulisci</button>
+                <button class="btn btn-sm ${taxSearchAllYears ? "btn-primary" : ""}" id="taxSearchAllYearsBtn" type="button" title="Cerca in tutti i ±2 anni invece che solo nel periodo aperto">🌐 Tutti gli anni (±2)</button>
+              </div>
+
+              <div class="tax-cat-strip" id="taxCatStrip" aria-label="Filtri categorie tasse">
                 ${TAX_CATEGORIES.map(c => {
                   const st = catStats[c.key] || { count: 0, total: 0 };
                   return `
@@ -11897,7 +12159,7 @@
                 💡 Lo storico sincronizza <strong>2 anni indietro e 2 avanti</strong>. Se navighi in anni passati non ancora caricati, premi <strong>🔄 Sync Google</strong>.
               </div>
 
-              <div class="list-box" style="max-height:none; overflow-y:visible;">
+              <div class="list-box" id="taxListResultsBox" style="max-height:none; overflow-y:visible;">
                 ${rowsHtml}
               </div>
             </div>
@@ -11986,10 +12248,189 @@
             openPageSheet("tasse");
           });
 
-          bodyEl.querySelectorAll(".tax-cat-pill").forEach(pill => {
-            pill.addEventListener("click", () => {
-              taxCategoryFilter = pill.dataset.cat || "all";
+          let currentRenderedTaxEvents = filteredEvents;
+
+          function bindTaxDynamicRowListeners() {
+            bodyEl.querySelectorAll(".tax-paid-chk").forEach(chk => {
+              chk.addEventListener("change", () => {
+                const ev = currentRenderedTaxEvents[Number(chk.dataset.idx)];
+                if (!ev) return;
+                const info = getTaxEventEffectiveInfo(ev);
+                if (!state.taxOccurrenceState || typeof state.taxOccurrenceState !== "object") state.taxOccurrenceState = {};
+                const prev = state.taxOccurrenceState[info.occKey] || { paid: false, amount: null };
+                state.taxOccurrenceState[info.occKey] = { ...prev, paid: chk.checked };
+                save();
+                openPageSheet("tasse");
+              });
+            });
+
+            bodyEl.querySelectorAll(".tax-edit-price-btn").forEach(btn => {
+              btn.addEventListener("click", () => {
+                const ev = currentRenderedTaxEvents[Number(btn.dataset.idx)];
+                if (!ev) return;
+                const info = getTaxEventEffectiveInfo(ev);
+                const isRec = Boolean(ev.recurringEventId || (ev.repeat && ev.repeat !== "none"));
+                const evYearStr = /^\d{4}/.test(String(ev.date || "")) ? String(ev.date).slice(0, 4) : String(taxViewYear);
+                const defaultScope = !isRec ? "series" : (info.scopeType && info.scopeType !== "series" ? info.scopeType : "year");
+                openTouchAddModal({
+                  title: `💶 Prezzo — ${ev.title}`,
+                  html: `
+                    <div class="field full">
+                      <span class="lbl">Importo (€)</span>
+                      <input class="input" id="tmTaxPriceNum" type="text" inputmode="decimal" value="${info.amount.toFixed(2)}" style="font-size:24px; font-weight:900;" />
+                    </div>
+                    <div class="field full">
+                      <div class="slider-box">
+                        <div class="slider-row"><span>Cursore Rapido €</span><strong id="tmTaxPriceVal">€ ${info.amount.toFixed(2)}</strong></div>
+                        <input class="touch-slider" id="tmTaxPriceSlider" type="range" min="0" max="1500" step="5" value="${Math.min(1500, info.amount)}" />
+                      </div>
+                    </div>
+                    ${
+                      isRec
+                        ? `
+                          <div class="field full">
+                            <span class="lbl">Applica importo a:</span>
+                            <select class="select" id="tmTaxScopeSel">
+                              <option value="year" ${defaultScope === "year" ? "selected" : ""}>Solo anno ${esc(evYearStr)} (non modifica altri anni, es. IRPEF/IMU)</option>
+                              <option value="from_date" ${defaultScope === "from_date" ? "selected" : ""}>Da ${esc(formatItDate(ev.date))} in poi (lascia invariato il passato)</option>
+                              <option value="single" ${defaultScope === "single" ? "selected" : ""}>Solo questa singola data (${esc(formatItDate(ev.date))})</option>
+                              <option value="series" ${defaultScope === "series" ? "selected" : ""}>Tutte le ricorrenze (passate e future)</option>
+                            </select>
+                          </div>
+                        `
+                        : ""
+                    }
+                  `,
+                  onMount: (b) => {
+                    const num = b.querySelector("#tmTaxPriceNum");
+                    const sl = b.querySelector("#tmTaxPriceSlider");
+                    const lbl = b.querySelector("#tmTaxPriceVal");
+                    sl.addEventListener("input", () => {
+                      const v = parseFloat(sl.value) || 0;
+                      num.value = v.toFixed(2);
+                      lbl.textContent = `€ ${formatEuroIt(v)}`;
+                    });
+                    num.addEventListener("input", () => {
+                      const v = Math.max(0, parseEuroInput(num.value));
+                      sl.value = String(Math.min(1500, v));
+                      lbl.textContent = `€ ${formatEuroIt(v)}`;
+                    });
+                  },
+                  onConfirm: (b) => {
+                    const val = Math.max(0, parseEuroInput(b.querySelector("#tmTaxPriceNum").value));
+                    const scope = isRec ? (b.querySelector("#tmTaxScopeSel")?.value || "year") : "series";
+                    applyTaxEventPrice(ev, val, scope);
+                    save();
+                    openPageSheet("tasse");
+                    toast(`Importo salvato: € ${formatEuroIt(val)}`);
+                  }
+                });
+              });
+            });
+
+            bodyEl.querySelectorAll(".tax-edit-ev-btn").forEach(btn => {
+              btn.addEventListener("click", () => {
+                const ev = currentRenderedTaxEvents[Number(btn.dataset.idx)];
+                if (!ev) return;
+                const targetEv = ev._masterEventId ? (state.events.find(x => x.id === ev._masterEventId) || ev) : ev;
+                openEvModal(targetEv);
+              });
+            });
+          }
+
+          function bindTaxCatPills() {
+            bodyEl.querySelectorAll(".tax-cat-pill").forEach(pill => {
+              pill.addEventListener("click", () => {
+                taxCategoryFilter = pill.dataset.cat || "all";
+                openPageSheet("tasse");
+              });
+            });
+          }
+
+          function refreshTaxSearchInPlace() {
+            const matchedBase = windowTaxEvents.filter(ev => matchesTaxSearchQuery(ev, taxSearchQuery));
+            const nextFiltered = matchedBase.filter(ev => matchesTaxCategoryFilter(ev, taxCategoryFilter));
+            currentRenderedTaxEvents = nextFiltered;
+            const nextStats = computeTaxListTotals(nextFiltered);
+            const catStripEl = document.getElementById("taxCatStrip");
+            if (catStripEl) {
+              catStripEl.innerHTML = TAX_CATEGORIES.map(c => {
+                const st = computeTaxListTotals(matchedBase.filter(ev => matchesTaxCategoryFilter(ev, c.key)));
+                return `
+                  <button type="button" class="tax-cat-pill ${taxCategoryFilter === c.key ? "active" : ""}" data-cat="${c.key}">
+                    <span>${c.icon} ${esc(c.label)}</span>
+                    <span>• € ${formatEuroIt(st.total)} (${st.count})</span>
+                  </button>
+                `;
+              }).join("");
+              bindTaxCatPills();
+            }
+            const totStripEl = document.getElementById("taxTotalsStrip");
+            if (totStripEl) {
+              totStripEl.innerHTML = `
+                <div class="tot-box"><span class="tot-lbl">Totale ${esc(activeCatTitle)}</span><span class="tot-val">€ ${formatEuroIt(nextStats.total)}</span></div>
+                <div class="tot-box"><span class="tot-lbl">Già Pagato</span><span class="tot-val val-ok">€ ${formatEuroIt(nextStats.paid)}</span></div>
+                <div class="tot-box"><span class="tot-lbl">Da Pagare / Previsto</span><span class="tot-val val-danger">€ ${formatEuroIt(nextStats.remaining)}</span></div>
+                <div class="tot-box"><span class="tot-lbl">Voci Filtrate</span><span class="tot-val">${nextStats.count}${nextStats.unpriced > 0 ? ` <span class="hint" style="font-size:12px;">(${nextStats.unpriced} senza €)</span>` : ""}</span></div>
+              `;
+            }
+            const listBoxEl = document.getElementById("taxListResultsBox");
+            if (listBoxEl) {
+              listBoxEl.innerHTML = buildTaxRowsHtml(nextFiltered);
+              bindTaxDynamicRowListeners();
+            }
+            const clrBtn = document.getElementById("taxSearchClearBtn");
+            if (clrBtn) clrBtn.style.display = taxSearchQuery ? "inline-flex" : "none";
+          }
+
+          bindTaxCatPills();
+          bindTaxDynamicRowListeners();
+
+          const taxSearchInp = document.getElementById("taxSearchInput");
+          if (taxSearchInp) {
+            taxSearchInp.addEventListener("input", () => {
+              taxSearchQuery = taxSearchInp.value;
+              refreshTaxSearchInPlace();
+            });
+          }
+          document.getElementById("taxSearchClearBtn")?.addEventListener("click", () => {
+            taxSearchQuery = "";
+            if (taxSearchInp) taxSearchInp.value = "";
+            refreshTaxSearchInPlace();
+          });
+          document.getElementById("taxSearchAllYearsBtn")?.addEventListener("click", () => {
+            taxSearchAllYears = !taxSearchAllYears;
+            openPageSheet("tasse");
+          });
+          document.getElementById("taxToggleChecklistBtn")?.addEventListener("click", () => {
+            taxChecklistOpen = !taxChecklistOpen;
+            openPageSheet("tasse");
+          });
+          document.getElementById("taxCloseChecklistBtn")?.addEventListener("click", () => {
+            taxChecklistOpen = false;
+            openPageSheet("tasse");
+          });
+          bodyEl.querySelectorAll(".tax-audit-find-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+              taxSearchQuery = btn.dataset.q || "";
+              taxCategoryFilter = "all";
+              taxSearchAllYears = true;
               openPageSheet("tasse");
+            });
+          });
+          bodyEl.querySelectorAll(".tax-audit-add-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+              const rule = TAX_CHECKLIST_RULES.find(r => r.id === btn.dataset.ruleId);
+              if (!rule) return;
+              const defDate = `${taxViewYear}-${String(taxViewMonth + 1).padStart(2, "0")}-01`;
+              openEvModal(null, {
+                calendarId: "Tasse_CoseDaPagare",
+                title: rule.prefill.title,
+                date: (taxViewYear === curYear && taxViewMonth === curMonth) ? isoDate(new Date()) : defDate,
+                allDay: true,
+                repeat: rule.prefill.repeat,
+                repeatInterval: rule.prefill.repeatInterval
+              });
             });
           });
 
@@ -12009,92 +12450,6 @@
           });
           document.getElementById("taxSyncGoogleBtn")?.addEventListener("click", async () => {
             await syncCalendarsFromGoogle(true);
-          });
-
-          bodyEl.querySelectorAll(".tax-paid-chk").forEach(chk => {
-            chk.addEventListener("change", () => {
-              const ev = filteredEvents[Number(chk.dataset.idx)];
-              if (!ev) return;
-              const info = getTaxEventEffectiveInfo(ev);
-              if (!state.taxOccurrenceState || typeof state.taxOccurrenceState !== "object") state.taxOccurrenceState = {};
-              const prev = state.taxOccurrenceState[info.occKey] || { paid: false, amount: null };
-              state.taxOccurrenceState[info.occKey] = { ...prev, paid: chk.checked };
-              save();
-              openPageSheet("tasse");
-            });
-          });
-
-          bodyEl.querySelectorAll(".tax-edit-price-btn").forEach(btn => {
-            btn.addEventListener("click", () => {
-              const ev = filteredEvents[Number(btn.dataset.idx)];
-              if (!ev) return;
-              const info = getTaxEventEffectiveInfo(ev);
-              const isRec = Boolean(ev.recurringEventId || (ev.repeat && ev.repeat !== "none"));
-              const evYearStr = /^\d{4}/.test(String(ev.date || "")) ? String(ev.date).slice(0, 4) : String(taxViewYear);
-              const defaultScope = !isRec ? "series" : (info.scopeType && info.scopeType !== "series" ? info.scopeType : "year");
-              openTouchAddModal({
-                title: `💶 Prezzo — ${ev.title}`,
-                html: `
-                  <div class="field full">
-                    <span class="lbl">Importo (€)</span>
-                    <input class="input" id="tmTaxPriceNum" type="text" inputmode="decimal" value="${info.amount.toFixed(2)}" style="font-size:24px; font-weight:900;" />
-                  </div>
-                  <div class="field full">
-                    <div class="slider-box">
-                      <div class="slider-row"><span>Cursore Rapido €</span><strong id="tmTaxPriceVal">€ ${info.amount.toFixed(2)}</strong></div>
-                      <input class="touch-slider" id="tmTaxPriceSlider" type="range" min="0" max="1500" step="5" value="${Math.min(1500, info.amount)}" />
-                    </div>
-                  </div>
-                  ${
-                    isRec
-                      ? `
-                        <div class="field full">
-                          <span class="lbl">Applica importo a:</span>
-                          <select class="select" id="tmTaxScopeSel">
-                            <option value="year" ${defaultScope === "year" ? "selected" : ""}>Solo anno ${esc(evYearStr)} (non modifica altri anni, es. IRPEF/IMU)</option>
-                            <option value="from_date" ${defaultScope === "from_date" ? "selected" : ""}>Da ${esc(formatItDate(ev.date))} in poi (lascia invariato il passato)</option>
-                            <option value="single" ${defaultScope === "single" ? "selected" : ""}>Solo questa singola data (${esc(formatItDate(ev.date))})</option>
-                            <option value="series" ${defaultScope === "series" ? "selected" : ""}>Tutte le ricorrenze (passate e future)</option>
-                          </select>
-                        </div>
-                      `
-                      : ""
-                  }
-                `,
-                onMount: (b) => {
-                  const num = b.querySelector("#tmTaxPriceNum");
-                  const sl = b.querySelector("#tmTaxPriceSlider");
-                  const lbl = b.querySelector("#tmTaxPriceVal");
-                  sl.addEventListener("input", () => {
-                    const v = parseFloat(sl.value) || 0;
-                    num.value = v.toFixed(2);
-                    lbl.textContent = `€ ${formatEuroIt(v)}`;
-                  });
-                  num.addEventListener("input", () => {
-                    const v = Math.max(0, parseEuroInput(num.value));
-                    sl.value = String(Math.min(1500, v));
-                    lbl.textContent = `€ ${formatEuroIt(v)}`;
-                  });
-                },
-                onConfirm: (b) => {
-                  const val = Math.max(0, parseEuroInput(b.querySelector("#tmTaxPriceNum").value));
-                  const scope = isRec ? (b.querySelector("#tmTaxScopeSel")?.value || "year") : "series";
-                  applyTaxEventPrice(ev, val, scope);
-                  save();
-                  openPageSheet("tasse");
-                  toast(`Importo salvato: € ${formatEuroIt(val)}`);
-                }
-              });
-            });
-          });
-
-          bodyEl.querySelectorAll(".tax-edit-ev-btn").forEach(btn => {
-            btn.addEventListener("click", () => {
-              const ev = filteredEvents[Number(btn.dataset.idx)];
-              if (!ev) return;
-              const targetEv = ev._masterEventId ? (state.events.find(x => x.id === ev._masterEventId) || ev) : ev;
-              openEvModal(targetEv);
-            });
           });
 
           bodyEl.querySelectorAll(".tax-leg-chk").forEach(chk => {
@@ -13939,7 +14294,7 @@
           document.getElementById("evEndInput").value = pEnd;
           document.getElementById("evNotesInput").value = prefill?.notes || "";
           document.getElementById("evRepeatSelect").value = prefill?.repeat || "none";
-          document.getElementById("evRepeatIntervalInput").value = "1";
+          document.getElementById("evRepeatIntervalInput").value = String(Math.max(1, parseInt(prefill?.repeatInterval, 10) || 1));
           document.getElementById("evRepeatEndMode").value = "never";
           document.getElementById("evRepeatUntilInput").value = "";
           document.getElementById("evRepeatCountInput").value = "10";
