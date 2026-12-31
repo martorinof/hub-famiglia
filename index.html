@@ -7790,8 +7790,9 @@
         },
         {
           id: "chk_irpef",
-          label: "🧾 IRPEF",
-          expectedCount: 1,
+          label: "🧾 IRPEF (Giugno e Novembre)",
+          expectedCount: 2,
+          expectedMonths: [6, 11],
           minOccPerSeries: 1,
           biennial: false,
           searchHint: "irpef",
@@ -7800,8 +7801,9 @@
         },
         {
           id: "chk_imu",
-          label: "🏠 IMU",
-          expectedCount: 1,
+          label: "🏠 IMU (Giugno e Dicembre)",
+          expectedCount: 2,
+          expectedMonths: [6, 12],
           minOccPerSeries: 1,
           biennial: false,
           searchHint: "imu",
@@ -7813,6 +7815,7 @@
       function buildTaxChecklistAudit(targetYear) {
         const yearEvs = getEventsInRange(`${targetYear}-01-01`, `${targetYear}-12-31`, new Set(["Tasse_CoseDaPagare"]));
         const twoYearEvs = getEventsInRange(`${targetYear}-01-01`, `${targetYear + 1}-12-31`, new Set(["Tasse_CoseDaPagare"]));
+        const mNames = ["Gennaio", "Febbraio", "Marzo", "Aprile", "Maggio", "Giugno", "Luglio", "Agosto", "Settembre", "Ottobre", "Novembre", "Dicembre"];
 
         function groupSeries(evList) {
           const map = new Map();
@@ -7825,10 +7828,14 @@
                 title: String(ev.title || "").trim(),
                 notes: String(ev.notes || "").trim(),
                 txt: `${ev.title || ""} ${ev.notes || ""}`.toLowerCase(),
-                count: 0
+                count: 0,
+                months: new Set()
               });
             }
-            map.get(sk).count++;
+            const entry = map.get(sk);
+            entry.count++;
+            const mm = Number(String(ev.date || "").slice(5, 7));
+            if (mm >= 1 && mm <= 12) entry.months.add(mm);
           });
           return Array.from(map.values());
         }
@@ -7839,6 +7846,25 @@
         const items = TAX_CHECKLIST_RULES.map(rule => {
           const pool = rule.biennial ? series2Y : series1Y;
           const matched = pool.filter(s => rule.match(s.txt));
+          if (Array.isArray(rule.expectedMonths) && rule.expectedMonths.length > 0) {
+            const coveredMonths = new Set();
+            matched.forEach(s => s.months.forEach(m => coveredMonths.add(m)));
+            const missingMonths = rule.expectedMonths.filter(m => !coveredMonths.has(m));
+            const foundCount = rule.expectedMonths.length - missingMonths.length;
+            const missingCount = missingMonths.length;
+            const status = foundCount === 0 ? "missing" : (missingCount > 0 ? "partial" : "ok");
+            return {
+              rule,
+              matched,
+              foundCount,
+              expectedCount: rule.expectedMonths.length,
+              missingCount,
+              missingMonths,
+              missingMonthsLabels: missingMonths.map(m => mNames[m - 1] || ""),
+              hasLowRecurrence: false,
+              status
+            };
+          }
           const foundCount = matched.length;
           const missingCount = Math.max(0, rule.expectedCount - foundCount);
           const hasLowRecurrence = !rule.biennial && rule.minOccPerSeries > 1 && matched.some(s => s.count < rule.minOccPerSeries);
@@ -7851,6 +7877,8 @@
             foundCount,
             expectedCount: rule.expectedCount,
             missingCount,
+            missingMonths: [],
+            missingMonthsLabels: [],
             hasLowRecurrence,
             status
           };
@@ -12069,8 +12097,12 @@
                     const badgeTxt = it.status === "ok"
                       ? `✅ OK (${it.foundCount}/${it.expectedCount})`
                       : (it.status === "partial"
-                          ? `⚠️ ${it.foundCount}/${it.expectedCount}${it.hasLowRecurrence ? " • controlla ricorrenza" : ` • mancano ${it.missingCount}`}`
-                          : `❌ Mancante (0/${it.expectedCount})`);
+                          ? (it.missingMonthsLabels && it.missingMonthsLabels.length
+                              ? `⚠️ ${it.foundCount}/${it.expectedCount} • manca ${it.missingMonthsLabels.join(", ")}`
+                              : `⚠️ ${it.foundCount}/${it.expectedCount}${it.hasLowRecurrence ? " • controlla ricorrenza" : ` • mancano ${it.missingCount}`}`)
+                          : (it.missingMonthsLabels && it.missingMonthsLabels.length
+                              ? `❌ Mancante (${it.missingMonthsLabels.join(" e ")})`
+                              : `❌ Mancante (0/${it.expectedCount})`));
                     const foundNames = it.matched.map(m => `${m.title}${m.count > 1 ? ` (${m.count}×)` : ""}`).join(", ");
                     return `
                       <div class="item-row" style="border-left:5px solid ${it.status === "ok" ? "#22c55e" : (it.status === "partial" ? "#f59e0b" : "#ef4444")};">
@@ -12420,13 +12452,27 @@
           });
           bodyEl.querySelectorAll(".tax-audit-add-btn").forEach(btn => {
             btn.addEventListener("click", () => {
-              const rule = TAX_CHECKLIST_RULES.find(r => r.id === btn.dataset.ruleId);
-              if (!rule) return;
-              const defDate = `${taxViewYear}-${String(taxViewMonth + 1).padStart(2, "0")}-01`;
+              const auditIt = taxAudit.items.find(x => x.rule.id === btn.dataset.ruleId);
+              if (!auditIt) return;
+              const rule = auditIt.rule;
+              let targetTitle = rule.prefill.title;
+              let targetDate = (taxViewYear === curYear && taxViewMonth === curMonth)
+                ? isoDate(new Date())
+                : `${taxViewYear}-${String(taxViewMonth + 1).padStart(2, "0")}-01`;
+              if (Array.isArray(auditIt.missingMonths) && auditIt.missingMonths.length > 0) {
+                const mm = auditIt.missingMonths[0];
+                const dayNum = rule.id === "chk_irpef" ? 30 : 16;
+                targetDate = `${taxViewYear}-${String(mm).padStart(2, "0")}-${String(dayNum).padStart(2, "0")}`;
+                if (rule.id === "chk_irpef") {
+                  targetTitle = mm === 6 ? "🧾 IRPEF (Saldo / 1° Acconto Giugno)" : "🧾 IRPEF (2° Acconto Novembre)";
+                } else if (rule.id === "chk_imu") {
+                  targetTitle = mm === 6 ? "🏠 IMU (Acconto Giugno)" : "🏠 IMU (Saldo Dicembre)";
+                }
+              }
               openEvModal(null, {
                 calendarId: "Tasse_CoseDaPagare",
-                title: rule.prefill.title,
-                date: (taxViewYear === curYear && taxViewMonth === curMonth) ? isoDate(new Date()) : defDate,
+                title: targetTitle,
+                date: targetDate,
                 allDay: true,
                 repeat: rule.prefill.repeat,
                 repeatInterval: rule.prefill.repeatInterval
