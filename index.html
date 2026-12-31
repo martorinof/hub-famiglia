@@ -1545,9 +1545,20 @@
 
     .fin-split-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
       gap: 14px;
       margin-bottom: 14px;
+    }
+
+    body.layout-portrait .fin-split-grid,
+    body.layout-tight .fin-split-grid {
+      grid-template-columns: 1fr;
+    }
+
+    @media (max-width: 960px) {
+      .fin-split-grid {
+        grid-template-columns: 1fr;
+      }
     }
 
     .fin-progress-track {
@@ -4678,11 +4689,46 @@
             calendarSeriesKey: ""
           },
           fixedExpenses: [],
+          variableExpenses: [],
           goals: [
             { id: "goal_flexia", title: "Azzeramento Carta Flexia", targetAmount: 5000, savedAmount: 0, monthlyAllocation: 0, notes: "Priorità rientro debito Flexia" },
             { id: "goal_estinzione", title: "Fondo Estinzione / Risparmio", targetAmount: 10000, savedAmount: 0, monthlyAllocation: 0, notes: "" }
           ]
         };
+      }
+
+      function parseEuroInput(raw) {
+        if (typeof raw === "number") return Number.isFinite(raw) ? raw : 0;
+        const cleaned = String(raw ?? "")
+          .replace(/€/g, "")
+          .replace(/\s+/g, "")
+          .replace(/,/g, ".");
+        const val = parseFloat(cleaned);
+        return Number.isFinite(val) ? val : 0;
+      }
+
+      function normalizeYmHistory(rawHist) {
+        if (!Array.isArray(rawHist)) return [];
+        const map = new Map();
+        rawHist.forEach(h => {
+          if (!h || !/^\d{4}-\d{2}$/.test(String(h.fromYm || ""))) return;
+          const amt = Math.max(0, Number(h.amount) || 0);
+          map.set(String(h.fromYm), amt);
+        });
+        return Array.from(map.entries())
+          .sort((a, b) => a[0].localeCompare(b[0]))
+          .map(([fromYm, amount]) => ({ fromYm, amount }));
+      }
+
+      function normalizeMonthOverrides(rawOv) {
+        const out = {};
+        if (!rawOv || typeof rawOv !== "object" || Array.isArray(rawOv)) return out;
+        Object.entries(rawOv).forEach(([k, v]) => {
+          if (/^\d{4}-\d{2}$/.test(k) && Number.isFinite(Number(v))) {
+            out[k] = Math.max(0, Number(v));
+          }
+        });
+        return out;
       }
 
       function normalizeAccountingState(raw) {
@@ -4695,7 +4741,10 @@
               amount: Math.max(0, Number(x.amount) || 0),
               frequency: x.frequency === "yearly" ? "yearly" : "monthly",
               active: x.active !== false,
-              notes: typeof x.notes === "string" ? x.notes.trim() : ""
+              notes: typeof x.notes === "string" ? x.notes.trim() : "",
+              startYm: /^\d{4}-\d{2}$/.test(String(x.startYm || "")) ? String(x.startYm) : "",
+              history: normalizeYmHistory(x.history),
+              singleOverrides: normalizeMonthOverrides(x.singleOverrides)
             }))
           : def.incomes;
         const mRaw = raw.mortgage && typeof raw.mortgage === "object" ? raw.mortgage : {};
@@ -4723,6 +4772,18 @@
               name: x.name.trim(),
               amount: Math.max(0, Number(x.amount) || 0),
               active: x.active !== false,
+              notes: typeof x.notes === "string" ? x.notes.trim() : "",
+              startYm: /^\d{4}-\d{2}$/.test(String(x.startYm || "")) ? String(x.startYm) : "",
+              history: normalizeYmHistory(x.history),
+              singleOverrides: normalizeMonthOverrides(x.singleOverrides)
+            }))
+          : [];
+        const variableExpenses = Array.isArray(raw.variableExpenses)
+          ? raw.variableExpenses.filter(x => x && typeof x.name === "string" && x.name.trim()).map(x => ({
+              id: typeof x.id === "string" && x.id.trim() ? x.id.trim() : `vexp_${uid()}`,
+              name: x.name.trim(),
+              amount: Math.max(0, Number(x.amount) || 0),
+              date: /^\d{4}-\d{2}-\d{2}$/.test(String(x.date || "")) ? String(x.date) : isoDate(new Date()),
               notes: typeof x.notes === "string" ? x.notes.trim() : ""
             }))
           : [];
@@ -4736,7 +4797,7 @@
               notes: typeof x.notes === "string" ? x.notes.trim() : ""
             }))
           : def.goals;
-        return { incomes, mortgage, flexia, fixedExpenses, goals };
+        return { incomes, mortgage, flexia, fixedExpenses, variableExpenses, goals };
       }
 
       function makeDefaultState() {
@@ -5596,7 +5657,7 @@
           <li><strong>Preset premi:</strong> ${state.rewardPresets.length} voci personalizzate</li>
           <li><strong>Lista della Spesa:</strong> ${spesaCount} prodotti • <strong>Tendina alimenti:</strong> ${supItemsCount} prodotti in ${supCat.length} categorie • <strong>Todoist:</strong> ${state.todoistToken ? "Token salvato" : "non configurato"}</li>
           <li><strong>Tasse &amp; Pagamenti:</strong> ${taxMetaCount} importi/stati associati</li>
-          <li><strong>Contabilità (protetta PIN):</strong> ${acc.incomes.length} entrate, ${acc.fixedExpenses.length} uscite fisse, ${acc.goals.length} obiettivi • Mutuo &amp; Flexia salvati</li>
+          <li><strong>Contabilità (protetta PIN):</strong> ${acc.incomes.length} entrate, ${acc.fixedExpenses.length} uscite fisse, ${acc.variableExpenses.length} spese una-tantum, ${acc.goals.length} obiettivi • Mutuo &amp; Flexia salvati</li>
           <li><strong>Farmaci in casa:</strong> ${(state.medicines || []).length} medicinali</li>
           <li><strong>Pulizie:</strong> ${cleanCount} attività settimanali • <strong>Foto cornice:</strong> ${state.photos.length}</li>
           <li><strong>Calendario Google:</strong> escluso dal file (viene sempre sincronizzato da Google Calendar)</li>
@@ -7681,22 +7742,91 @@
         return Math.max(0, diff);
       }
 
+      function getEffectiveRecurringItemInfo(item, ymKey) {
+        if (!item) return { amount: 0, activeInMonth: false, note: "" };
+        if (item.startYm && ymKey < item.startYm) {
+          return { amount: 0, activeInMonth: false, note: `inizia ${item.startYm.slice(5)}/${item.startYm.slice(0, 4)}` };
+        }
+        if (item.singleOverrides && Object.prototype.hasOwnProperty.call(item.singleOverrides, ymKey)) {
+          const ovAmt = Number(item.singleOverrides[ymKey]);
+          if (Number.isFinite(ovAmt)) {
+            return { amount: Math.max(0, ovAmt), activeInMonth: true, note: "solo questo mese" };
+          }
+        }
+        if (Array.isArray(item.history) && item.history.length > 0) {
+          const sorted = [...item.history].sort((a, b) => a.fromYm.localeCompare(b.fromYm));
+          let matched = null;
+          for (const h of sorted) {
+            if (h.fromYm <= ymKey) matched = h;
+          }
+          if (matched) {
+            return {
+              amount: Math.max(0, Number(matched.amount) || 0),
+              activeInMonth: true,
+              note: `dal ${matched.fromYm.slice(5)}/${matched.fromYm.slice(0, 4)}`
+            };
+          }
+        }
+        return {
+          amount: Math.max(0, Number(item.amount) || 0),
+          activeInMonth: true,
+          note: item.startYm ? `dal ${item.startYm.slice(5)}/${item.startYm.slice(0, 4)}` : ""
+        };
+      }
+
+      function applyRecurringAmountEdit(item, newAmt, scope, ymKey) {
+        const amt = Math.max(0, Number(newAmt) || 0);
+        if (!item.history) item.history = [];
+        if (!item.singleOverrides) item.singleOverrides = {};
+        if (scope === "single") {
+          item.singleOverrides[ymKey] = amt;
+        } else if (scope === "from_month") {
+          delete item.singleOverrides[ymKey];
+          const existingIdx = item.history.findIndex(h => h.fromYm === ymKey);
+          if (existingIdx >= 0) {
+            item.history[existingIdx].amount = amt;
+          } else {
+            item.history.push({ fromYm: ymKey, amount: amt });
+          }
+          item.history.sort((a, b) => a.fromYm.localeCompare(b.fromYm));
+        } else {
+          item.amount = amt;
+          item.startYm = "";
+          item.history = [];
+          item.singleOverrides = {};
+        }
+      }
+
       function computeAccountingMonthSnapshot(year, month0) {
         const acc = normalizeAccountingState(state.accounting);
         const lastDay = new Date(year, month0 + 1, 0).getDate();
         const mStartIso = `${year}-${String(month0 + 1).padStart(2, "0")}-01`;
         const mEndIso = `${year}-${String(month0 + 1).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`;
+        const curMonthKey = `${year}-${String(month0 + 1).padStart(2, "0")}`;
 
         let incomeMonthlyTotal = 0;
         acc.incomes.forEach(inc => {
           if (!inc.active) return;
-          incomeMonthlyTotal += inc.frequency === "yearly" ? (inc.amount / 12) : inc.amount;
+          const eff = getEffectiveRecurringItemInfo(inc, curMonthKey);
+          if (!eff.activeInMonth) return;
+          incomeMonthlyTotal += inc.frequency === "yearly" ? (eff.amount / 12) : eff.amount;
         });
 
         let fixedExpensesTotal = 0;
         acc.fixedExpenses.forEach(fx => {
           if (!fx.active) return;
-          fixedExpensesTotal += fx.amount;
+          const eff = getEffectiveRecurringItemInfo(fx, curMonthKey);
+          if (!eff.activeInMonth) return;
+          fixedExpensesTotal += eff.amount;
+        });
+
+        let variableExpensesTotal = 0;
+        let variableExpensesCount = 0;
+        acc.variableExpenses.forEach(vx => {
+          if (String(vx.date || "").startsWith(curMonthKey)) {
+            variableExpensesTotal += Math.max(0, Number(vx.amount) || 0);
+            variableExpensesCount++;
+          }
         });
 
         const taxEvents = getEventsInRange(mStartIso, mEndIso, new Set(["Tasse_CoseDaPagare"]));
@@ -7722,7 +7852,6 @@
         const mortgageEndMonthIso = /^\d{4}-\d{2}-\d{2}$/.test(acc.mortgage.endDate || "")
           ? acc.mortgage.endDate.slice(0, 7)
           : "2031-12";
-        const curMonthKey = `${year}-${String(month0 + 1).padStart(2, "0")}`;
         const mortgageActiveInMonth = acc.mortgage.enabled && curMonthKey <= mortgageEndMonthIso;
 
         const mortgageAmount = hasMortgageInCal
@@ -7734,7 +7863,7 @@
           ? flexiaFromCal
           : (flexiaActiveInMonth ? acc.flexia.monthlyInstallment : 0);
 
-        const totalExpenses = taxesOtherTotal + mortgageAmount + flexiaAmount + fixedExpensesTotal;
+        const totalExpenses = taxesOtherTotal + mortgageAmount + flexiaAmount + fixedExpensesTotal + variableExpensesTotal;
         const surplus = incomeMonthlyTotal - totalExpenses;
 
         return {
@@ -7745,6 +7874,8 @@
           mortgageAmount,
           flexiaAmount,
           fixedExpensesTotal,
+          variableExpensesTotal,
+          variableExpensesCount,
           hasMortgageInCal,
           hasFlexiaInCal,
           totalExpenses,
@@ -7759,6 +7890,7 @@
         let mortgageAnnual = 0;
         let flexiaAnnual = 0;
         let fixedAnnual = 0;
+        let variableAnnual = 0;
         for (let m = 0; m < 12; m++) {
           const snap = computeAccountingMonthSnapshot(year, m);
           incomeAnnual += snap.incomeMonthlyTotal;
@@ -7766,8 +7898,9 @@
           mortgageAnnual += snap.mortgageAmount;
           flexiaAnnual += snap.flexiaAmount;
           fixedAnnual += snap.fixedExpensesTotal;
+          variableAnnual += snap.variableExpensesTotal;
         }
-        const totalOutAnnual = taxesOtherAnnual + mortgageAnnual + flexiaAnnual + fixedAnnual;
+        const totalOutAnnual = taxesOtherAnnual + mortgageAnnual + flexiaAnnual + fixedAnnual + variableAnnual;
         const surplusAnnual = incomeAnnual - totalOutAnnual;
         return {
           year,
@@ -7776,6 +7909,7 @@
           mortgageAnnual,
           flexiaAnnual,
           fixedAnnual,
+          variableAnnual,
           totalOutAnnual,
           surplusAnnual,
           avgIncomeMonthly: incomeAnnual / 12,
@@ -11899,6 +12033,7 @@
           let scopeMortgage = 0;
           let scopeFlexia = 0;
           let scopeFixed = 0;
+          let scopeVariable = 0;
           let scopeExpenses = 0;
           for (let mIdx = 0; mIdx <= maxMonthIdx; mIdx++) {
             const ms = computeAccountingMonthSnapshot(contabilitaViewYear, mIdx);
@@ -11908,8 +12043,16 @@
             scopeMortgage += ms.mortgageAmount;
             scopeFlexia += ms.flexiaAmount;
             scopeFixed += ms.fixedExpensesTotal;
+            scopeVariable += ms.variableExpensesTotal;
             scopeExpenses += ms.totalExpenses;
           }
+          const activeYmKey = `${contabilitaViewYear}-${String(contabilitaViewMonth + 1).padStart(2, "0")}`;
+          const visibleVariableExpenses = acc.variableExpenses
+            .filter(vx => isYearMode
+              ? (String(vx.date || "").startsWith(String(contabilitaViewYear)) &&
+                 (contabilitaYearScope !== "ytd" || contabilitaViewYear !== curYear || Number(String(vx.date || "").slice(5, 7)) <= (curMonth + 1)))
+              : String(vx.date || "").startsWith(activeYmKey))
+            .sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
           const scopeSurplus = scopeIncome - scopeExpenses;
           const scopeAvgSurplus = yearSnapshots.length > 0 ? (scopeSurplus / yearSnapshots.length) : 0;
           const scopeTitle = !isYearMode
@@ -12004,7 +12147,8 @@
                       Tasse/Scadenze: <strong>€ ${formatEuroIt(scopeTaxes)}</strong> •
                       Mutuo: <strong>€ ${formatEuroIt(scopeMortgage)}</strong> •
                       Flexia: <strong>€ ${formatEuroIt(scopeFlexia)}</strong> •
-                      Altre Uscite: <strong>€ ${formatEuroIt(scopeFixed)}</strong>
+                      Fisse: <strong>€ ${formatEuroIt(scopeFixed)}</strong> •
+                      Una-Tantum: <strong>€ ${formatEuroIt(scopeVariable)}</strong>
                     </div>
                     <div class="list-box" style="max-height:none; overflow-y:visible;">
                       ${
@@ -12020,7 +12164,7 @@
                                       <span class="tag tag-muted">${ms.taxEventsCount} tasse</span>
                                     </div>
                                     <div class="hint" style="font-size:13px;">
-                                      Entrate € ${formatEuroIt(ms.incomeMonthlyTotal)} • Tasse € ${formatEuroIt(ms.taxesOtherTotal)} • Mutuo € ${formatEuroIt(ms.mortgageAmount)} • Flexia € ${formatEuroIt(ms.flexiaAmount)}${ms.fixedExpensesTotal > 0 ? ` • Altre € ${formatEuroIt(ms.fixedExpensesTotal)}` : ""}
+                                      Entrate € ${formatEuroIt(ms.incomeMonthlyTotal)} • Tasse € ${formatEuroIt(ms.taxesOtherTotal)} • Mutuo € ${formatEuroIt(ms.mortgageAmount)} • Flexia € ${formatEuroIt(ms.flexiaAmount)}${ms.fixedExpensesTotal > 0 ? ` • Fisse € ${formatEuroIt(ms.fixedExpensesTotal)}` : ""}${ms.variableExpensesTotal > 0 ? ` • Una-Tantum € ${formatEuroIt(ms.variableExpensesTotal)}` : ""}
                                     </div>
                                   </div>
                                   <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
@@ -12039,7 +12183,8 @@
                       Tasse/Scadenze (esclusi Mutuo/Flexia): <strong>€ ${formatEuroIt(snap.taxesOtherTotal)}</strong> •
                       Mutuo: <strong>€ ${formatEuroIt(snap.mortgageAmount)}</strong> •
                       Flexia: <strong>€ ${formatEuroIt(snap.flexiaAmount)}</strong> •
-                      Altre Uscite Fisse: <strong>€ ${formatEuroIt(snap.fixedExpensesTotal)}</strong>
+                      Uscite Fisse: <strong>€ ${formatEuroIt(snap.fixedExpensesTotal)}</strong> •
+                      Una-Tantum (${snap.variableExpensesCount}): <strong>€ ${formatEuroIt(snap.variableExpensesTotal)}</strong>
                       &nbsp;|&nbsp;
                       <strong>Proiezione Accumulo Annuo ${contabilitaViewYear}:</strong> <span class="${isAvgSurplusPos ? "val-ok" : "val-danger"}" style="font-weight:900;">${annual.surplusAnnual >= 0 ? "+" : ""}€ ${formatEuroIt(annual.surplusAnnual)}</span>
                     </div>
@@ -12102,59 +12247,99 @@
             </div>
 
             <div class="fin-split-grid">
-              <div class="card" style="margin-bottom:0;">
+              <div class="card" style="margin-bottom:0; overflow:visible;">
                 <div class="card-head">
-                  <h3 class="card-title">💵 Entrate Ricorrenti</h3>
+                  <h3 class="card-title">💵 Entrate Ricorrenti (${acc.incomes.length})</h3>
                   <button class="btn btn-sm btn-primary" id="contiAddIncomeBtn" type="button">+ Nuova Entrata</button>
                 </div>
                 <div class="list-box" style="max-height:none; overflow-y:visible;">
                   ${
                     acc.incomes.length === 0
                       ? `<div class="empty-txt">Nessuna entrata configurata. Premi <strong>+ Nuova Entrata</strong> per aggiungere stipendio o assegni familiari.</div>`
-                      : acc.incomes.map(inc => `
-                          <div class="item-row" style="border-left:5px solid ${inc.active ? "#22c55e" : "#64748b"};">
-                            <div class="item-left" style="flex-wrap:wrap;">
-                              <input type="checkbox" class="conti-inc-active" data-id="${inc.id}" ${inc.active ? "checked" : ""} title="Attiva o sospendi entrata" />
-                              <span class="tag ${inc.active ? "tag-ok" : "tag-muted"}">${inc.frequency === "yearly" ? "Annuale ÷12" : "Mensile"}</span>
-                              <span class="item-txt ${inc.active ? "" : "done"}">${esc(inc.name)}</span>
-                              ${inc.notes ? `<span class="hint" style="font-size:12.5px;">• ${esc(inc.notes)}</span>` : ""}
+                      : acc.incomes.map(inc => {
+                          const eff = getEffectiveRecurringItemInfo(inc, activeYmKey);
+                          const isInactiveThisMonth = !inc.active || !eff.activeInMonth;
+                          return `
+                            <div class="item-row" style="border-left:5px solid ${!isInactiveThisMonth ? "#22c55e" : "#64748b"};">
+                              <div class="item-left" style="flex-wrap:wrap;">
+                                <input type="checkbox" class="conti-inc-active" data-id="${inc.id}" ${inc.active ? "checked" : ""} title="Attiva o sospendi entrata" />
+                                <span class="tag ${!isInactiveThisMonth ? "tag-ok" : "tag-muted"}">${inc.frequency === "yearly" ? "Annuale ÷12" : "Mensile"}</span>
+                                <span class="item-txt ${isInactiveThisMonth ? "done" : ""}">${esc(inc.name)}</span>
+                                ${eff.note ? `<span class="tag tag-muted">${esc(eff.note)}</span>` : ""}
+                                ${inc.notes ? `<span class="hint" style="font-size:12.5px;">• ${esc(inc.notes)}</span>` : ""}
+                              </div>
+                              <div style="display:flex; gap:6px; align-items:center;">
+                                <strong style="font-size:17px; font-variant-numeric:tabular-nums;">€ ${formatEuroIt(eff.amount)}${inc.frequency === "yearly" ? `/anno (€ ${formatEuroIt(eff.amount / 12)}/m)` : ""}</strong>
+                                <button type="button" class="btn btn-xs conti-inc-edit" data-id="${inc.id}">✏️</button>
+                                <button type="button" class="x-btn conti-inc-del" data-id="${inc.id}">&times;</button>
+                              </div>
                             </div>
-                            <div style="display:flex; gap:6px; align-items:center;">
-                              <strong style="font-size:17px; font-variant-numeric:tabular-nums;">€ ${formatEuroIt(inc.amount)}${inc.frequency === "yearly" ? `/anno (€ ${formatEuroIt(inc.amount / 12)}/m)` : ""}</strong>
-                              <button type="button" class="btn btn-xs conti-inc-edit" data-id="${inc.id}">✏️</button>
-                              <button type="button" class="x-btn conti-inc-del" data-id="${inc.id}">&times;</button>
-                            </div>
-                          </div>
-                        `).join("")
+                          `;
+                        }).join("")
                   }
                 </div>
               </div>
 
-              <div class="card" style="margin-bottom:0;">
+              <div class="card" style="margin-bottom:0; overflow:visible;">
                 <div class="card-head">
-                  <h3 class="card-title">🧾 Altre Uscite Fisse Mensili</h3>
-                  <button class="btn btn-sm" id="contiAddFixedExpBtn" type="button">+ Nuova Uscita</button>
+                  <h3 class="card-title">🧾 Altre Uscite Fisse Mensili (${acc.fixedExpenses.length})</h3>
+                  <button class="btn btn-sm btn-primary" id="contiAddFixedExpBtn" type="button">+ Nuova Uscita Fissa</button>
                 </div>
                 <div class="list-box" style="max-height:none; overflow-y:visible;">
                   ${
                     acc.fixedExpenses.length === 0
-                      ? `<div class="empty-txt">Nessuna uscita extra (oltre a Tasse, Mutuo e Flexia). Qui puoi aggiungere budget spesa, carburante, asilo, ecc.</div>`
-                      : acc.fixedExpenses.map(fx => `
-                          <div class="item-row" style="border-left:5px solid ${fx.active ? "#f59e0b" : "#64748b"};">
-                            <div class="item-left" style="flex-wrap:wrap;">
-                              <input type="checkbox" class="conti-fx-active" data-id="${fx.id}" ${fx.active ? "checked" : ""} />
-                              <span class="item-txt ${fx.active ? "" : "done"}">${esc(fx.name)}</span>
-                              ${fx.notes ? `<span class="hint" style="font-size:12.5px;">• ${esc(fx.notes)}</span>` : ""}
+                      ? `<div class="empty-txt">Nessuna uscita fissa extra (oltre a Tasse, Mutuo e Flexia). Qui puoi aggiungere luce/gas media, abbonamenti, asilo, ecc.</div>`
+                      : acc.fixedExpenses.map(fx => {
+                          const eff = getEffectiveRecurringItemInfo(fx, activeYmKey);
+                          const isInactiveThisMonth = !fx.active || !eff.activeInMonth;
+                          return `
+                            <div class="item-row" style="border-left:5px solid ${!isInactiveThisMonth ? "#f59e0b" : "#64748b"};">
+                              <div class="item-left" style="flex-wrap:wrap;">
+                                <input type="checkbox" class="conti-fx-active" data-id="${fx.id}" ${fx.active ? "checked" : ""} />
+                                <span class="item-txt ${isInactiveThisMonth ? "done" : ""}">${esc(fx.name)}</span>
+                                ${eff.note ? `<span class="tag tag-muted">${esc(eff.note)}</span>` : ""}
+                                ${fx.notes ? `<span class="hint" style="font-size:12.5px;">• ${esc(fx.notes)}</span>` : ""}
+                              </div>
+                              <div style="display:flex; gap:6px; align-items:center;">
+                                <strong style="font-size:17px; font-variant-numeric:tabular-nums;">€ ${formatEuroIt(eff.amount)}</strong>
+                                <button type="button" class="btn btn-xs conti-fx-edit" data-id="${fx.id}">✏️</button>
+                                <button type="button" class="x-btn conti-fx-del" data-id="${fx.id}">&times;</button>
+                              </div>
                             </div>
-                            <div style="display:flex; gap:6px; align-items:center;">
-                              <strong style="font-size:17px; font-variant-numeric:tabular-nums;">€ ${formatEuroIt(fx.amount)}</strong>
-                              <button type="button" class="btn btn-xs conti-fx-edit" data-id="${fx.id}">✏️</button>
-                              <button type="button" class="x-btn conti-fx-del" data-id="${fx.id}">&times;</button>
-                            </div>
-                          </div>
-                        `).join("")
+                          `;
+                        }).join("")
                   }
                 </div>
+              </div>
+            </div>
+
+            <div class="card" style="margin-top:14px; overflow:visible;">
+              <div class="card-head">
+                <div>
+                  <h3 class="card-title">🛍️ Spese Variabili / Una-Tantum (${visibleVariableExpenses.length})</h3>
+                  <span class="hint" style="font-size:13px;">Supermercato, benzina, regali o spese singole di ${esc(scopeTitle)} (private sotto PIN, non vanno nel calendario)</span>
+                </div>
+                <button class="btn btn-sm btn-primary" id="contiAddVarExpBtn" type="button">+ Nuova Spesa Una-Tantum</button>
+              </div>
+              <div class="list-box" style="max-height:none; overflow-y:visible;">
+                ${
+                  visibleVariableExpenses.length === 0
+                    ? `<div class="empty-txt">Nessuna spesa una-tantum registrata in <strong>${esc(scopeTitle)}</strong>. Premi <strong>+ Nuova Spesa Una-Tantum</strong> (es. Supermercato, Benzina).</div>`
+                    : visibleVariableExpenses.map(vx => `
+                        <div class="item-row" style="border-left:5px solid #06b6d4;">
+                          <div class="item-left" style="flex-wrap:wrap;">
+                            <span class="tag">${esc(formatItDate(vx.date))}</span>
+                            <span class="item-txt">${esc(vx.name)}</span>
+                            ${vx.notes ? `<span class="hint" style="font-size:12.5px;">• ${esc(vx.notes)}</span>` : ""}
+                          </div>
+                          <div style="display:flex; gap:6px; align-items:center;">
+                            <strong style="font-size:17px; font-variant-numeric:tabular-nums;">€ ${formatEuroIt(vx.amount)}</strong>
+                            <button type="button" class="btn btn-xs conti-vx-edit" data-id="${vx.id}">✏️</button>
+                            <button type="button" class="x-btn conti-vx-del" data-id="${vx.id}">&times;</button>
+                          </div>
+                        </div>
+                      `).join("")
+                }
               </div>
             </div>
 
@@ -12393,28 +12578,60 @@
           });
 
           function openIncomeModal(existing) {
-            const item = existing || { id: "", name: "", amount: 0, frequency: "monthly", active: true, notes: "" };
+            const effCur = existing ? getEffectiveRecurringItemInfo(existing, activeYmKey).amount : 0;
+            const item = existing || { id: "", name: "", amount: 0, frequency: "monthly", active: true, notes: "", startYm: "" };
             openTouchAddModal({
               title: existing ? "✏️ Modifica Entrata" : "💵 Nuova Entrata",
               html: `
                 <div class="field full"><span class="lbl">Descrizione (es. Stipendio, Assegni Familiari)</span><input class="input" id="tmIncName" type="text" value="${esc(item.name)}" placeholder="Es. Stipendio" /></div>
-                <div class="field"><span class="lbl">Importo (€)</span><input class="input" id="tmIncAmt" type="number" step="0.01" min="0" value="${(Number(item.amount) || 0).toFixed(2)}" /></div>
+                <div class="field"><span class="lbl">Importo (€)</span><input class="input" id="tmIncAmt" type="text" inputmode="decimal" value="${(Number(existing ? effCur : item.amount) || 0).toFixed(2)}" /></div>
                 <div class="field"><span class="lbl">Frequenza</span><select class="select" id="tmIncFreq"><option value="monthly" ${item.frequency !== "yearly" ? "selected" : ""}>Mensile (€/mese)</option><option value="yearly" ${item.frequency === "yearly" ? "selected" : ""}>Annuale (÷ 12)</option></select></div>
+                <div class="field full">
+                  <span class="lbl">${existing ? "Applica nuovo importo:" : "Valida a partire da:"}</span>
+                  <select class="select" id="tmIncScope">
+                    ${
+                      existing
+                        ? `
+                          <option value="from_month" selected>Da ${esc(mLabel)} in poi (non cambia i mesi precedenti)</option>
+                          <option value="single">Solo per ${esc(mLabel)} (variazione del mese)</option>
+                          <option value="all">Tutti i mesi (anche precedenti)</option>
+                        `
+                        : `
+                          <option value="all" selected>Sempre (tutti i mesi)</option>
+                          <option value="from_month">Solo da ${esc(mLabel)} in poi</option>
+                        `
+                    }
+                  </select>
+                </div>
                 <div class="field full"><span class="lbl">Note (opzionale)</span><input class="input" id="tmIncNotes" type="text" value="${esc(item.notes || "")}" /></div>
               `,
               onConfirm: (b) => {
                 const name = b.querySelector("#tmIncName").value.trim();
-                const amt = Math.max(0, parseFloat(b.querySelector("#tmIncAmt").value) || 0);
+                const amt = Math.max(0, parseEuroInput(b.querySelector("#tmIncAmt").value));
                 const freq = b.querySelector("#tmIncFreq").value === "yearly" ? "yearly" : "monthly";
+                const scope = b.querySelector("#tmIncScope")?.value || "all";
                 const notes = b.querySelector("#tmIncNotes").value.trim();
-                if (!name) { toast("Inserisci una descrizione."); return; }
+                if (!name) { toast("Inserisci una descrizione."); return false; }
+                const curAcc = normalizeAccountingState(state.accounting);
+                state.accounting = curAcc;
                 if (existing) {
-                  existing.name = name;
-                  existing.amount = amt;
-                  existing.frequency = freq;
-                  existing.notes = notes;
+                  const target = curAcc.incomes.find(x => x.id === existing.id) || existing;
+                  target.name = name;
+                  target.frequency = freq;
+                  target.notes = notes;
+                  applyRecurringAmountEdit(target, amt, scope, activeYmKey);
                 } else {
-                  acc.incomes.push({ id: `inc_${uid()}`, name, amount: amt, frequency: freq, active: true, notes });
+                  curAcc.incomes.push({
+                    id: `inc_${uid()}`,
+                    name,
+                    amount: amt,
+                    frequency: freq,
+                    active: true,
+                    notes,
+                    startYm: scope === "from_month" ? activeYmKey : "",
+                    history: [],
+                    singleOverrides: {}
+                  });
                 }
                 save();
                 openPageSheet("contabilita");
@@ -12445,25 +12662,56 @@
           });
 
           function openFixedExpModal(existing) {
-            const item = existing || { id: "", name: "", amount: 0, active: true, notes: "" };
+            const effCur = existing ? getEffectiveRecurringItemInfo(existing, activeYmKey).amount : 0;
+            const item = existing || { id: "", name: "", amount: 0, active: true, notes: "", startYm: "" };
             openTouchAddModal({
               title: existing ? "✏️ Modifica Uscita Fissa" : "🧾 Nuova Uscita Fissa Mensile",
               html: `
-                <div class="field full"><span class="lbl">Descrizione (es. Spesa alimentare, Carburante)</span><input class="input" id="tmFxName" type="text" value="${esc(item.name)}" /></div>
-                <div class="field"><span class="lbl">Importo Mensile (€)</span><input class="input" id="tmFxAmt" type="number" step="0.01" min="0" value="${(Number(item.amount) || 0).toFixed(2)}" /></div>
+                <div class="field full"><span class="lbl">Descrizione (es. Bolletta Luce, Carburante, Asilo)</span><input class="input" id="tmFxName" type="text" value="${esc(item.name)}" /></div>
+                <div class="field"><span class="lbl">Importo Mensile (€)</span><input class="input" id="tmFxAmt" type="text" inputmode="decimal" value="${(Number(existing ? effCur : item.amount) || 0).toFixed(2)}" /></div>
+                <div class="field full">
+                  <span class="lbl">${existing ? "Applica nuovo importo:" : "Valida a partire da:"}</span>
+                  <select class="select" id="tmFxScope">
+                    ${
+                      existing
+                        ? `
+                          <option value="from_month" selected>Da ${esc(mLabel)} in poi (non tocca i mesi precedenti)</option>
+                          <option value="single">Solo per ${esc(mLabel)} (variazione del mese)</option>
+                          <option value="all">Tutti i mesi (anche precedenti)</option>
+                        `
+                        : `
+                          <option value="all" selected>Sempre (tutti i mesi)</option>
+                          <option value="from_month">Solo da ${esc(mLabel)} in poi</option>
+                        `
+                    }
+                  </select>
+                </div>
                 <div class="field full"><span class="lbl">Note (opzionale)</span><input class="input" id="tmFxNotes" type="text" value="${esc(item.notes || "")}" /></div>
               `,
               onConfirm: (b) => {
                 const name = b.querySelector("#tmFxName").value.trim();
-                const amt = Math.max(0, parseFloat(b.querySelector("#tmFxAmt").value) || 0);
+                const amt = Math.max(0, parseEuroInput(b.querySelector("#tmFxAmt").value));
+                const scope = b.querySelector("#tmFxScope")?.value || "all";
                 const notes = b.querySelector("#tmFxNotes").value.trim();
-                if (!name) { toast("Inserisci una descrizione."); return; }
+                if (!name) { toast("Inserisci una descrizione."); return false; }
+                const curAcc = normalizeAccountingState(state.accounting);
+                state.accounting = curAcc;
                 if (existing) {
-                  existing.name = name;
-                  existing.amount = amt;
-                  existing.notes = notes;
+                  const target = curAcc.fixedExpenses.find(x => x.id === existing.id) || existing;
+                  target.name = name;
+                  target.notes = notes;
+                  applyRecurringAmountEdit(target, amt, scope, activeYmKey);
                 } else {
-                  acc.fixedExpenses.push({ id: `fexp_${uid()}`, name, amount: amt, active: true, notes });
+                  curAcc.fixedExpenses.push({
+                    id: `fexp_${uid()}`,
+                    name,
+                    amount: amt,
+                    active: true,
+                    notes,
+                    startYm: scope === "from_month" ? activeYmKey : "",
+                    history: [],
+                    singleOverrides: {}
+                  });
                 }
                 save();
                 openPageSheet("contabilita");
@@ -12488,6 +12736,73 @@
           bodyEl.querySelectorAll(".conti-fx-del").forEach(btn => {
             btn.addEventListener("click", () => {
               acc.fixedExpenses = acc.fixedExpenses.filter(x => x.id !== btn.dataset.id);
+              save();
+              openPageSheet("contabilita");
+            });
+          });
+
+          function openVariableExpModal(existing) {
+            const defaultDate = (contabilitaViewYear === curYear && contabilitaViewMonth === curMonth)
+              ? isoDate(nowDt)
+              : `${contabilitaViewYear}-${String(contabilitaViewMonth + 1).padStart(2, "0")}-01`;
+            const item = existing || { id: "", name: "", amount: 0, date: defaultDate, notes: "" };
+            const presets = ["🛒 Supermercato", "⛽ Carburante", "🍕 Ristorante / Pizza", "💊 Farmacia", "🎁 Regalo"];
+            openTouchAddModal({
+              title: existing ? "✏️ Modifica Spesa Una-Tantum" : "🛍️ Nuova Spesa Variabile / Una-Tantum",
+              html: `
+                ${
+                  !existing
+                    ? `<div class="field full"><div class="quick-chips-row">${presets.map(p => `<button type="button" class="btn btn-xs conti-vx-preset" data-lbl="${esc(p)}">${esc(p)}</button>`).join("")}</div></div>`
+                    : ""
+                }
+                <div class="field full"><span class="lbl">Descrizione (es. Supermercato, Benzina)</span><input class="input" id="tmVxName" type="text" value="${esc(item.name)}" placeholder="Es. Supermercato" /></div>
+                <div class="field"><span class="lbl">Importo (€)</span><input class="input" id="tmVxAmt" type="text" inputmode="decimal" value="${(Number(item.amount) || 0).toFixed(2)}" /></div>
+                <div class="field"><span class="lbl">Data spesa</span><input class="input" id="tmVxDate" type="date" value="${esc(item.date || defaultDate)}" /></div>
+                <div class="field full"><span class="lbl">Note (opzionale)</span><input class="input" id="tmVxNotes" type="text" value="${esc(item.notes || "")}" /></div>
+              `,
+              onMount: (b) => {
+                b.querySelectorAll(".conti-vx-preset").forEach(btn => {
+                  btn.addEventListener("click", () => {
+                    const inp = b.querySelector("#tmVxName");
+                    if (inp) inp.value = btn.dataset.lbl || "";
+                    b.querySelector("#tmVxAmt")?.focus();
+                  });
+                });
+              },
+              onConfirm: (b) => {
+                const name = b.querySelector("#tmVxName").value.trim();
+                const amt = Math.max(0, parseEuroInput(b.querySelector("#tmVxAmt").value));
+                const dateVal = /^\d{4}-\d{2}-\d{2}$/.test(b.querySelector("#tmVxDate").value) ? b.querySelector("#tmVxDate").value : defaultDate;
+                const notes = b.querySelector("#tmVxNotes").value.trim();
+                if (!name) { toast("Inserisci una descrizione."); return false; }
+                const curAcc = normalizeAccountingState(state.accounting);
+                state.accounting = curAcc;
+                if (existing) {
+                  const target = curAcc.variableExpenses.find(x => x.id === existing.id) || existing;
+                  target.name = name;
+                  target.amount = amt;
+                  target.date = dateVal;
+                  target.notes = notes;
+                } else {
+                  curAcc.variableExpenses.push({ id: `vexp_${uid()}`, name, amount: amt, date: dateVal, notes });
+                }
+                save();
+                openPageSheet("contabilita");
+                toast("Spesa una-tantum salvata.");
+              }
+            });
+          }
+
+          document.getElementById("contiAddVarExpBtn")?.addEventListener("click", () => openVariableExpModal(null));
+          bodyEl.querySelectorAll(".conti-vx-edit").forEach(btn => {
+            btn.addEventListener("click", () => {
+              const vx = acc.variableExpenses.find(x => x.id === btn.dataset.id);
+              if (vx) openVariableExpModal(vx);
+            });
+          });
+          bodyEl.querySelectorAll(".conti-vx-del").forEach(btn => {
+            btn.addEventListener("click", () => {
+              acc.variableExpenses = acc.variableExpenses.filter(x => x.id !== btn.dataset.id);
               save();
               openPageSheet("contabilita");
             });
