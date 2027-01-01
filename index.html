@@ -4833,7 +4833,8 @@
           goals: [
             { id: "goal_flexia", title: "Azzeramento Carta Flexia", targetAmount: 5000, savedAmount: 0, monthlyAllocation: 0, notes: "Priorità rientro debito Flexia" },
             { id: "goal_estinzione", title: "Fondo Estinzione / Risparmio", targetAmount: 10000, savedAmount: 0, monthlyAllocation: 0, notes: "" }
-          ]
+          ],
+          reportEmail: "francescomartorino@gmail.com"
         };
       }
 
@@ -4952,7 +4953,11 @@
               notes: typeof x.notes === "string" ? x.notes.trim() : ""
             }))
           : def.goals;
-        return { incomes, mortgage, bankBalance, flexia, fixedExpenses, variableExpenses, goals };
+        const reportEmailRaw = typeof raw.reportEmail === "string" ? raw.reportEmail.trim() : "";
+        const reportEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(reportEmailRaw)
+          ? reportEmailRaw
+          : "francescomartorino@gmail.com";
+        return { incomes, mortgage, bankBalance, flexia, fixedExpenses, variableExpenses, goals, reportEmail };
       }
 
       function makeDefaultState() {
@@ -4976,6 +4981,7 @@
           autoBackupLastStatus: "",
           autoBackupLastFile: "",
           autoBackupLastError: "",
+          autoBackupScriptVersion: 0,
           soundAlertsEnabled: true,
           voiceAlertsEnabled: true,
           medAlertStartHour: 12,
@@ -5157,6 +5163,7 @@
           autoBackupLastStatus: ["ok", "error", ""].includes(p.autoBackupLastStatus) ? p.autoBackupLastStatus : "",
           autoBackupLastFile: typeof p.autoBackupLastFile === "string" ? p.autoBackupLastFile : "",
           autoBackupLastError: typeof p.autoBackupLastError === "string" ? p.autoBackupLastError : "",
+          autoBackupScriptVersion: Math.max(0, parseInt(p.autoBackupScriptVersion, 10) || 0),
           soundAlertsEnabled: typeof p.soundAlertsEnabled === "boolean" ? p.soundAlertsEnabled : true,
           voiceAlertsEnabled: typeof p.voiceAlertsEnabled === "boolean" ? p.voiceAlertsEnabled : true,
           medAlertStartHour: Number.isInteger(Number(p.medAlertStartHour)) ? Math.min(23, Math.max(0, parseInt(p.medAlertStartHour, 10))) : 12,
@@ -5497,6 +5504,7 @@
           autoBackupLastStatus: state.autoBackupLastStatus || "",
           autoBackupLastFile: state.autoBackupLastFile || "",
           autoBackupLastError: state.autoBackupLastError || "",
+          autoBackupScriptVersion: Math.max(0, parseInt(state.autoBackupScriptVersion, 10) || 0),
           soundAlertsEnabled: state.soundAlertsEnabled !== false,
           voiceAlertsEnabled: state.voiceAlertsEnabled !== false,
           medAlertStartHour: getMedAlertWindow().startHour,
@@ -5580,11 +5588,15 @@
         return [
           `const BACKUP_SECRET = ${secJson};`,
           `const DEFAULT_FOLDER_NAME = ${fldJson};`,
+          `const DEFAULT_REPORT_EMAIL = "francescomartorino@gmail.com";`,
           `const KEEP_LAST_FILES = 7;`,
           ``,
-          `function doGet() {`,
+          `function doGet(e) {`,
+          `  if (e && e.parameter && e.parameter.info === "1") {`,
+          `    return jsonOut({ ok: true, scriptVersion: 2, features: ["backup", "export_pdf", "email_pdf"] });`,
+          `  }`,
           `  return ContentService`,
-          `    .createTextOutput("Hub Famiglia Backup Web App attivo.")`,
+          `    .createTextOutput("Hub Famiglia Backup Web App attivo (v2: Backup + Report PDF Drive/Email).")`,
           `    .setMimeType(ContentService.MimeType.TEXT);`,
           `}`,
           ``,
@@ -5599,6 +5611,49 @@
           `    var folderName = String(req.folderName || DEFAULT_FOLDER_NAME).trim() || DEFAULT_FOLDER_NAME;`,
           `    var folders = DriveApp.getFoldersByName(folderName);`,
           `    var folder = folders.hasNext() ? folders.next() : DriveApp.createFolder(folderName);`,
+          ``,
+          `    if (req.action === "export_pdf") {`,
+          `      var b64 = String(req.pdfBase64 || "");`,
+          `      if (!b64) return jsonOut({ ok: false, scriptVersion: 2, error: "PDF base64 mancante" });`,
+          `      var pdfFallback = "Hub-Famiglia-Report-Conti-" + new Date().toISOString().slice(0, 10) + ".pdf";`,
+          `      var safePdfName = String(req.fileName || pdfFallback).replace(/[\\\\/:*?"<>|]/g, "-");`,
+          `      if (!/\\.pdf$/i.test(safePdfName)) safePdfName += ".pdf";`,
+          `      var bytes = Utilities.base64Decode(b64);`,
+          `      var pdfBlob = Utilities.newBlob(bytes, "application/pdf", safePdfName);`,
+          `      var driveSaved = false;`,
+          `      var savedFileUrl = "";`,
+          `      if (req.saveToDrive !== false) {`,
+          `        var pdfFile = folder.createFile(pdfBlob);`,
+          `        driveSaved = true;`,
+          `        savedFileUrl = pdfFile.getUrl();`,
+          `      }`,
+          `      var emailSent = false;`,
+          `      var emailTo = String(req.emailTo || DEFAULT_REPORT_EMAIL).trim();`,
+          `      if (req.sendEmail === true && emailTo) {`,
+          `        var subject = String(req.emailSubject || ("Hub Famiglia - Report Contabilità " + safePdfName));`,
+          `        var bodyTxt = String(req.emailBody || "In allegato trovi il report PDF di Contabilità, Bilancio e Simulazione generato da Hub Famiglia.");`,
+          `        MailApp.sendEmail({`,
+          `          to: emailTo,`,
+          `          subject: subject,`,
+          `          body: bodyTxt,`,
+          `          attachments: [pdfBlob]`,
+          `        });`,
+          `        emailSent = true;`,
+          `      }`,
+          `      return jsonOut({`,
+          `        ok: true,`,
+          `        scriptVersion: 2,`,
+          `        action: "export_pdf",`,
+          `        driveSaved: driveSaved,`,
+          `        fileName: safePdfName,`,
+          `        folderName: folder.getName(),`,
+          `        fileUrl: savedFileUrl,`,
+          `        emailSent: emailSent,`,
+          `        emailTo: emailSent ? emailTo : "",`,
+          `        savedAt: new Date().toISOString()`,
+          `      });`,
+          `    }`,
+          ``,
           `    var fallbackName = "hub-famiglia-backup-auto-" + new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-") + ".json";`,
           `    var safeName = String(req.fileName || fallbackName).replace(/[\\\\/:*?"<>|]/g, "-");`,
           `    if (!/\\.json$/i.test(safeName)) safeName += ".json";`,
@@ -5621,6 +5676,7 @@
           `    }`,
           `    return jsonOut({`,
           `      ok: true,`,
+          `      scriptVersion: 2,`,
           `      fileName: created.getName(),`,
           `      folderName: folder.getName(),`,
           `      keptFiles: Math.min(jsonFiles.length, keepMax),`,
@@ -5757,6 +5813,7 @@
           state.autoBackupLastStatus = "ok";
           state.autoBackupLastFile = data.fileName || fileName;
           state.autoBackupLastError = "";
+          if (data.scriptVersion) state.autoBackupScriptVersion = Number(data.scriptVersion) || 2;
           save();
           if (manual) {
             toast(`✅ Backup salvato su Drive: "${state.autoBackupLastFile}" (${kbSize} KB)`);
@@ -8559,6 +8616,1028 @@
         };
       }
 
+      function buildContiSimulationModel(acc) {
+        const monthNames = [
+          "Gennaio", "Febbraio", "Marzo", "Aprile", "Maggio", "Giugno",
+          "Luglio", "Agosto", "Settembre", "Ottobre", "Novembre", "Dicembre"
+        ];
+        const horizon = [6, 12, 24].includes(Number(contiSimHorizonMonths)) ? Number(contiSimHorizonMonths) : 12;
+        const startOffset = contiSimIncludeCurrent ? 0 : 1;
+        const flexiaUsed = Math.max(0, Number(acc?.flexia?.usedBalance) || 0);
+        const bankBal = Number(acc?.bankBalance?.amount) || 0;
+        const imm = Math.max(0, Number(contiSimImmediate) || 0);
+        const mon = Math.max(0, Number(contiSimMonthly) || 0);
+        const applyImmToFlexia = Boolean(contiSimClosesFlexia && flexiaUsed > 0);
+        const paidToFlexiaNow = applyImmToFlexia ? Math.min(flexiaUsed, imm) : 0;
+        const extraImmSaved = Math.max(0, imm - paidToFlexiaNow);
+
+        let simFlexiaRem = Math.max(0, flexiaUsed - paidToFlexiaNow);
+        let runningFree = bankBal - imm;
+        const startFreeBal = runningFree;
+
+        let sumIncome = 0;
+        let sumTaxes = 0;
+        let sumTaxEventsCount = 0;
+        let sumMortgage = 0;
+        let sumFlexia = 0;
+        let sumFreedFlexia = 0;
+        let sumFixed = 0;
+        let sumVariable = 0;
+        let minFree = runningFree;
+        let minFreeLabel = "Partenza";
+        let minFreeReason = "";
+        let maxOutMonth = null;
+        let bestSurplusMonth = null;
+        let flexiaPayoffMonthLabel = (applyImmToFlexia && flexiaUsed > 0 && simFlexiaRem <= 0) ? "Subito (con simulazione)" : "";
+        const allUnpriced = [];
+        const timeline = [];
+        const payoffEndYm = acc.flexia.payoffEndYm || "";
+
+        for (let k = 0; k < horizon; k++) {
+          const fd = new Date(contabilitaViewYear, contabilitaViewMonth + startOffset + k, 1);
+          const fYear = fd.getFullYear();
+          const fMonth = fd.getMonth();
+          const fYm = `${fYear}-${String(fMonth + 1).padStart(2, "0")}`;
+          const ms = computeAccountingMonthSnapshot(fYear, fMonth, true);
+          const mName = `${monthNames[fMonth]} ${fYear}`;
+          const shortLbl = `${monthNames[fMonth].slice(0, 3)} ${String(fYear).slice(2)}`;
+
+          const rawFlexiaCandidate = Number.isFinite(Number(ms.rawFlexiaRate)) ? Number(ms.rawFlexiaRate) : getEffectiveFlexiaRate(acc);
+          let simFlexiaAmt = ms.flexiaAmount;
+          let freedFlexiaThisMonth = 0;
+          let flexiaNote = ms.details?.flexiaSource || "";
+          let flexiaJustCleared = false;
+
+          if (!acc.flexia.enabled) {
+            simFlexiaAmt = 0;
+            flexiaNote = "carta disattivata";
+          } else if (applyImmToFlexia || !acc.flexia.alwaysInBudget) {
+            if (payoffEndYm && fYm > payoffEndYm) {
+              simFlexiaAmt = 0;
+              freedFlexiaThisMonth = rawFlexiaCandidate;
+              flexiaNote = `azzerata dopo scadenza ${formatYmLabelIt(payoffEndYm)}`;
+            } else if (simFlexiaRem <= 0) {
+              simFlexiaAmt = 0;
+              freedFlexiaThisMonth = rawFlexiaCandidate;
+              flexiaNote = paidToFlexiaNow >= flexiaUsed && flexiaUsed > 0
+                ? "estinta con il versamento simulato"
+                : "debito già estinto nei mesi precedenti (€ 0)";
+            } else if (rawFlexiaCandidate <= 0) {
+              simFlexiaAmt = 0;
+              flexiaNote = "rata impostata a € 0";
+            } else if (simFlexiaRem <= rawFlexiaCandidate) {
+              simFlexiaAmt = simFlexiaRem;
+              freedFlexiaThisMonth = Math.max(0, rawFlexiaCandidate - simFlexiaAmt);
+              simFlexiaRem = 0;
+              flexiaJustCleared = true;
+              if (!flexiaPayoffMonthLabel) flexiaPayoffMonthLabel = mName;
+              flexiaNote = "ultima rata a saldo (dai prossimi mesi € 0!)";
+            } else {
+              simFlexiaAmt = rawFlexiaCandidate;
+              simFlexiaRem -= rawFlexiaCandidate;
+              flexiaNote = `debito residuo dopo rata: € ${formatEuroIt(simFlexiaRem)}`;
+            }
+          }
+
+          const totalOutBeforeAcc = ms.taxesOtherTotal + ms.mortgageAmount + simFlexiaAmt + ms.fixedExpensesTotal + ms.variableExpensesTotal;
+          const netBeforeAcc = ms.incomeMonthlyTotal - totalOutBeforeAcc;
+          const netAfterAcc = netBeforeAcc - mon;
+          const prevFree = runningFree;
+          runningFree = prevFree + netAfterAcc;
+          const savedTotal = extraImmSaved + ((k + 1) * mon);
+
+          sumIncome += ms.incomeMonthlyTotal;
+          sumTaxes += ms.taxesOtherTotal;
+          sumTaxEventsCount += (ms.details?.taxItems?.length || 0);
+          sumMortgage += ms.mortgageAmount;
+          sumFlexia += simFlexiaAmt;
+          sumFreedFlexia += freedFlexiaThisMonth;
+          sumFixed += ms.fixedExpensesTotal;
+          sumVariable += ms.variableExpensesTotal;
+
+          (ms.details?.unpricedTaxItems || []).forEach(ut => {
+            allUnpriced.push({ monthLabel: mName, ...ut });
+          });
+
+          const rowObj = {
+            idx: k + 1,
+            year: fYear,
+            month0: fMonth,
+            label: mName,
+            shortLbl,
+            startFree: prevFree,
+            income: ms.incomeMonthlyTotal,
+            taxes: ms.taxesOtherTotal,
+            mortgage: ms.mortgageAmount,
+            flexia: simFlexiaAmt,
+            flexiaNote,
+            flexiaJustCleared,
+            fixed: ms.fixedExpensesTotal,
+            variable: ms.variableExpensesTotal,
+            totalOutBeforeAcc,
+            netBeforeAcc,
+            accMonthly: mon,
+            netAfterAcc,
+            endFree: runningFree,
+            savedTotal,
+            totalWealth: runningFree + savedTotal,
+            details: ms.details || { incomeItems: [], fixedItems: [], variableItems: [], taxItems: [], unpricedTaxItems: [] }
+          };
+          timeline.push(rowObj);
+
+          if (runningFree < minFree) {
+            minFree = runningFree;
+            minFreeLabel = mName;
+            const topTaxes = rowObj.details.taxItems.filter(t => t.amount > 0).slice(0, 2).map(t => t.title).join(", ");
+            minFreeReason = rowObj.taxes > 0
+              ? `Tasse € ${formatEuroIt(rowObj.taxes)}${topTaxes ? ` (${topTaxes})` : ""}`
+              : `Flusso mese ${netAfterAcc >= 0 ? "+" : ""}€ ${formatEuroIt(netAfterAcc)}`;
+          }
+          if (!maxOutMonth || totalOutBeforeAcc > maxOutMonth.totalOutBeforeAcc) maxOutMonth = rowObj;
+          if (!bestSurplusMonth || netBeforeAcc > bestSurplusMonth.netBeforeAcc) bestSurplusMonth = rowObj;
+        }
+
+        const totalPlannedOut = sumTaxes + sumMortgage + sumFlexia + sumFixed + sumVariable;
+        const totalNaturalSurplus = sumIncome - totalPlannedOut;
+        const avgIn = sumIncome / horizon;
+        const avgOut = totalPlannedOut / horizon;
+        const avgSurplus = totalNaturalSurplus / horizon;
+        const avgLeftAfterAcc = avgSurplus - mon;
+        const avgFreedFlexia = sumFreedFlexia / horizon;
+
+        return {
+          horizon,
+          startOffset,
+          imm,
+          mon,
+          flexiaUsed,
+          bankBal,
+          applyImmToFlexia,
+          paidToFlexiaNow,
+          extraImmSaved,
+          startFreeBal,
+          timeline,
+          sumIncome,
+          sumTaxes,
+          sumTaxEventsCount,
+          sumMortgage,
+          sumFlexia,
+          sumFreedFlexia,
+          sumFixed,
+          sumVariable,
+          totalPlannedOut,
+          totalNaturalSurplus,
+          avgIn,
+          avgOut,
+          avgSurplus,
+          avgLeftAfterAcc,
+          avgFreedFlexia,
+          startPeriodLbl: timeline[0]?.label || "",
+          endPeriodLbl: timeline[timeline.length - 1]?.label || "",
+          rowAt3: timeline[Math.min(2, timeline.length - 1)],
+          rowAt6: timeline[Math.min(5, timeline.length - 1)],
+          rowAt12: timeline[Math.min(11, timeline.length - 1)],
+          rowAtEnd: timeline[timeline.length - 1],
+          minFree,
+          minFreeLabel,
+          minFreeReason,
+          maxOutMonth,
+          bestSurplusMonth,
+          flexiaPayoffMonthLabel,
+          allUnpriced,
+          negFlowMonths: timeline.filter(r => r.netAfterAcc < 0 || r.endFree < 0),
+          taxActiveMonths: timeline.filter(r => r.taxes > 0 || r.details.unpricedTaxItems.length > 0),
+          negAccountMonthsCount: timeline.filter(r => r.endFree < 0).length
+        };
+      }
+
+      function pdfWinAnsiEncode(raw) {
+        const txt = String(raw ?? "")
+          .replace(/[\u2013\u2014]/g, "-")
+          .replace(/[\u2018\u2019]/g, "'")
+          .replace(/[\u201C\u201D]/g, "\"")
+          .replace(/\u2192/g, "->")
+          .replace(/\u00F7/g, "/")
+          .replace(/✅/g, "[OK]")
+          .replace(/⚠️|🔴/g, "[!]")
+          .replace(/🎉/g, "[*]")
+          .replace(/\s+/g, " ")
+          .trim();
+        let out = "";
+        for (const ch of txt) {
+          const cp = ch.codePointAt(0);
+          if (cp === 0x20AC) {
+            out += "\\200";
+          } else if (cp === 0x2022) {
+            out += "\\225";
+          } else if (cp === 0x28 || cp === 0x29 || cp === 0x5C) {
+            out += "\\" + ch;
+          } else if (cp >= 0x20 && cp <= 0x7E) {
+            out += ch;
+          } else if (cp >= 0xA0 && cp <= 0xFF) {
+            out += "\\" + cp.toString(8).padStart(3, "0");
+          }
+        }
+        return out;
+      }
+
+      function pdfStripForMeasure(raw) {
+        return String(raw ?? "")
+          .replace(/[\u2013\u2014]/g, "-")
+          .replace(/[\u2018\u2019]/g, "'")
+          .replace(/[\u201C\u201D]/g, "\"")
+          .replace(/\u2192/g, "->")
+          .replace(/\u00F7/g, "/")
+          .replace(/✅/g, "[OK]")
+          .replace(/⚠️|🔴/g, "[!]")
+          .replace(/🎉/g, "[*]")
+          .replace(/[^\x20-\x7E\xA0-\xFF\u20AC\u2022]/g, "")
+          .replace(/\s+/g, " ")
+          .trim();
+      }
+
+      function pdfEstWidth(raw, size, bold = false) {
+        const clean = pdfStripForMeasure(raw);
+        let sum = 0;
+        for (let i = 0; i < clean.length; i++) {
+          const c = clean[i];
+          if ("ilI.,:;!'| ".includes(c)) sum += 0.28;
+          else if ("mwMW@%".includes(c) || c === "\u20AC") sum += 0.78;
+          else if (c >= "0" && c <= "9") sum += 0.56;
+          else if (c >= "A" && c <= "Z") sum += 0.66;
+          else sum += 0.52;
+        }
+        return sum * size * (bold ? 1.06 : 1);
+      }
+
+      function pdfWrapText(raw, maxW, size, bold = false) {
+        const clean = pdfStripForMeasure(raw);
+        if (!clean) return [""];
+        const words = clean.split(" ");
+        const lines = [];
+        let cur = "";
+        for (const w of words) {
+          const cand = cur ? `${cur} ${w}` : w;
+          if (pdfEstWidth(cand, size, bold) <= maxW || !cur) {
+            cur = cand;
+          } else {
+            lines.push(cur);
+            cur = w;
+          }
+        }
+        if (cur) lines.push(cur);
+        return lines;
+      }
+
+      function buildContiPdfReport({ includeAnnual = true, includeSimulation = true, includeDetails = true } = {}) {
+        state.accounting = normalizeAccountingState(state.accounting);
+        const acc = state.accounting;
+        const monthNames = [
+          "Gennaio", "Febbraio", "Marzo", "Aprile", "Maggio", "Giugno",
+          "Luglio", "Agosto", "Settembre", "Ottobre", "Novembre", "Dicembre"
+        ];
+        const now = new Date();
+        const genStr = now.toLocaleString("it-IT", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+        const sim = buildContiSimulationModel(acc);
+        const annual = computeAccountingAnnualSummary(contabilitaViewYear);
+        const bankBal = sim.bankBal;
+        const flexiaUsed = sim.flexiaUsed;
+        const flexiaLimit = Math.max(100, Number(acc.flexia.limit) || 5000);
+        const flexiaRata = getEffectiveFlexiaRate(acc);
+        const flexiaMonthsLeft = flexiaUsed <= 0 ? 0 : (flexiaRata > 0 ? Math.ceil(flexiaUsed / flexiaRata) : Infinity);
+        const flexiaEtaStr = acc.flexia.payoffEndYm
+          ? formatYmLabelIt(acc.flexia.payoffEndYm)
+          : (Number.isFinite(flexiaMonthsLeft) && flexiaMonthsLeft > 0
+              ? (() => {
+                  const d = new Date(contabilitaViewYear, contabilitaViewMonth + Math.max(0, flexiaMonthsLeft - 1), 1);
+                  return `${monthNames[d.getMonth()]} ${d.getFullYear()} (${flexiaMonthsLeft} mesi)`;
+                })()
+              : (flexiaUsed <= 0 ? "Saldo a zero" : "n/d"));
+        const remMortgageMonths = acc.mortgage.enabled
+          ? countMonthsInclusive(contabilitaViewYear, contabilitaViewMonth, acc.mortgage.endDate)
+          : 0;
+        const remMortgageNominal = remMortgageMonths * (Number(acc.mortgage.monthlyPayment) || 0);
+
+        const PW = 595.28;
+        const PH = 841.89;
+        const ML = 32;
+        const MR = 32;
+        const CW = PW - ML - MR;
+        const BOTTOM_Y = PH - 38;
+
+        const pages = [];
+        let curCmds = [];
+        let y = 30;
+
+        const rgbStr = c => `${(c[0] / 255).toFixed(3)} ${(c[1] / 255).toFixed(3)} ${(c[2] / 255).toFixed(3)}`;
+        const toPdfY = yTop => (PH - yTop).toFixed(2);
+
+        const C_NAVY = [15, 23, 42];
+        const C_SKY = [2, 132, 199];
+        const C_TEXT = [30, 41, 59];
+        const C_MUTED = [100, 116, 139];
+        const C_BORDER = [203, 213, 225];
+        const C_BG_SOFT = [241, 245, 249];
+        const C_GREEN = [21, 128, 61];
+        const C_GREEN_BG = [220, 252, 231];
+        const C_RED = [185, 28, 28];
+        const C_RED_BG = [254, 226, 226];
+        const C_AMBER = [180, 83, 9];
+        const C_AMBER_BG = [254, 243, 199];
+        const C_WHITE = [255, 255, 255];
+
+        function drawRect(x, yTop, w, h, fillRgb, strokeRgb = null, lw = 0.6) {
+          const yBot = PH - (yTop + h);
+          let s = "q ";
+          if (fillRgb) s += `${rgbStr(fillRgb)} rg `;
+          if (strokeRgb) s += `${rgbStr(strokeRgb)} RG ${lw} w `;
+          s += `${x.toFixed(2)} ${yBot.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} `;
+          s += fillRgb && strokeRgb ? "B" : (fillRgb ? "f" : "S");
+          s += " Q";
+          curCmds.push(s);
+        }
+
+        function drawLine(x1, y1, x2, y2, strokeRgb, lw = 0.7, dash = "") {
+          let s = `q ${rgbStr(strokeRgb)} RG ${lw} w `;
+          if (dash) s += `[${dash}] 0 d `;
+          s += `${x1.toFixed(2)} ${toPdfY(y1)} m ${x2.toFixed(2)} ${toPdfY(y2)} l S Q`;
+          curCmds.push(s);
+        }
+
+        function drawCircle(cx, cyTop, r, fillRgb) {
+          const k = 0.55228475 * r;
+          const cy = PH - cyTop;
+          curCmds.push(
+            `q ${rgbStr(fillRgb)} rg ` +
+            `${(cx + r).toFixed(2)} ${cy.toFixed(2)} m ` +
+            `${(cx + r).toFixed(2)} ${(cy + k).toFixed(2)} ${(cx + k).toFixed(2)} ${(cy + r).toFixed(2)} ${cx.toFixed(2)} ${(cy + r).toFixed(2)} c ` +
+            `${(cx - k).toFixed(2)} ${(cy + r).toFixed(2)} ${(cx - r).toFixed(2)} ${(cy + k).toFixed(2)} ${(cx - r).toFixed(2)} ${cy.toFixed(2)} c ` +
+            `${(cx - r).toFixed(2)} ${(cy - k).toFixed(2)} ${(cx - k).toFixed(2)} ${(cy - r).toFixed(2)} ${cx.toFixed(2)} ${(cy - r).toFixed(2)} c ` +
+            `${(cx + k).toFixed(2)} ${(cy - r).toFixed(2)} ${(cx + r).toFixed(2)} ${(cy - k).toFixed(2)} ${(cx + r).toFixed(2)} ${cy.toFixed(2)} c f Q`
+          );
+        }
+
+        function drawText(x, yTop, text, size = 9, bold = false, rgb = C_TEXT, align = "left") {
+          const enc = pdfWinAnsiEncode(text);
+          if (!enc) return;
+          let tx = x;
+          if (align === "right") tx = x - pdfEstWidth(text, size, bold);
+          else if (align === "center") tx = x - pdfEstWidth(text, size, bold) / 2;
+          const py = PH - yTop;
+          curCmds.push(`BT /${bold ? "F2" : "F1"} ${size} Tf ${rgbStr(rgb)} rg 1 0 0 1 ${tx.toFixed(2)} ${py.toFixed(2)} Tm (${enc}) Tj ET`);
+        }
+
+        function startNewPage(isFirst = false) {
+          if (!isFirst) pages.push(curCmds);
+          curCmds = [];
+          if (isFirst) {
+            drawRect(0, 0, PW, 58, C_NAVY, null);
+            drawRect(0, 58, PW, 3.5, C_SKY, null);
+            drawText(ML, 25, "HUB FAMIGLIA - REPORT CONTABILITA, BILANCIO & SIMULAZIONE", 13.5, true, C_WHITE);
+            drawText(ML, 43, `Generato il ${genStr}  |  Periodo aperto: ${monthNames[contabilitaViewMonth]} ${contabilitaViewYear}  |  Orizzonte simulato: ${sim.horizon} mesi`, 8.5, false, [203, 213, 225]);
+            y = 74;
+          } else {
+            drawRect(0, 0, PW, 28, C_NAVY, null);
+            drawText(ML, 18, `Hub Famiglia - Report Contabilita (${monthNames[contabilitaViewMonth]} ${contabilitaViewYear})`, 9, true, C_WHITE);
+            drawText(PW - MR, 18, `Generato il ${genStr}`, 8, false, [203, 213, 225], "right");
+            y = 42;
+          }
+        }
+
+        function ensureSpace(hNeeded) {
+          if (y + hNeeded > BOTTOM_Y) {
+            startNewPage(false);
+          }
+        }
+
+        function drawSectionHeader(title) {
+          ensureSpace(24);
+          drawRect(ML, y, CW, 17, C_NAVY, null);
+          drawText(ML + 7, y + 12, title, 9.5, true, C_WHITE);
+          y += 22;
+        }
+
+        startNewPage(true);
+
+        // 1. KPI OVERVIEW CARDS
+        const kpiW = (CW - 18) / 4;
+        const kpis = [
+          { lbl: "SALDO CONTO REALE", val: `€ ${formatEuroIt(bankBal)}`, sub: bankBal >= 0 ? "Saldo attuale impostato" : "Attenzione saldo negativo", col: bankBal >= 0 ? C_GREEN : C_RED, bg: C_BG_SOFT },
+          { lbl: `ENTRATE MEDIE (${contabilitaViewYear})`, val: `+€ ${formatEuroIt(annual.avgIncomeMonthly)}`, sub: `Tot anno: € ${formatEuroIt(annual.incomeAnnual)}`, col: C_GREEN, bg: C_GREEN_BG },
+          { lbl: `USCITE MEDIE (${contabilitaViewYear})`, val: `-€ ${formatEuroIt(annual.avgOutMonthly)}`, sub: `Tot anno: € ${formatEuroIt(annual.totalOutAnnual)}`, col: C_RED, bg: C_RED_BG },
+          { lbl: `ACCUMULO MEDIO (${contabilitaViewYear})`, val: `${annual.avgSurplusMonthly >= 0 ? "+" : ""}€ ${formatEuroIt(annual.avgSurplusMonthly)}`, sub: `Tot anno: ${annual.surplusAnnual >= 0 ? "+" : ""}€ ${formatEuroIt(annual.surplusAnnual)}`, col: annual.avgSurplusMonthly >= 0 ? C_GREEN : C_RED, bg: C_BG_SOFT }
+        ];
+        kpis.forEach((k, idx) => {
+          const kx = ML + idx * (kpiW + 6);
+          drawRect(kx, y, kpiW, 46, k.bg, C_BORDER, 0.7);
+          drawText(kx + 6, y + 12, k.lbl, 6.8, true, C_MUTED);
+          drawText(kx + 6, y + 27, k.val, 11, true, k.col);
+          drawText(kx + 6, y + 39, k.sub, 7, false, C_MUTED);
+        });
+        y += 56;
+
+        // 2. MUTUO, FLEXIA & OBIETTIVI
+        drawSectionHeader("SITUAZIONE MUTUO, CARTA FLEXIA E OBIETTIVI");
+        const halfW = (CW - 8) / 2;
+        const mutuoLines = [
+          `Nome: ${acc.mortgage.name || "Mutuo Casa"} (${acc.mortgage.enabled ? "Attivo" : "Disattivo"})`,
+          `Rata: € ${formatEuroIt(acc.mortgage.monthlyPayment)}/mese (giorno ${acc.mortgage.dayOfMonth || 25})`,
+          `Scadenza finale: ${formatItDate(acc.mortgage.endDate)}`,
+          `Rate residue: ${remMortgageMonths} mesi (tot. nominale € ${formatEuroIt(remMortgageNominal)})`
+        ];
+        const flexiaLines = [
+          `Debito attuale: € ${formatEuroIt(flexiaUsed)} / Plafond € ${formatEuroIt(flexiaLimit)}`,
+          `Rata mensile: € ${formatEuroIt(flexiaRata)}/mese • Previsto: ${flexiaEtaStr}`,
+          `Dopo estinzione: ${acc.flexia.alwaysInBudget ? "Budget fisso sempre attivo" : "Si azzera a € 0/mese nei mesi successivi"}`
+        ];
+        ensureSpace(64);
+        drawRect(ML, y, halfW, 58, C_BG_SOFT, C_BORDER, 0.6);
+        drawText(ML + 7, y + 12, "MUTUO CASA", 8.5, true, C_NAVY);
+        mutuoLines.forEach((ln, idx) => drawText(ML + 7, y + 23 + idx * 10, ln, 7.8, false, C_TEXT));
+
+        drawRect(ML + halfW + 8, y, halfW, 58, C_BG_SOFT, C_BORDER, 0.6);
+        drawText(ML + halfW + 15, y + 12, "CARTA DI CREDITO FLEXIA", 8.5, true, C_NAVY);
+        flexiaLines.forEach((ln, idx) => drawText(ML + halfW + 15, y + 23 + idx * 10, ln, 7.8, false, idx === 2 && !acc.flexia.alwaysInBudget ? C_GREEN : C_TEXT));
+        y += 66;
+
+        // Goals
+        if (acc.goals && acc.goals.length > 0) {
+          ensureSpace(16 + acc.goals.length * 13);
+          drawText(ML, y + 9, "Obiettivi Previsti:", 8.5, true, C_NAVY);
+          y += 13;
+          acc.goals.forEach(g => {
+            ensureSpace(13);
+            const isFlexiaG = g.id === "goal_flexia" || /\bflexia\b/i.test(String(g.title || ""));
+            const target = isFlexiaG ? Math.max(flexiaLimit, flexiaUsed, 1) : Math.max(1, Number(g.targetAmount) || 1);
+            const saved = isFlexiaG ? Math.max(0, target - flexiaUsed) : Math.max(0, Number(g.savedAmount) || 0);
+            const missing = isFlexiaG ? flexiaUsed : Math.max(0, target - saved);
+            const pct = Math.min(100, Math.round((saved / target) * 100));
+            const dedicated = Math.max(0, Number(g.monthlyAllocation) || 0);
+            const rateUsed = dedicated > 0 ? dedicated : (isFlexiaG && flexiaRata > 0 ? flexiaRata : Math.max(0, annual.avgSurplusMonthly));
+            const monthsNeeded = missing <= 0 ? 0 : (rateUsed > 0 ? Math.ceil(missing / rateUsed) : Infinity);
+            const eta = missing <= 0
+              ? "Completato!"
+              : (Number.isFinite(monthsNeeded)
+                  ? (() => {
+                      const dt = new Date(contabilitaViewYear, contabilitaViewMonth + monthsNeeded, 1);
+                      return `${monthsNeeded} mesi (${monthNames[dt.getMonth()]} ${dt.getFullYear()})`;
+                    })()
+                  : "n/d");
+            drawText(ML + 6, y + 9, `• ${g.title}: € ${formatEuroIt(saved)} / € ${formatEuroIt(target)} (${pct}%) — Mancano € ${formatEuroIt(missing)} • Stima: ${eta}`, 7.8, false, C_TEXT);
+            y += 12;
+          });
+          y += 4;
+        }
+
+        // Configured base incomes & fixed expenses summary
+        ensureSpace(34);
+        drawText(ML, y + 9, `Entrate configurate (${acc.incomes.length}) & Uscite Fisse (${acc.fixedExpenses.length}):`, 8.5, true, C_NAVY);
+        y += 13;
+        acc.incomes.forEach(inc => {
+          ensureSpace(12);
+          const fLbl = inc.frequency === "one_time"
+            ? `Una-tantum ${formatItDate(inc.onceDate)}`
+            : (inc.frequency === "yearly_exact"
+                ? `Annuale NON spalmata (${monthNames[Math.min(11, Math.max(0, (parseInt(inc.exactMonth, 10) || 12) - 1))]})`
+                : (inc.frequency === "yearly" ? "Annuale spalmata /12" : "Mensile"));
+          drawText(ML + 6, y + 9, `+ ${inc.name} [${fLbl}]${inc.active ? "" : " (SOSPESA)"}${inc.notes ? ` - ${inc.notes}` : ""}`, 7.8, false, inc.active ? C_GREEN : C_MUTED);
+          drawText(PW - MR - 4, y + 9, `€ ${formatEuroIt(inc.amount)}`, 7.8, true, inc.active ? C_GREEN : C_MUTED, "right");
+          y += 11;
+        });
+        acc.fixedExpenses.forEach(fx => {
+          ensureSpace(12);
+          drawText(ML + 6, y + 9, `- ${fx.name} [Uscita fissa]${fx.active ? "" : " (SOSPESA)"}${fx.notes ? ` - ${fx.notes}` : ""}`, 7.8, false, fx.active ? C_RED : C_MUTED);
+          drawText(PW - MR - 4, y + 9, `-€ ${formatEuroIt(fx.amount)}`, 7.8, true, fx.active ? C_RED : C_MUTED, "right");
+          y += 11;
+        });
+        y += 6;
+
+        // 3. BILANCIO ANNUALE GEN-DIC
+        if (includeAnnual) {
+          drawSectionHeader(`BILANCIO ANNUALE GEN-DIC ${contabilitaViewYear}`);
+          const cols = [
+            { lbl: "Mese", x: ML + 4, w: 72, align: "left" },
+            { lbl: "Entrate", x: ML + 140, align: "right" },
+            { lbl: "Tasse", x: ML + 205, align: "right" },
+            { lbl: "Mutuo", x: ML + 268, align: "right" },
+            { lbl: "Flexia", x: ML + 334, align: "right" },
+            { lbl: "Fisse", x: ML + 398, align: "right" },
+            { lbl: "Una-T.", x: ML + 455, align: "right" },
+            { lbl: "Saldo Mese", x: PW - MR - 4, align: "right" }
+          ];
+          ensureSpace(18);
+          drawRect(ML, y, CW, 14, C_BG_SOFT, C_BORDER, 0.5);
+          cols.forEach(c => drawText(c.x, y + 10, c.lbl, 7.6, true, C_NAVY, c.align));
+          y += 15;
+
+          for (let mIdx = 0; mIdx < 12; mIdx++) {
+            ensureSpace(14);
+            const ms = computeAccountingMonthSnapshot(contabilitaViewYear, mIdx, false);
+            if (mIdx % 2 === 1) drawRect(ML, y, CW, 12.5, [248, 250, 252], null);
+            drawText(ML + 4, y + 9.2, monthNames[mIdx], 7.6, true, C_TEXT);
+            drawText(cols[1].x, y + 9.2, `€ ${formatEuroIt(ms.incomeMonthlyTotal)}`, 7.5, false, C_GREEN, "right");
+            drawText(cols[2].x, y + 9.2, `€ ${formatEuroIt(ms.taxesOtherTotal)}`, 7.5, false, ms.taxesOtherTotal > 0 ? C_RED : C_MUTED, "right");
+            drawText(cols[3].x, y + 9.2, `€ ${formatEuroIt(ms.mortgageAmount)}`, 7.5, false, ms.mortgageAmount > 0 ? C_RED : C_MUTED, "right");
+            drawText(cols[4].x, y + 9.2, ms.flexiaAmount > 0 ? `€ ${formatEuroIt(ms.flexiaAmount)}` : "€ 0,00*", 7.5, ms.flexiaAmount <= 0, ms.flexiaAmount > 0 ? C_RED : C_GREEN, "right");
+            drawText(cols[5].x, y + 9.2, `€ ${formatEuroIt(ms.fixedExpensesTotal)}`, 7.5, false, ms.fixedExpensesTotal > 0 ? C_RED : C_MUTED, "right");
+            drawText(cols[6].x, y + 9.2, `€ ${formatEuroIt(ms.variableExpensesTotal)}`, 7.5, false, ms.variableExpensesTotal > 0 ? C_RED : C_MUTED, "right");
+            drawText(cols[7].x, y + 9.2, `${ms.surplus >= 0 ? "+" : ""}€ ${formatEuroIt(ms.surplus)}`, 7.6, true, ms.surplus >= 0 ? C_GREEN : C_RED, "right");
+            y += 12.5;
+          }
+          ensureSpace(18);
+          drawRect(ML, y, CW, 15, C_BG_SOFT, C_NAVY, 0.7);
+          drawText(ML + 4, y + 10.5, `TOTALE ${contabilitaViewYear}`, 7.8, true, C_NAVY);
+          drawText(cols[1].x, y + 10.5, `€ ${formatEuroIt(annual.incomeAnnual)}`, 7.6, true, C_GREEN, "right");
+          drawText(cols[2].x, y + 10.5, `€ ${formatEuroIt(annual.taxesOtherAnnual)}`, 7.6, true, C_RED, "right");
+          drawText(cols[3].x, y + 10.5, `€ ${formatEuroIt(annual.mortgageAnnual)}`, 7.6, true, C_RED, "right");
+          drawText(cols[4].x, y + 10.5, `€ ${formatEuroIt(annual.flexiaAnnual)}`, 7.6, true, C_RED, "right");
+          drawText(cols[5].x, y + 10.5, `€ ${formatEuroIt(annual.fixedAnnual)}`, 7.6, true, C_RED, "right");
+          drawText(cols[6].x, y + 10.5, `€ ${formatEuroIt(annual.variableAnnual)}`, 7.6, true, C_RED, "right");
+          drawText(cols[7].x, y + 10.5, `${annual.surplusAnnual >= 0 ? "+" : ""}€ ${formatEuroIt(annual.surplusAnnual)}`, 7.8, true, annual.surplusAnnual >= 0 ? C_GREEN : C_RED, "right");
+          y += 18;
+          drawText(ML, y + 8, "* € 0,00* indica mesi in cui la rata Carta Flexia risulta estinta o scaduta.", 7, false, C_MUTED);
+          y += 14;
+        }
+
+        // 4. SIMULAZIONE + GRAFICO VETTORIALE + CRONOPROGRAMMA
+        if (includeSimulation) {
+          drawSectionHeader(`SIMULAZIONE ACCANTONAMENTI (${sim.startPeriodLbl} -> ${sim.endPeriodLbl} • ${sim.horizon} MESI)`);
+          const simSummaryLines = [
+            `Partenza: Saldo Conto Reale € ${formatEuroIt(sim.bankBal)}${sim.imm > 0 ? ` - Spostamento subito € ${formatEuroIt(sim.imm)}${sim.applyImmToFlexia ? ` (di cui € ${formatEuroIt(sim.paidToFlexiaNow)} su debito Flexia)` : " (in Fondo Accantonato)"} = € ${formatEuroIt(sim.startFreeBal)}` : ""} | Accantonamento mensile: € ${formatEuroIt(sim.mon)}/m`,
+            `Entrate medie: +€ ${formatEuroIt(sim.avgIn)}/m (tot € ${formatEuroIt(sim.sumIncome)}) | Uscite medie: -€ ${formatEuroIt(sim.avgOut)}/m (tot € ${formatEuroIt(sim.totalPlannedOut)})`,
+            `Composizione uscite ${sim.horizon}m: Mutuo € ${formatEuroIt(sim.sumMortgage)} • Flexia € ${formatEuroIt(sim.sumFlexia)} • Fisse € ${formatEuroIt(sim.sumFixed)} • Tasse (${sim.sumTaxEventsCount}) € ${formatEuroIt(sim.sumTaxes)}${sim.sumVariable > 0 ? ` • Una-Tantum € ${formatEuroIt(sim.sumVariable)}` : ""}`,
+            `Saldo Disponibile sul Conto a fine periodo (${sim.rowAtEnd?.label || ""}): € ${formatEuroIt(sim.rowAtEnd?.endFree || 0)} | Totale Messo da Parte: € ${formatEuroIt(sim.rowAtEnd?.savedTotal || 0)}`,
+            `Saldo minimo stimato nel periodo: € ${formatEuroIt(sim.minFree)} (${sim.minFreeLabel}${sim.minFreeReason ? ` - ${sim.minFreeReason}` : ""})${sim.flexiaPayoffMonthLabel ? ` | Flexia estinta: ${sim.flexiaPayoffMonthLabel}` : ""}`,
+            `Nota: "Saldo Disponibile sul Conto" indica i soldi spendibili sul conto corrente dopo spese, tasse ed accantonamenti.`
+          ];
+          const boxH = 10 + simSummaryLines.length * 10.5;
+          ensureSpace(boxH + 8);
+          drawRect(ML, y, CW, boxH, C_BG_SOFT, C_BORDER, 0.6);
+          simSummaryLines.forEach((ln, idx) => {
+            drawText(ML + 7, y + 11 + idx * 10.5, ln, 7.4, idx === 3, idx === 3 && (sim.rowAtEnd?.endFree || 0) < 0 ? C_RED : C_TEXT);
+          });
+          y += boxH + 8;
+
+          if (sim.allUnpriced.length > 0) {
+            const warnTxt = `[!] Verifica dati: ${sim.allUnpriced.length} scadenze in Tasse_CoseDaPagare hanno importo € 0,00 nei prossimi ${sim.horizon} mesi (${sim.allUnpriced.slice(0, 4).map(u => `${u.title} [${u.monthLabel}]`).join(", ")}${sim.allUnpriced.length > 4 ? "..." : ""}).`;
+            const wLines = pdfWrapText(warnTxt, CW - 14, 7.4, true);
+            ensureSpace(12 + wLines.length * 9.5);
+            drawRect(ML, y, CW, 8 + wLines.length * 9.5, C_AMBER_BG, C_AMBER, 0.6);
+            wLines.forEach((wl, i) => drawText(ML + 7, y + 10 + i * 9.5, wl, 7.4, true, C_AMBER));
+            y += 14 + wLines.length * 9.5;
+          }
+
+          // Vector Chart
+          const hasSavings = sim.extraImmSaved > 0 || sim.mon > 0;
+          const chartPts = [
+            { lbl: "Start", free: sim.startFreeBal, total: sim.startFreeBal + sim.extraImmSaved },
+            ...sim.timeline.map(r => ({ lbl: r.shortLbl, free: r.endFree, total: r.totalWealth }))
+          ];
+          const allVals = [0];
+          chartPts.forEach(p => { allVals.push(p.free); if (hasSavings) allVals.push(p.total); });
+          let minY = Math.min(...allVals);
+          let maxY = Math.max(...allVals);
+          if (maxY - minY < 100) { maxY += 50; minY -= 50; }
+          const padY = (maxY - minY) * 0.12;
+          const yLo = minY - padY;
+          const yHi = maxY + padY;
+
+          const chartBoxH = 148;
+          ensureSpace(chartBoxH + 10);
+          drawRect(ML, y, CW, chartBoxH, C_WHITE, C_BORDER, 0.7);
+          drawText(ML + 8, y + 12, `Grafico Andamento (${sim.horizon} mesi) — Blu: Saldo Disponibile sul Conto${hasSavings ? " | Verde tratt.: Totale + Accantonato" : ""}`, 8, true, C_NAVY);
+
+          const gx0 = ML + 54;
+          const gx1 = PW - MR - 14;
+          const gyTop = y + 22;
+          const gyBot = y + chartBoxH - 22;
+          const gw = gx1 - gx0;
+          const gh = gyBot - gyTop;
+          const pxAt = idx => gx0 + (chartPts.length <= 1 ? gw / 2 : (idx / (chartPts.length - 1)) * gw);
+          const pyAt = val => gyTop + ((yHi - val) / (yHi - yLo)) * gh;
+          const pyZero = pyAt(0);
+
+          drawLine(gx0, pyAt(maxY), gx1, pyAt(maxY), C_BORDER, 0.5);
+          drawLine(gx0, pyAt(minY), gx1, pyAt(minY), C_BORDER, 0.5);
+          drawLine(gx0, pyZero, gx1, pyZero, minY < 0 ? C_RED : C_MUTED, minY < 0 ? 1 : 0.6, "4 3");
+          drawText(gx0 - 4, pyAt(maxY) + 3, `€ ${formatEuroIt(maxY).replace(",00", "")}`, 6.8, false, C_MUTED, "right");
+          drawText(gx0 - 4, pyZero + 3, "€ 0", 7, true, minY < 0 ? C_RED : C_MUTED, "right");
+          if (minY < -50) drawText(gx0 - 4, pyAt(minY) + 3, `€ ${formatEuroIt(minY).replace(",00", "")}`, 6.8, true, C_RED, "right");
+
+          if (hasSavings) {
+            for (let i = 0; i < chartPts.length - 1; i++) {
+              drawLine(pxAt(i), pyAt(chartPts[i].total), pxAt(i + 1), pyAt(chartPts[i + 1].total), C_GREEN, 1.3, "4 2");
+            }
+          }
+          for (let i = 0; i < chartPts.length - 1; i++) {
+            drawLine(pxAt(i), pyAt(chartPts[i].free), pxAt(i + 1), pyAt(chartPts[i + 1].free), C_SKY, 1.8);
+          }
+          const lblStep = chartPts.length > 15 ? 2 : 1;
+          chartPts.forEach((p, i) => {
+            const cx = pxAt(i);
+            const cy = pyAt(p.free);
+            drawCircle(cx, cy, 2.3, p.free < 0 ? C_RED : C_SKY);
+            if (hasSavings) drawCircle(cx, pyAt(p.total), 1.8, C_GREEN);
+            if (i === 0 || i === chartPts.length - 1 || i % lblStep === 0) {
+              drawText(cx, gyBot + 12, p.lbl, 6.4, false, C_MUTED, "center");
+            }
+          });
+          y += chartBoxH + 10;
+
+          // Month-by-Month Ledger
+          drawSectionHeader(`CRONOPROGRAMMA DETTAGLIATO MESE PER MESE (${sim.horizon} MESI)`);
+          sim.timeline.forEach(r => {
+            const isNegBal = r.endFree < 0;
+            const statusStr = isNegBal ? "[!] CONTO SOTTO ZERO" : (r.netAfterAcc >= 0 ? "[OK] Mese positivo" : "Mese in calo");
+            const flexiaEqPart = r.flexia > 0 ? ` - Flexia € ${formatEuroIt(r.flexia)}` : "";
+            const flexiaTag = r.flexiaJustCleared
+              ? " [Ultima rata Flexia]"
+              : (r.flexia === 0 && acc.flexia.enabled ? " [Flexia € 0 estinta]" : "");
+            const eqLine = `Part. € ${formatEuroIt(r.startFree)} + Entrate € ${formatEuroIt(r.income)}${r.mortgage > 0 ? ` - Mutuo € ${formatEuroIt(r.mortgage)}` : ""}${flexiaEqPart}${(r.fixed + r.variable) > 0 ? ` - Fisse € ${formatEuroIt(r.fixed + r.variable)}` : ""} - Tasse € ${formatEuroIt(r.taxes)}${r.accMonthly > 0 ? ` - Accant. € ${formatEuroIt(r.accMonthly)}` : ""} = Disponibile € ${formatEuroIt(r.endFree)}${r.savedTotal > 0 ? ` (Accantonato: € ${formatEuroIt(r.savedTotal)})` : ""}`;
+
+            const detailLines = [];
+            if (includeDetails) {
+              if (r.details.incomeItems.length > 0) {
+                detailLines.push({
+                  col: C_GREEN,
+                  txt: `Entrate (+€ ${formatEuroIt(r.income)}): ${r.details.incomeItems.map(x => `${x.title} € ${formatEuroIt(x.amount)}${x.frequency === "yearly" ? " (ann./12)" : ""}`).join(" • ")}`
+                });
+              } else {
+                detailLines.push({ col: C_RED, txt: "Entrate: € 0,00 (nessuna entrata attiva)" });
+              }
+              const fxParts = [
+                ...r.details.fixedItems.map(fx => `${fx.title} € ${formatEuroIt(fx.amount)}`),
+                ...r.details.variableItems.map(vx => `Una-tantum ${vx.title} € ${formatEuroIt(vx.amount)}`)
+              ];
+              if (fxParts.length > 0) {
+                detailLines.push({ col: C_TEXT, txt: `Uscite Fisse/Var. (-€ ${formatEuroIt(r.fixed + r.variable)}): ${fxParts.join(" • ")}` });
+              }
+              if (acc.flexia.enabled) {
+                detailLines.push({
+                  col: r.flexia > 0 ? C_RED : C_GREEN,
+                  txt: r.flexia > 0
+                    ? `Carta Flexia: -€ ${formatEuroIt(r.flexia)} (${r.flexiaNote})`
+                    : `[OK] Carta Flexia: € 0,00 (${r.flexiaNote || "estinta — nessuna rata"})`
+                });
+              }
+              if (r.details.taxItems.length > 0) {
+                detailLines.push({
+                  col: C_RED,
+                  txt: `Tasse/Scadenze (${r.details.taxItems.length}, -€ ${formatEuroIt(r.taxes)}): ${r.details.taxItems.map(t => `${formatItDate(t.date).slice(0, 5)} ${t.title} ${t.amount > 0 ? `€ ${formatEuroIt(t.amount)}` : "[!] € 0"}`).join(" • ")}`
+                });
+              }
+            }
+
+            const wrappedEq = pdfWrapText(eqLine, CW - 14, 7.5, false);
+            const wrappedDet = [];
+            detailLines.forEach(dl => {
+              pdfWrapText(dl.txt, CW - 18, 7.1, false).forEach(w => wrappedDet.push({ col: dl.col, txt: w }));
+            });
+
+            const cardH = 20 + wrappedEq.length * 9.5 + (wrappedDet.length ? 4 + wrappedDet.length * 9 : 0);
+            ensureSpace(cardH + 5);
+            const cardBg = isNegBal ? C_RED_BG : (r.netAfterAcc >= 0 ? [240, 253, 244] : C_BG_SOFT);
+            const cardBorder = isNegBal ? C_RED : (r.netAfterAcc >= 0 ? C_GREEN : C_BORDER);
+            drawRect(ML, y, CW, cardH, cardBg, cardBorder, 0.7);
+            drawText(ML + 7, y + 11, `${r.idx}. ${r.label} — ${statusStr}${flexiaTag}`, 8.5, true, isNegBal ? C_RED : (r.netAfterAcc >= 0 ? C_GREEN : C_NAVY));
+            drawText(PW - MR - 7, y + 11, `Fine Mese: € ${formatEuroIt(r.endFree)} (${r.netAfterAcc >= 0 ? "+" : ""}€ ${formatEuroIt(r.netAfterAcc)})`, 8.3, true, isNegBal ? C_RED : C_GREEN, "right");
+
+            let cy = y + 22;
+            wrappedEq.forEach(ln => {
+              drawText(ML + 7, cy, ln, 7.5, false, C_TEXT);
+              cy += 9.5;
+            });
+            if (wrappedDet.length > 0) {
+              cy += 2;
+              wrappedDet.forEach(dl => {
+                drawText(ML + 10, cy, dl.txt, 7.1, false, dl.col);
+                cy += 9;
+              });
+            }
+            y += cardH + 5;
+          });
+        }
+
+        pages.push(curCmds);
+        const totalPages = pages.length;
+        pages.forEach((pCmds, idx) => {
+          const footerY = PH - 20;
+          pCmds.push(`q ${rgbStr(C_BORDER)} RG 0.5 w ${ML} ${(PH - (footerY - 8)).toFixed(2)} m ${(PW - MR).toFixed(2)} ${(PH - (footerY - 8)).toFixed(2)} l S Q`);
+          const leftFooter = pdfWinAnsiEncode(`Hub Famiglia • Report Contabilita (Uso Riservato) • ${genStr}`);
+          const rightFooter = pdfWinAnsiEncode(`Pagina ${idx + 1} di ${totalPages}`);
+          pCmds.push(`BT /F1 7.5 Tf ${rgbStr(C_MUTED)} rg 1 0 0 1 ${ML} ${(PH - footerY).toFixed(2)} Tm (${leftFooter}) Tj ET`);
+          const rw = pdfEstWidth(`Pagina ${idx + 1} di ${totalPages}`, 7.5, false);
+          pCmds.push(`BT /F1 7.5 Tf ${rgbStr(C_MUTED)} rg 1 0 0 1 ${(PW - MR - rw).toFixed(2)} ${(PH - footerY).toFixed(2)} Tm (${rightFooter}) Tj ET`);
+        });
+
+        // Assemble PDF 1.4 objects
+        const objects = [];
+        objects.push("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+        const pageObjIds = [];
+        const basePageId = 5;
+        for (let i = 0; i < totalPages; i++) {
+          pageObjIds.push(basePageId + i * 2);
+        }
+        objects.push(`2 0 obj\n<< /Type /Pages /Kids [${pageObjIds.map(id => `${id} 0 R`).join(" ")}] /Count ${totalPages} >>\nendobj\n`);
+        objects.push("3 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n");
+        objects.push("4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>\nendobj\n");
+
+        pages.forEach((pCmds, i) => {
+          const pageId = basePageId + i * 2;
+          const contentId = pageId + 1;
+          const streamStr = pCmds.join("\n") + "\n";
+          objects.push(
+            `${pageId} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${contentId} 0 R >>\nendobj\n`
+          );
+          objects.push(
+            `${contentId} 0 obj\n<< /Length ${streamStr.length} >>\nstream\n${streamStr}endstream\nendobj\n`
+          );
+        });
+
+        let pdfText = "%PDF-1.4\n%HubFamiglia\n";
+        const offsets = [0];
+        for (const objStr of objects) {
+          offsets.push(pdfText.length);
+          pdfText += objStr;
+        }
+        const xrefStart = pdfText.length;
+        pdfText += `xref\n0 ${objects.length + 1}\n`;
+        pdfText += "0000000000 65535 f \n";
+        for (let i = 1; i < offsets.length; i++) {
+          pdfText += `${String(offsets[i]).padStart(10, "0")} 00000 n \n`;
+        }
+        pdfText += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF\n`;
+
+        const pdfBytes = new Uint8Array(pdfText.length);
+        for (let i = 0; i < pdfText.length; i++) {
+          pdfBytes[i] = pdfText.charCodeAt(i) & 0xFF;
+        }
+        const pdfBase64 = typeof btoa === "function" ? btoa(pdfText) : "";
+        const stamp = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}_${String(now.getHours()).padStart(2, "0")}-${String(now.getMinutes()).padStart(2, "0")}`;
+        const fileName = `Hub-Famiglia-Conti-${stamp}.pdf`;
+        return {
+          fileName,
+          pdfBytes,
+          pdfBase64,
+          pageCount: totalPages,
+          kbSize: Math.max(1, Math.round(pdfBytes.length / 1024)),
+          emailSubject: `Hub Famiglia - Report Contabilità & Simulazione (${now.toLocaleDateString("it-IT")})`,
+          emailBody: [
+            `Ciao Francesco,`,
+            `in allegato trovi il report PDF completo esportato dalla sezione Contabilità di Hub Famiglia.`,
+            ``,
+            `• Periodo visto: ${monthNames[contabilitaViewMonth]} ${contabilitaViewYear} (Media annua accumulo: ${annual.avgSurplusMonthly >= 0 ? "+" : ""}€ ${formatEuroIt(annual.avgSurplusMonthly)}/mese)`,
+            `• Saldo Conto Reale: € ${formatEuroIt(bankBal)}`,
+            `• Simulazione (${sim.horizon} mesi, ${sim.startPeriodLbl} -> ${sim.endPeriodLbl}): Disponibile finale € ${formatEuroIt(sim.rowAtEnd?.endFree || 0)} | Messo da parte € ${formatEuroIt(sim.rowAtEnd?.savedTotal || 0)}`,
+            `• Debito Carta Flexia attuale: € ${formatEuroIt(flexiaUsed)} (${flexiaEtaStr})`,
+            ``,
+            `Buona lettura dallo smartphone!`
+          ].join("\n")
+        };
+      }
+
+      async function probeCloudScriptInfo() {
+        const url = (state.autoBackupUrl || "").trim();
+        const secret = (state.autoBackupSecret || "").trim();
+        if (!url || !secret) {
+          return { ok: false, notConfigured: true, error: "Configura prima URL Web App e Chiave Segreta in Impostazioni." };
+        }
+        if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec(\?.*)?$/i.test(url)) {
+          return { ok: false, error: "URL Google Apps Script non valido." };
+        }
+        try {
+          const pingUrl = url + (url.includes("?") ? "&" : "?") + "info=1";
+          const res = await fetch(pingUrl, { method: "GET" });
+          const txt = await res.text();
+          let data = null;
+          try { data = JSON.parse(txt); } catch (_) {}
+          if (data && data.ok && Number(data.scriptVersion) >= 2) {
+            state.autoBackupScriptVersion = Number(data.scriptVersion);
+            save();
+            return { ok: true, scriptVersion: Number(data.scriptVersion) };
+          }
+          return { ok: false, needsUpgrade: true, error: "Il Google Apps Script su Google va aggiornato alla versione v2 per inviare PDF su Drive ed Email." };
+        } catch (err) {
+          return { ok: false, error: String(err && err.message ? err.message : err) };
+        }
+      }
+
+      async function sendContiPdfToCloud({ fileName, pdfBase64, saveToDrive = true, sendEmail = false, emailTo = "francescomartorino@gmail.com", emailSubject = "", emailBody = "" }) {
+        const probe = await probeCloudScriptInfo();
+        if (!probe.ok) return probe;
+
+        const url = (state.autoBackupUrl || "").trim();
+        const secret = (state.autoBackupSecret || "").trim();
+        const folderName = (state.autoBackupFolderName || "Hub Famiglia Backup").trim() || "Hub Famiglia Backup";
+
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            secret,
+            action: "export_pdf",
+            folderName,
+            fileName,
+            pdfBase64,
+            saveToDrive: Boolean(saveToDrive),
+            sendEmail: Boolean(sendEmail),
+            emailTo: String(emailTo || "francescomartorino@gmail.com").trim(),
+            emailSubject,
+            emailBody
+          })
+        });
+        const rawTxt = await res.text();
+        let data = null;
+        try { data = JSON.parse(rawTxt); } catch (_) {}
+        if (!res.ok || !data || data.ok !== true) {
+          return {
+            ok: false,
+            error: (data && data.error) ? data.error : `Risposta HTTP ${res.status || "errore"}`
+          };
+        }
+        return data;
+      }
+
+      function downloadPdfBytes(pdfBytes, fileName) {
+        const blob = new Blob([pdfBytes], { type: "application/pdf" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+      }
+
+      function openContiPdfExportModal() {
+        state.accounting = normalizeAccountingState(state.accounting);
+        const acc = state.accounting;
+        const folderName = (state.autoBackupFolderName || "Hub Famiglia Backup").trim() || "Hub Famiglia Backup";
+        const defaultEmail = acc.reportEmail || "francescomartorino@gmail.com";
+        const hasCloudCfg = Boolean((state.autoBackupUrl || "").trim() && (state.autoBackupSecret || "").trim());
+        const canShareFiles = Boolean(typeof navigator !== "undefined" && typeof navigator.share === "function" && typeof File === "function");
+
+        openTouchAddModal({
+          title: "📄 Esporta Report Contabilità in PDF",
+          hideConfirm: true,
+          cancelText: "Chiudi",
+          html: `
+            <div class="field full">
+              <div class="backup-box" style="padding:10px 12px; gap:6px; font-size:13px;">
+                <div>Genera un report PDF A4 completo pronto da leggere dallo smartphone con: KPI attuali, Mutuo, Carta Flexia, Obiettivi, Bilancio Annuale, Grafico andamento e Cronoprogramma.</div>
+                <div class="hint" style="font-size:12px;">📁 Cartella Drive configurata: <strong>${esc(folderName)}</strong></div>
+              </div>
+            </div>
+            <div class="field full" style="gap:6px;">
+              <label style="display:flex; align-items:center; gap:8px; font-weight:700; cursor:pointer;"><input type="checkbox" id="tmPdfIncAnnual" checked /> <span>Includi Bilancio Annuale Gen–Dic ${contabilitaViewYear}</span></label>
+              <label style="display:flex; align-items:center; gap:8px; font-weight:700; cursor:pointer;"><input type="checkbox" id="tmPdfIncSim" checked /> <span>Includi Grafico &amp; Cronoprogramma Simulazione (${contiSimHorizonMonths} mesi)</span></label>
+              <label style="display:flex; align-items:center; gap:8px; font-weight:700; cursor:pointer;"><input type="checkbox" id="tmPdfIncDet" checked /> <span>Includi dettaglio voci esatte mese per mese (entrate, fisse, tasse)</span></label>
+            </div>
+            <div class="field full">
+              <span class="lbl">📧 Email destinatario predefinita</span>
+              <input class="input" id="tmPdfEmailInp" type="email" value="${esc(defaultEmail)}" placeholder="francescomartorino@gmail.com" />
+            </div>
+            <div class="field full" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:8px;">
+              <button type="button" class="btn btn-primary" id="tmPdfDownloadBtn">📥 Scarica PDF sul Dispositivo</button>
+              ${canShareFiles ? `<button type="button" class="btn" id="tmPdfShareBtn">📤 Condividi / Apri PDF</button>` : ""}
+              <button type="button" class="btn btn-backup" id="tmPdfDriveBtn">☁️ Salva PDF su Google Drive</button>
+              <button type="button" class="btn btn-backup" id="tmPdfEmailBtn">📧 Invia PDF via Email</button>
+              <button type="button" class="btn btn-primary" id="tmPdfBothBtn" style="grid-column:1 / -1;">☁️ + 📧 Salva su Drive e Invia per Email</button>
+            </div>
+            <div class="field full" id="tmPdfStatusBox" style="display:none;"></div>
+            ${
+              (!hasCloudCfg || Number(state.autoBackupScriptVersion || 0) < 2)
+                ? `
+                  <div class="field full">
+                    <div class="backup-box" style="padding:10px 12px; gap:6px; border-color:rgba(245, 158, 11, 0.55); font-size:12.5px;">
+                      <div><strong>ℹ️ Nota per invio diretto su Drive ed Email:</strong> ${!hasCloudCfg ? "configura il Backup Cloud in Impostazioni." : "il tuo Google Apps Script su Google va aggiornato 1 volta al codice v2 per supportare PDF ed Email (ci vogliono 30 secondi)."}</div>
+                      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <button type="button" class="btn btn-xs btn-primary" id="tmPdfCopyScriptBtn">📋 Copia Codice Script v2</button>
+                        <button type="button" class="btn btn-xs" id="tmPdfOpenSettingsBtn">⚙️ Apri Impostazioni Backup</button>
+                      </div>
+                    </div>
+                  </div>
+                `
+                : ""
+            }
+          `,
+          onMount: (b, cleanup) => {
+            const statusBox = b.querySelector("#tmPdfStatusBox");
+            function setPdfStatus(htmlMsg, isErr = false) {
+              if (!statusBox) return;
+              statusBox.style.display = "flex";
+              statusBox.innerHTML = `<div class="backup-box" style="width:100%; padding:10px 12px; font-size:13px; border-color:${isErr ? "rgba(239,68,68,0.6)" : "rgba(34,197,94,0.55)"};">${htmlMsg}</div>`;
+            }
+            function readPdfOpts() {
+              const em = (b.querySelector("#tmPdfEmailInp")?.value || "").trim() || "francescomartorino@gmail.com";
+              if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) {
+                acc.reportEmail = em;
+                save();
+              }
+              return {
+                includeAnnual: Boolean(b.querySelector("#tmPdfIncAnnual")?.checked),
+                includeSimulation: Boolean(b.querySelector("#tmPdfIncSim")?.checked),
+                includeDetails: Boolean(b.querySelector("#tmPdfIncDet")?.checked),
+                emailTo: em
+              };
+            }
+
+            b.querySelector("#tmPdfDownloadBtn")?.addEventListener("click", () => {
+              const opts = readPdfOpts();
+              const rep = buildContiPdfReport(opts);
+              downloadPdfBytes(rep.pdfBytes, rep.fileName);
+              setPdfStatus(`✅ PDF scaricato: <strong>${esc(rep.fileName)}</strong> (${rep.pageCount} pag., ${rep.kbSize} KB).`);
+              toast(`PDF esportato (${rep.pageCount} pagine)`);
+            });
+
+            b.querySelector("#tmPdfShareBtn")?.addEventListener("click", async () => {
+              const opts = readPdfOpts();
+              const rep = buildContiPdfReport(opts);
+              try {
+                const fileObj = new File([rep.pdfBytes], rep.fileName, { type: "application/pdf" });
+                if (navigator.canShare && !navigator.canShare({ files: [fileObj] })) {
+                  throw new Error("Condivisione file non supportata su questo browser");
+                }
+                await navigator.share({
+                  files: [fileObj],
+                  title: "Report Contabilità Hub Famiglia",
+                  text: rep.emailSubject
+                });
+                setPdfStatus(`✅ PDF condiviso: <strong>${esc(rep.fileName)}</strong>.`);
+              } catch (err) {
+                if (err && err.name === "AbortError") return;
+                downloadPdfBytes(rep.pdfBytes, rep.fileName);
+                setPdfStatus(`📥 Browser non supporta la condivisione diretta: PDF scaricato sul dispositivo (<strong>${esc(rep.fileName)}</strong>).`);
+              }
+            });
+
+            async function handleCloudExport({ saveToDrive, sendEmail }) {
+              const opts = readPdfOpts();
+              if (sendEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(opts.emailTo)) {
+                setPdfStatus("⚠️ Inserisci un indirizzo email valido.", true);
+                return;
+              }
+              setPdfStatus("⏳ Generazione PDF e invio in corso...");
+              try {
+                const rep = buildContiPdfReport(opts);
+                const res = await sendContiPdfToCloud({
+                  fileName: rep.fileName,
+                  pdfBase64: rep.pdfBase64,
+                  saveToDrive,
+                  sendEmail,
+                  emailTo: opts.emailTo,
+                  emailSubject: rep.emailSubject,
+                  emailBody: rep.emailBody
+                });
+                if (!res || !res.ok) {
+                  if (res?.needsUpgrade) {
+                    setPdfStatus(
+                      `⚠️ <strong>Aggiorna Google Apps Script alla v2</strong> per salvare PDF ed inviare email:<br>` +
+                      `1. Clicca <strong>📋 Copia Codice Script v2</strong> qui sotto.<br>` +
+                      `2. Su <strong>script.google.com</strong> incolla e sostituisci tutto il codice → <strong>Salva</strong>.<br>` +
+                      `3. Premi <strong>Distribuisci → Gestisci distribuzioni → matita ✏️ → Versione: Nuova versione → Distribuisci</strong> (autorizza l'invio email se richiesto).`,
+                      true
+                    );
+                  } else {
+                    setPdfStatus(`❌ ${esc(res?.error || "Errore durante l'invio")}`, true);
+                  }
+                  return;
+                }
+                const parts = [];
+                if (res.driveSaved) parts.push(`📁 Salvato su Drive nella cartella <strong>${esc(res.folderName || folderName)}</strong>: <code>${esc(res.fileName)}</code>`);
+                if (res.emailSent) parts.push(`📧 Email con allegato PDF inviata a <strong>${esc(res.emailTo || opts.emailTo)}</strong>`);
+                setPdfStatus(`✅ Operazione completata (${rep.pageCount} pagine, ${rep.kbSize} KB):<br>${parts.join("<br>")}`);
+                toast("PDF esportato con successo!");
+              } catch (err) {
+                setPdfStatus(`❌ Errore: ${esc(String(err && err.message ? err.message : err))}`, true);
+              }
+            }
+
+            b.querySelector("#tmPdfDriveBtn")?.addEventListener("click", () => handleCloudExport({ saveToDrive: true, sendEmail: false }));
+            b.querySelector("#tmPdfEmailBtn")?.addEventListener("click", () => handleCloudExport({ saveToDrive: false, sendEmail: true }));
+            b.querySelector("#tmPdfBothBtn")?.addEventListener("click", () => handleCloudExport({ saveToDrive: true, sendEmail: true }));
+
+            b.querySelector("#tmPdfCopyScriptBtn")?.addEventListener("click", async () => {
+              const code = buildAppsScriptSource(
+                (state.autoBackupSecret || "").trim() || "CAMBIA-QUESTA-CHIAVE",
+                folderName
+              );
+              let copied = false;
+              if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+                try { await navigator.clipboard.writeText(code); copied = true; } catch (_) {}
+              }
+              toast(copied ? "📋 Codice Script v2 copiato! Aggiorna su script.google.com." : "Apri Impostazioni Backup per copiare il codice.");
+              setPdfStatus(copied ? "📋 <strong>Codice Script v2 copiato negli appunti!</strong> Incollalo su <code>script.google.com</code> e crea una <strong>Nuova versione</strong> in <em>Gestisci distribuzioni</em>." : "Apri Impostazioni per copiare il codice v2.", !copied);
+            });
+            b.querySelector("#tmPdfOpenSettingsBtn")?.addEventListener("click", () => {
+              cleanup(true);
+              openSettings();
+            });
+          }
+        });
+      }
+
       async function syncAccountingItemToTaxCalendar(kind) {
         state.accounting = normalizeAccountingState(state.accounting);
         const acc = state.accounting;
@@ -9791,12 +10870,16 @@
 
         titleEl.textContent = cfg.title;
         bodyEl.innerHTML = cfg.html;
+        confirmBtn.style.display = cfg.hideConfirm ? "none" : "";
+        confirmBtn.textContent = cfg.confirmText || "\u2713 Conferma";
+        cancelBtn.textContent = cfg.cancelText || "Annulla";
         modal.classList.add("open");
-
-        if (typeof cfg.onMount === "function") cfg.onMount(bodyEl);
 
         const cleanup = (wasCancelled = false) => {
           modal.classList.remove("open");
+          confirmBtn.style.display = "";
+          confirmBtn.textContent = "\u2713 Conferma";
+          cancelBtn.textContent = "Annulla";
           confirmBtn.onclick = null;
           closeBtn.onclick = null;
           cancelBtn.onclick = null;
@@ -9804,9 +10887,14 @@
             cfg.onClose();
           }
         };
+        if (typeof cfg.onMount === "function") cfg.onMount(bodyEl, cleanup);
         closeBtn.onclick = () => cleanup(true);
         cancelBtn.onclick = () => cleanup(true);
         confirmBtn.onclick = () => {
+          if (cfg.hideConfirm || typeof cfg.onConfirm !== "function") {
+            cleanup(false);
+            return;
+          }
           const ok = cfg.onConfirm(bodyEl);
           if (ok !== false) cleanup(false);
         };
@@ -13017,6 +14105,7 @@
                   }
                 </div>
                 <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button class="btn btn-sm btn-backup" id="contiExportPdfBtn" type="button">📄 Esporta PDF / Email / Drive</button>
                   <button class="btn btn-sm" id="contiOpenTaxesBtn" type="button">💶 Apri Tasse (${snap.taxEventsCount})</button>
                   <button class="btn btn-sm btn-primary" id="contiLockBtn" type="button">🔒 Blocca Sezione</button>
                 </div>
@@ -13103,7 +14192,10 @@
                       <h3 class="card-title">🧪 Simulatore Accantonamenti</h3>
                       <span class="hint" style="font-size:12.5px;">Simula senza modificare mai il tuo Saldo Conto Reale</span>
                     </div>
-                    <button type="button" class="btn btn-xs" id="contiSimResetBtn">↺ Azzera</button>
+                    <div style="display:flex; gap:6px; align-items:center;">
+                      <button type="button" class="btn btn-xs btn-backup" id="contiSimExportPdfBtn">📄 PDF</button>
+                      <button type="button" class="btn btn-xs" id="contiSimResetBtn">↺ Azzera</button>
+                    </div>
                   </div>
                   <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:8px;">
                     <div style="display:flex; flex-direction:column; gap:4px;">
@@ -13445,6 +14537,12 @@
             contabilitaViewMonth = d.getMonth();
             openPageSheet("contabilita");
           });
+          document.getElementById("contiExportPdfBtn")?.addEventListener("click", () => {
+            openContiPdfExportModal();
+          });
+          document.getElementById("contiSimExportPdfBtn")?.addEventListener("click", () => {
+            openContiPdfExportModal();
+          });
           document.getElementById("contiOpenTaxesBtn")?.addEventListener("click", () => {
             taxViewYear = contabilitaViewYear;
             taxViewMonth = contabilitaViewMonth;
@@ -13456,157 +14554,14 @@
             const box = document.getElementById("contiSimResultBox");
             const detailWrap = document.getElementById("contiSimDetailedWrap");
             if (!box) return;
-            const horizon = [6, 12, 24].includes(Number(contiSimHorizonMonths)) ? Number(contiSimHorizonMonths) : 12;
-            const startOffset = contiSimIncludeCurrent ? 0 : 1;
-            const imm = Math.max(0, Number(contiSimImmediate) || 0);
-            const mon = Math.max(0, Number(contiSimMonthly) || 0);
-            const applyImmToFlexia = Boolean(contiSimClosesFlexia && flexiaUsed > 0);
-            const paidToFlexiaNow = applyImmToFlexia ? Math.min(flexiaUsed, imm) : 0;
-            const extraImmSaved = Math.max(0, imm - paidToFlexiaNow);
-
-            let simFlexiaRem = Math.max(0, flexiaUsed - paidToFlexiaNow);
-            let runningFree = bankBal - imm;
-            const startFreeBal = runningFree;
-
-            let sumIncome = 0;
-            let sumTaxes = 0;
-            let sumTaxEventsCount = 0;
-            let sumMortgage = 0;
-            let sumFlexia = 0;
-            let sumFreedFlexia = 0;
-            let sumFixed = 0;
-            let sumVariable = 0;
-            let minFree = runningFree;
-            let minFreeLabel = "Partenza";
-            let minFreeReason = "";
-            let maxOutMonth = null;
-            let bestSurplusMonth = null;
-            let flexiaPayoffMonthLabel = (applyImmToFlexia && flexiaUsed > 0 && simFlexiaRem <= 0) ? "Subito (con simulazione)" : "";
-            const allUnpriced = [];
-            const timeline = [];
-            const payoffEndYm = acc.flexia.payoffEndYm || "";
-
-            for (let k = 0; k < horizon; k++) {
-              const fd = new Date(contabilitaViewYear, contabilitaViewMonth + startOffset + k, 1);
-              const fYear = fd.getFullYear();
-              const fMonth = fd.getMonth();
-              const fYm = `${fYear}-${String(fMonth + 1).padStart(2, "0")}`;
-              const ms = computeAccountingMonthSnapshot(fYear, fMonth, true);
-              const mName = `${monthNames[fMonth]} ${fYear}`;
-              const shortLbl = `${monthNames[fMonth].slice(0, 3)} ${String(fYear).slice(2)}`;
-
-              const rawFlexiaCandidate = Number.isFinite(Number(ms.rawFlexiaRate)) ? Number(ms.rawFlexiaRate) : getEffectiveFlexiaRate(acc);
-              let simFlexiaAmt = ms.flexiaAmount;
-              let freedFlexiaThisMonth = 0;
-              let flexiaNote = ms.details?.flexiaSource || "";
-              let flexiaJustCleared = false;
-
-              if (!acc.flexia.enabled) {
-                simFlexiaAmt = 0;
-                flexiaNote = "carta disattivata";
-              } else if (applyImmToFlexia || !acc.flexia.alwaysInBudget) {
-                if (payoffEndYm && fYm > payoffEndYm) {
-                  simFlexiaAmt = 0;
-                  freedFlexiaThisMonth = rawFlexiaCandidate;
-                  flexiaNote = `azzerata dopo scadenza ${formatYmLabelIt(payoffEndYm)}`;
-                } else if (simFlexiaRem <= 0) {
-                  simFlexiaAmt = 0;
-                  freedFlexiaThisMonth = rawFlexiaCandidate;
-                  flexiaNote = paidToFlexiaNow >= flexiaUsed && flexiaUsed > 0
-                    ? "estinta con il versamento simulato"
-                    : "debito già estinto nei mesi precedenti (€ 0)";
-                } else if (rawFlexiaCandidate <= 0) {
-                  simFlexiaAmt = 0;
-                  flexiaNote = "rata impostata a € 0";
-                } else if (simFlexiaRem <= rawFlexiaCandidate) {
-                  simFlexiaAmt = simFlexiaRem;
-                  freedFlexiaThisMonth = Math.max(0, rawFlexiaCandidate - simFlexiaAmt);
-                  simFlexiaRem = 0;
-                  flexiaJustCleared = true;
-                  if (!flexiaPayoffMonthLabel) flexiaPayoffMonthLabel = mName;
-                  flexiaNote = "ultima rata a saldo (dai prossimi mesi € 0!)";
-                } else {
-                  simFlexiaAmt = rawFlexiaCandidate;
-                  simFlexiaRem -= rawFlexiaCandidate;
-                  flexiaNote = `debito residuo dopo rata: € ${formatEuroIt(simFlexiaRem)}`;
-                }
-              }
-
-              const totalOutBeforeAcc = ms.taxesOtherTotal + ms.mortgageAmount + simFlexiaAmt + ms.fixedExpensesTotal + ms.variableExpensesTotal;
-              const netBeforeAcc = ms.incomeMonthlyTotal - totalOutBeforeAcc;
-              const netAfterAcc = netBeforeAcc - mon;
-              const prevFree = runningFree;
-              runningFree = prevFree + netAfterAcc;
-              const savedTotal = extraImmSaved + ((k + 1) * mon);
-
-              sumIncome += ms.incomeMonthlyTotal;
-              sumTaxes += ms.taxesOtherTotal;
-              sumTaxEventsCount += (ms.details?.taxItems?.length || 0);
-              sumMortgage += ms.mortgageAmount;
-              sumFlexia += simFlexiaAmt;
-              sumFreedFlexia += freedFlexiaThisMonth;
-              sumFixed += ms.fixedExpensesTotal;
-              sumVariable += ms.variableExpensesTotal;
-
-              (ms.details?.unpricedTaxItems || []).forEach(ut => {
-                allUnpriced.push({ monthLabel: mName, ...ut });
-              });
-
-              const rowObj = {
-                idx: k + 1,
-                year: fYear,
-                month0: fMonth,
-                label: mName,
-                shortLbl,
-                startFree: prevFree,
-                income: ms.incomeMonthlyTotal,
-                taxes: ms.taxesOtherTotal,
-                mortgage: ms.mortgageAmount,
-                flexia: simFlexiaAmt,
-                flexiaNote,
-                flexiaJustCleared,
-                fixed: ms.fixedExpensesTotal,
-                variable: ms.variableExpensesTotal,
-                totalOutBeforeAcc,
-                netBeforeAcc,
-                accMonthly: mon,
-                netAfterAcc,
-                endFree: runningFree,
-                savedTotal,
-                totalWealth: runningFree + savedTotal,
-                details: ms.details || { incomeItems: [], fixedItems: [], variableItems: [], taxItems: [], unpricedTaxItems: [] }
-              };
-              timeline.push(rowObj);
-
-              if (runningFree < minFree) {
-                minFree = runningFree;
-                minFreeLabel = mName;
-                const topTaxes = rowObj.details.taxItems.filter(t => t.amount > 0).slice(0, 2).map(t => t.title).join(", ");
-                minFreeReason = rowObj.taxes > 0
-                  ? `Tasse € ${formatEuroIt(rowObj.taxes)}${topTaxes ? ` (${topTaxes})` : ""}`
-                  : `Flusso mese ${netAfterAcc >= 0 ? "+" : ""}€ ${formatEuroIt(netAfterAcc)}`;
-              }
-              if (!maxOutMonth || totalOutBeforeAcc > maxOutMonth.totalOutBeforeAcc) maxOutMonth = rowObj;
-              if (!bestSurplusMonth || netBeforeAcc > bestSurplusMonth.netBeforeAcc) bestSurplusMonth = rowObj;
-            }
-
-            const totalPlannedOut = sumTaxes + sumMortgage + sumFlexia + sumFixed + sumVariable;
-            const totalNaturalSurplus = sumIncome - totalPlannedOut;
-            const avgIn = sumIncome / horizon;
-            const avgOut = totalPlannedOut / horizon;
-            const avgSurplus = totalNaturalSurplus / horizon;
-            const avgLeftAfterAcc = avgSurplus - mon;
-            const avgFreedFlexia = sumFreedFlexia / horizon;
-
-            const startPeriodLbl = timeline[0]?.label || "";
-            const endPeriodLbl = timeline[timeline.length - 1]?.label || "";
-            const rowAt3 = timeline[Math.min(2, timeline.length - 1)];
-            const rowAt6 = timeline[Math.min(5, timeline.length - 1)];
-            const rowAt12 = timeline[Math.min(11, timeline.length - 1)];
-            const rowAtEnd = timeline[timeline.length - 1];
-            const negFlowMonths = timeline.filter(r => r.netAfterAcc < 0 || r.endFree < 0);
-            const taxActiveMonths = timeline.filter(r => r.taxes > 0 || r.details.unpricedTaxItems.length > 0);
-            const negAccountMonthsCount = timeline.filter(r => r.endFree < 0).length;
+            const {
+              horizon, imm, mon, extraImmSaved, startFreeBal, timeline,
+              sumIncome, sumTaxes, sumTaxEventsCount, sumMortgage, sumFlexia, sumFreedFlexia,
+              sumFixed, sumVariable, totalPlannedOut, avgIn, avgOut, avgSurplus, avgLeftAfterAcc,
+              startPeriodLbl, endPeriodLbl, rowAt3, rowAt6, rowAt12, rowAtEnd,
+              minFree, minFreeLabel, minFreeReason, maxOutMonth, flexiaPayoffMonthLabel,
+              allUnpriced, negFlowMonths, taxActiveMonths, negAccountMonthsCount
+            } = buildContiSimulationModel(acc);
 
             box.innerHTML = `
               <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; border-bottom:1px solid var(--border); padding-bottom:6px;">
