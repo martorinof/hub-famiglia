@@ -7526,7 +7526,7 @@
         save();
         upsertLocalShoppingEvent();
         if (document.getElementById("pageSheetOverlay").classList.contains("open") && ["spesa", "riepilogo"].includes(currentActiveSheet)) {
-          openPageSheet(currentActiveSheet);
+          openPageSheet(currentActiveSheet, { skipTodoistPull: true });
         }
         toast(`Importati ${importedSpesa.length} articoli da Pasti_Casa.`);
       }
@@ -7535,6 +7535,14 @@
       // TODOIST API v1 (PIANO GRATUITO) — SYNC LISTA DELLA SPESA
       // ============================================================
       let todoistSyncInFlight = false;
+      let todoistOpQueue = Promise.resolve();
+      let lastQuickSpesaAdded = { text: "", at: 0 };
+
+      function enqueueTodoistOp(fn) {
+        const run = todoistOpQueue.then(() => fn(), () => fn());
+        todoistOpQueue = run.catch(() => {});
+        return run;
+      }
 
       async function todoistFetch(path, options = {}, tokenOverride = null) {
         const token = String(tokenOverride ?? state.todoistToken ?? "").trim();
@@ -7615,72 +7623,118 @@
       }
 
       async function pushTodoistNewItem(item) {
-        if (!state.todoistToken || !item || item.type !== "spesa") return false;
-        try {
-          const proj = await resolveTodoistProject(false);
-          const created = await todoistFetch("/tasks", {
-            method: "POST",
-            body: JSON.stringify({
-              content: String(item.text || "").trim(),
-              project_id: proj.id,
-              description: buildTodoistTaskDescription(item)
-            })
-          });
-          if (created?.id) {
-            item.todoistId = String(created.id);
-            if (item.done) {
-              await todoistFetch(`/tasks/${encodeURIComponent(item.todoistId)}/close`, { method: "POST" });
+        if (!state.todoistToken || !item || item.type !== "spesa" || item.todoistId) return Boolean(item?.todoistId);
+        lastTodoistAutoPullAt = Date.now();
+        return enqueueTodoistOp(async () => {
+          const liveItem = (state.tasks || []).find(t => t && t.id === item.id);
+          if (!liveItem || liveItem.type !== "spesa") return false;
+          if (liveItem.todoistId) return true;
+          try {
+            const proj = await resolveTodoistProject(false);
+            const created = await todoistFetch("/tasks", {
+              method: "POST",
+              body: JSON.stringify({
+                content: String(liveItem.text || "").trim(),
+                project_id: proj.id,
+                description: buildTodoistTaskDescription(liveItem)
+              })
+            });
+            if (created?.id) {
+              liveItem.todoistId = String(created.id);
+              if (liveItem.done) {
+                await todoistFetch(`/tasks/${encodeURIComponent(liveItem.todoistId)}/close`, { method: "POST" });
+              }
+              lastTodoistAutoPullAt = Date.now();
+              save();
+              updateSpesaTodoistBadge();
+              if (
+                document.getElementById("pageSheetOverlay")?.classList.contains("open") &&
+                currentActiveSheet === "spesa" &&
+                document.activeElement?.id !== "sheetQuickSpesaInput"
+              ) {
+                openPageSheet("spesa", { skipTodoistPull: true });
+              }
+              return true;
             }
-            save();
-            updateSpesaTodoistBadge();
-            return true;
-          }
-        } catch (_) {}
-        return false;
+          } catch (_) {}
+          return false;
+        });
       }
 
       async function updateTodoistItemContent(item) {
-        if (!state.todoistToken || !item || !item.todoistId) return false;
-        try {
-          await todoistFetch(`/tasks/${encodeURIComponent(item.todoistId)}`, {
-            method: "POST",
-            body: JSON.stringify({
-              content: String(item.text || "").trim(),
-              description: buildTodoistTaskDescription(item)
-            })
-          });
-          updateSpesaTodoistBadge();
-          return true;
-        } catch (_) {
-          return false;
-        }
+        if (!state.todoistToken || !item) return false;
+        return enqueueTodoistOp(async () => {
+          const liveItem = (state.tasks || []).find(t => t && t.id === item.id) || item;
+          if (!liveItem?.todoistId) return false;
+          try {
+            await todoistFetch(`/tasks/${encodeURIComponent(liveItem.todoistId)}`, {
+              method: "POST",
+              body: JSON.stringify({
+                content: String(liveItem.text || "").trim(),
+                description: buildTodoistTaskDescription(liveItem)
+              })
+            });
+            updateSpesaTodoistBadge();
+            return true;
+          } catch (_) {
+            return false;
+          }
+        });
       }
 
       async function toggleTodoistItemDone(item) {
         if (!state.todoistToken || !item || item.type !== "spesa") return false;
-        if (!item.todoistId) {
-          if (!item.done) return pushTodoistNewItem(item);
-          return false;
-        }
-        try {
-          const ep = item.done ? "close" : "reopen";
-          await todoistFetch(`/tasks/${encodeURIComponent(item.todoistId)}/${ep}`, { method: "POST" });
-          updateSpesaTodoistBadge();
-          return true;
-        } catch (_) {
-          return false;
-        }
+        lastTodoistAutoPullAt = Date.now();
+        return enqueueTodoistOp(async () => {
+          const liveItem = (state.tasks || []).find(t => t && t.id === item.id) || item;
+          if (!liveItem) return false;
+          if (!liveItem.todoistId) {
+            if (!liveItem.done) {
+              try {
+                const proj = await resolveTodoistProject(false);
+                const created = await todoistFetch("/tasks", {
+                  method: "POST",
+                  body: JSON.stringify({
+                    content: String(liveItem.text || "").trim(),
+                    project_id: proj.id,
+                    description: buildTodoistTaskDescription(liveItem)
+                  })
+                });
+                if (created?.id) {
+                  liveItem.todoistId = String(created.id);
+                  save();
+                  updateSpesaTodoistBadge();
+                  return true;
+                }
+              } catch (_) {}
+            }
+            return false;
+          }
+          try {
+            const ep = liveItem.done ? "close" : "reopen";
+            await todoistFetch(`/tasks/${encodeURIComponent(liveItem.todoistId)}/${ep}`, { method: "POST" });
+            updateSpesaTodoistBadge();
+            return true;
+          } catch (_) {
+            return false;
+          }
+        });
       }
 
-      async function deleteTodoistItemById(todoistId) {
-        if (!state.todoistToken || !todoistId) return false;
-        try {
-          await todoistFetch(`/tasks/${encodeURIComponent(todoistId)}`, { method: "DELETE" });
-          updateSpesaTodoistBadge();
-          return true;
-        } catch (_) {
-          return false;
-        }
+      async function deleteTodoistItemById(targetOrId) {
+        if (!state.todoistToken || !targetOrId) return false;
+        lastTodoistAutoPullAt = Date.now();
+        return enqueueTodoistOp(async () => {
+          const tid = typeof targetOrId === "string" ? targetOrId : targetOrId?.todoistId;
+          if (!tid) return false;
+          try {
+            await todoistFetch(`/tasks/${encodeURIComponent(tid)}`, { method: "DELETE" });
+            updateSpesaTodoistBadge();
+            return true;
+          } catch (_) {
+            return false;
+          }
+        });
       }
 
       function updateSpesaTodoistBadge() {
@@ -7706,98 +7760,105 @@
         }
         if (todoistSyncInFlight) return false;
         todoistSyncInFlight = true;
-        try {
-          const proj = await resolveTodoistProject(false);
-          const remoteTasks = await todoistFetchPaginated(`/tasks?project_id=${encodeURIComponent(proj.id)}`);
-          const remoteMap = new Map(remoteTasks.map(rt => [String(rt.id), rt]));
-          const linkedRemoteIds = new Set();
+        return enqueueTodoistOp(async () => {
+          try {
+            const proj = await resolveTodoistProject(false);
+            const remoteTasks = await todoistFetchPaginated(`/tasks?project_id=${encodeURIComponent(proj.id)}`);
+            const remoteMap = new Map(remoteTasks.map(rt => [String(rt.id), rt]));
+            const linkedRemoteIds = new Set();
 
-          // 1. Reconcile existing local shopping items
-          const spesaItems = (state.tasks || []).filter(t => t && t.type === "spesa");
-          for (const item of spesaItems) {
-            if (item.todoistId) {
-              const r = remoteMap.get(String(item.todoistId));
-              if (r) {
-                linkedRemoteIds.add(String(r.id));
-                if (r.content && r.content.trim()) item.text = r.content.trim();
-                const parsedAmt = parseTodoistAmountFromDesc(r.description);
-                if (parsedAmt !== null) item.amount = parsedAmt;
-                item.done = false;
-              } else {
-                // Completed or deleted on phone -> mark done locally
-                if (!item.done) item.done = true;
+            // 1. Reconcile existing local shopping items
+            const spesaItems = (state.tasks || []).filter(t => t && t.type === "spesa");
+            for (const item of spesaItems) {
+              if (item.todoistId) {
+                const r = remoteMap.get(String(item.todoistId));
+                if (r) {
+                  linkedRemoteIds.add(String(r.id));
+                  if (r.content && r.content.trim()) item.text = r.content.trim();
+                  const parsedAmt = parseTodoistAmountFromDesc(r.description);
+                  if (parsedAmt !== null) item.amount = parsedAmt;
+                  item.done = false;
+                } else {
+                  // Completed or deleted on phone -> mark done locally
+                  if (!item.done) item.done = true;
+                }
               }
             }
-          }
 
-          // 2. Import new tasks created on phones via Todoist
-          let addedFromTodoist = 0;
-          for (const rt of remoteTasks) {
-            const rid = String(rt.id);
-            if (linkedRemoteIds.has(rid)) continue;
-            const rContent = String(rt.content || "").trim();
-            if (!rContent) continue;
+            // 2. Import new tasks created on phones via Todoist
+            let addedFromTodoist = 0;
+            for (const rt of remoteTasks) {
+              const rid = String(rt.id);
+              if (linkedRemoteIds.has(rid)) continue;
+              const rContent = String(rt.content || "").trim();
+              if (!rContent) continue;
 
-            // Link to matching unlinked active local item if same text
-            const unlinkedMatch = spesaItems.find(
-              t => !t.todoistId && !t.done && String(t.text || "").trim().toLowerCase() === rContent.toLowerCase()
-            );
-            if (unlinkedMatch) {
-              unlinkedMatch.todoistId = rid;
-              linkedRemoteIds.add(rid);
-              continue;
-            }
+              // Link to matching unlinked active local item if same text
+              const unlinkedMatch = spesaItems.find(
+                t => !t.todoistId && !t.done && String(t.text || "").trim().toLowerCase() === rContent.toLowerCase()
+              );
+              if (unlinkedMatch) {
+                unlinkedMatch.todoistId = rid;
+                linkedRemoteIds.add(rid);
+                continue;
+              }
 
-            const parsedAmt = parseTodoistAmountFromDesc(rt.description);
-            state.tasks.unshift({
-              id: uid(),
-              type: "spesa",
-              text: rContent,
-              amount: parsedAmt !== null ? parsedAmt : 0,
-              dueDate: "",
-              done: false,
-              todoistId: rid
-            });
-            addedFromTodoist++;
-          }
-
-          // 3. Push any local unlinked active shopping items up to Todoist
-          let pushedToTodoist = 0;
-          for (const item of (state.tasks || [])) {
-            if (item && item.type === "spesa" && !item.done && !item.todoistId) {
-              const created = await todoistFetch("/tasks", {
-                method: "POST",
-                body: JSON.stringify({
-                  content: String(item.text || "").trim(),
-                  project_id: proj.id,
-                  description: buildTodoistTaskDescription(item)
-                })
+              const parsedAmt = parseTodoistAmountFromDesc(rt.description);
+              state.tasks.unshift({
+                id: uid(),
+                type: "spesa",
+                text: rContent,
+                amount: parsedAmt !== null ? parsedAmt : 0,
+                dueDate: "",
+                done: false,
+                todoistId: rid
               });
-              if (created?.id) {
-                item.todoistId = String(created.id);
-                pushedToTodoist++;
+              addedFromTodoist++;
+            }
+
+            // 3. Push any local unlinked active shopping items up to Todoist
+            let pushedToTodoist = 0;
+            for (const item of (state.tasks || [])) {
+              if (item && item.type === "spesa" && !item.done && !item.todoistId) {
+                const created = await todoistFetch("/tasks", {
+                  method: "POST",
+                  body: JSON.stringify({
+                    content: String(item.text || "").trim(),
+                    project_id: proj.id,
+                    description: buildTodoistTaskDescription(item)
+                  })
+                });
+                if (created?.id) {
+                  item.todoistId = String(created.id);
+                  pushedToTodoist++;
+                }
               }
             }
-          }
 
-          state.lastTodoistSync = new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-          save();
-          scheduleShoppingCalendarSync();
-          updateSpesaTodoistBadge();
+            lastTodoistAutoPullAt = Date.now();
+            state.lastTodoistSync = new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+            save();
+            scheduleShoppingCalendarSync();
+            updateSpesaTodoistBadge();
 
-          if (document.getElementById("pageSheetOverlay")?.classList.contains("open") && ["spesa", "riepilogo"].includes(currentActiveSheet)) {
-            openPageSheet(currentActiveSheet);
+            if (
+              document.getElementById("pageSheetOverlay")?.classList.contains("open") &&
+              ["spesa", "riepilogo"].includes(currentActiveSheet) &&
+              document.activeElement?.id !== "sheetQuickSpesaInput"
+            ) {
+              openPageSheet(currentActiveSheet, { skipTodoistPull: true });
+            }
+            if (!quiet) {
+              toast(`Todoist sincronizzato (${remoteTasks.length} attivi, +${addedFromTodoist} dai telefoni, +${pushedToTodoist} inviati).`);
+            }
+            return true;
+          } catch (err) {
+            if (!quiet) toast(`Errore Todoist: ${err.message}`);
+            return false;
+          } finally {
+            todoistSyncInFlight = false;
           }
-          if (!quiet) {
-            toast(`Todoist sincronizzato (${remoteTasks.length} attivi, +${addedFromTodoist} dai telefoni, +${pushedToTodoist} inviati).`);
-          }
-          return true;
-        } catch (err) {
-          if (!quiet) toast(`Errore Todoist: ${err.message}`);
-          return false;
-        } finally {
-          todoistSyncInFlight = false;
-        }
+        });
       }
 
       // ============================================================
@@ -10954,13 +11015,13 @@
 
       let lastTodoistAutoPullAt = 0;
 
-      function openPageSheet(mode) {
+      function openPageSheet(mode, opts = {}) {
         if (mode === "calendario") {
           closePageSheet();
           return;
         }
         updateNavTabs(mode);
-        if (mode === "spesa" && state.todoistToken && Date.now() - lastTodoistAutoPullAt > 20000) {
+        if (mode === "spesa" && !opts?.skipTodoistPull && state.todoistToken && Date.now() - lastTodoistAutoPullAt > 20000) {
           lastTodoistAutoPullAt = Date.now();
           setTimeout(() => { syncTodoistShoppingList({ quiet: true }); }, 60);
         }
@@ -12939,7 +13000,7 @@
                 if (state.todoistToken && item.todoistId) {
                   updateTodoistItemContent(item);
                 }
-                openPageSheet("spesa");
+                openPageSheet("spesa", { skipTodoistPull: true });
                 toast(`Aggiornato: ${nextText} (€ ${nextAmt.toFixed(2)})`);
               }
             });
@@ -12948,6 +13009,12 @@
           const addQuickShoppingItem = (label, amount = 0) => {
             const clean = String(label || "").trim();
             if (!clean) return;
+            const nowMs = Date.now();
+            const cleanLow = clean.toLowerCase();
+            if (lastQuickSpesaAdded.text === cleanLow && nowMs - lastQuickSpesaAdded.at < 700) {
+              return;
+            }
+            lastQuickSpesaAdded = { text: cleanLow, at: nowMs };
             const newItem = {
               id: uid(),
               type: "spesa",
@@ -12956,7 +13023,7 @@
               dueDate: "",
               done: false,
               todoistId: "",
-              createdAt: Date.now()
+              createdAt: nowMs
             };
             state.tasks.unshift(newItem);
             save();
@@ -12964,7 +13031,7 @@
             if (state.todoistToken) {
               pushTodoistNewItem(newItem);
             }
-            openPageSheet("spesa");
+            openPageSheet("spesa", { skipTodoistPull: true });
           };
 
           const supSel = document.getElementById("sheetSupermarketSelect");
@@ -12981,7 +13048,7 @@
           document.getElementById("sheetSpesaSortSel")?.addEventListener("change", (e) => {
             state.spesaSortMode = e.target.value || "added_desc";
             save();
-            openPageSheet("spesa");
+            openPageSheet("spesa", { skipTodoistPull: true });
           });
 
           const refreshQuickChipsLive = () => {
@@ -13181,10 +13248,10 @@
                 renderCatalogEditor(b);
               },
               onConfirm: () => {
-                openPageSheet("spesa");
+                openPageSheet("spesa", { skipTodoistPull: true });
               },
               onClose: () => {
-                openPageSheet("spesa");
+                openPageSheet("spesa", { skipTodoistPull: true });
               }
             });
           };
@@ -13302,7 +13369,7 @@
                 save();
                 scheduleShoppingCalendarSync();
                 if (state.todoistToken) toggleTodoistItemDone(found);
-                openPageSheet("spesa");
+                openPageSheet("spesa", { skipTodoistPull: true });
               }
             });
           });
@@ -13313,10 +13380,10 @@
               state.tasks = state.tasks.filter(x => x.id !== btn.dataset.id);
               save();
               scheduleShoppingCalendarSync();
-              if (state.todoistToken && target?.todoistId) {
-                deleteTodoistItemById(target.todoistId);
+              if (state.todoistToken && target) {
+                deleteTodoistItemById(target);
               }
-              openPageSheet("spesa");
+              openPageSheet("spesa", { skipTodoistPull: true });
             });
           });
 
@@ -13326,9 +13393,9 @@
             save();
             if (oldSpesa.length > 0) scheduleShoppingCalendarSync();
             if (state.todoistToken) {
-              oldSpesa.forEach(x => { if (x.todoistId) deleteTodoistItemById(x.todoistId); });
+              oldSpesa.forEach(x => { deleteTodoistItemById(x); });
             }
-            openPageSheet("spesa");
+            openPageSheet("spesa", { skipTodoistPull: true });
             toast("Lista della spesa svuotata.");
           });
         }
@@ -19012,7 +19079,7 @@
             if (state.todoistToken) pushTodoistNewItem(newTask);
           }
           if (document.getElementById("pageSheetOverlay").classList.contains("open") && ["spesa", "tasse", "riepilogo"].includes(currentActiveSheet)) {
-            openPageSheet(currentActiveSheet);
+            openPageSheet(currentActiveSheet, { skipTodoistPull: true });
           }
           toast(`Aggiunto a ${type}: ${text}`);
           return { ok: true, message: `Voce "${text}" aggiunta in ${type}${type === "spesa" ? " e sincronizzata" : ""}.` };
