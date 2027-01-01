@@ -4356,9 +4356,9 @@
           <label class="lbl" for="setFinancePin">🔐 Protezione PIN Contabilità &amp; Tasse (massimo 6 cifre)</label>
           <div class="backup-box" style="padding:10px 12px; gap:8px;">
             <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-              <input class="input" id="setFinancePin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="1510" style="max-width:190px; font-weight:900; letter-spacing:3px;" />
+              <input class="input" id="setFinancePin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="••••" style="max-width:190px; font-weight:900; letter-spacing:3px;" />
               <button class="btn btn-sm" id="toggleFinancePinVisBtn" type="button">Mostra</button>
-              <span class="hint" style="font-size:13px;">Solo numeri (1–6 cifre, predefinito <code>1510</code>).</span>
+              <span class="hint" style="font-size:13px;">Solo numeri (1–6 cifre).</span>
             </div>
             <label style="display:flex; align-items:center; gap:10px; cursor:pointer; font-weight:700; font-size:14px;">
               <input type="checkbox" id="setPinProtectTaxesChk" />
@@ -9812,7 +9812,7 @@
         bodyEl.innerHTML = `
           <div class="fin-pin-box">
             <div style="font-size:20px; font-weight:900;">Inserisci PIN Riservato (Contabilità &amp; Tasse)</div>
-            <div class="hint" style="font-size:13.5px; margin-top:4px;">PIN predefinito iniziale: <strong>1510</strong></div>
+            <div class="hint" style="font-size:13.5px; margin-top:4px;">Suggerimento: PIN semplice storico</div>
             <div class="fin-pin-dots" id="finPinDots">&mdash;</div>
             <input type="password" inputmode="numeric" maxlength="6" id="finPinDirectInput" class="input" placeholder="Oppure digita PIN e premi Invio..." style="text-align:center; font-size:18px; letter-spacing:4px; margin-bottom:12px;" />
             <div class="fin-pin-pad">
