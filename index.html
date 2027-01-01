@@ -4879,7 +4879,8 @@
               id: typeof x.id === "string" && x.id.trim() ? x.id.trim() : `inc_${uid()}`,
               name: x.name.trim(),
               amount: Math.max(0, Number(x.amount) || 0),
-              frequency: ["monthly", "yearly", "one_time"].includes(x.frequency) ? x.frequency : "monthly",
+              frequency: ["monthly", "yearly", "yearly_exact", "one_time"].includes(x.frequency) ? x.frequency : "monthly",
+              exactMonth: Math.min(12, Math.max(1, parseInt(x.exactMonth, 10) || 12)),
               onceDate: /^\d{4}-\d{2}-\d{2}$/.test(String(x.onceDate || "")) ? String(x.onceDate) : "",
               active: x.active !== false,
               notes: typeof x.notes === "string" ? x.notes.trim() : "",
@@ -4898,13 +4899,20 @@
           calendarSeriesKey: typeof mRaw.calendarSeriesKey === "string" ? mRaw.calendarSeriesKey : ""
         };
         const fRaw = raw.flexia && typeof raw.flexia === "object" ? raw.flexia : {};
+        const flexiaUsedNorm = Math.max(0, Number(fRaw.usedBalance) || 0);
+        const flexiaPayoffYmNorm = /^\d{4}-\d{2}$/.test(String(fRaw.payoffEndYm || "")) ? String(fRaw.payoffEndYm) : "";
+        const flexiaAlwaysNorm = fRaw.flexiaPolicy === 2
+          ? (fRaw.alwaysInBudget !== false)
+          : ((flexiaUsedNorm > 0 || Boolean(flexiaPayoffYmNorm)) ? false : (fRaw.alwaysInBudget !== false));
         const flexia = {
           enabled: fRaw.enabled !== false,
           name: (typeof fRaw.name === "string" && fRaw.name.trim()) ? fRaw.name.trim() : "Carta di Credito Flexia",
           limit: Number.isFinite(Number(fRaw.limit)) ? Math.max(100, Number(fRaw.limit)) : 5000,
-          usedBalance: Math.max(0, Number(fRaw.usedBalance) || 0),
+          usedBalance: flexiaUsedNorm,
           monthlyInstallment: Number.isFinite(Number(fRaw.monthlyInstallment)) ? Math.max(0, Number(fRaw.monthlyInstallment)) : 500,
-          alwaysInBudget: fRaw.alwaysInBudget !== false,
+          alwaysInBudget: flexiaAlwaysNorm,
+          payoffEndYm: flexiaPayoffYmNorm,
+          flexiaPolicy: 2,
           calendarSeriesKey: typeof fRaw.calendarSeriesKey === "string" ? fRaw.calendarSeriesKey : ""
         };
         const fixedExpenses = Array.isArray(raw.fixedExpenses)
@@ -8182,7 +8190,23 @@
       let contiSimClosesFlexia = false;
       let contiSimHorizonMonths = 12;
       let contiSimIncludeCurrent = false;
-      let contiSimFilterMode = "all"; // "all" | "critical"
+      let contiSimFilterMode = "all"; // "all" | "neg" | "taxes"
+
+      function getEffectiveFlexiaRate(acc) {
+        const fGoal = Array.isArray(acc?.goals)
+          ? acc.goals.find(g => g && (g.id === "goal_flexia" || /\bflexia\b/i.test(String(g.title || ""))))
+          : null;
+        const goalAlloc = Math.max(0, Number(fGoal?.monthlyAllocation) || 0);
+        const baseRata = Math.max(0, Number(acc?.flexia?.monthlyInstallment) || 0);
+        return goalAlloc > 0 ? goalAlloc : baseRata;
+      }
+
+      function formatYmLabelIt(ym) {
+        if (!/^\d{4}-\d{2}$/.test(String(ym || ""))) return "";
+        const mNames = ["Gennaio","Febbraio","Marzo","Aprile","Maggio","Giugno","Luglio","Agosto","Settembre","Ottobre","Novembre","Dicembre"];
+        const [yy, mm] = String(ym).split("-").map(Number);
+        return `${mNames[(mm || 1) - 1] || ""} ${yy || ""}`.trim();
+      }
 
       function formatEuroIt(val) {
         const num = Number(val) || 0;
@@ -8216,6 +8240,7 @@
 
       function getEffectiveRecurringItemInfo(item, ymKey) {
         if (!item) return { amount: 0, activeInMonth: false, note: "" };
+        const mNames = ["Gennaio","Febbraio","Marzo","Aprile","Maggio","Giugno","Luglio","Agosto","Settembre","Ottobre","Novembre","Dicembre"];
         if (item.frequency === "one_time") {
           const onceDate = /^\d{4}-\d{2}-\d{2}$/.test(String(item.onceDate || "")) ? String(item.onceDate) : "";
           const onceYm = onceDate ? onceDate.slice(0, 7) : "";
@@ -8230,6 +8255,42 @@
             amount: 0,
             activeInMonth: false,
             note: onceDate ? `solo ${formatItDate(onceDate)}` : "una-tantum"
+          };
+        }
+        if (item.frequency === "yearly_exact") {
+          const targetMonth = Math.min(12, Math.max(1, parseInt(item.exactMonth, 10) || 12));
+          const targetMonthLabel = mNames[targetMonth - 1] || "Dicembre";
+          if (item.startYm && ymKey < item.startYm) {
+            return { amount: 0, activeInMonth: false, note: `inizia ${item.startYm.slice(5)}/${item.startYm.slice(0, 4)} (${targetMonthLabel})` };
+          }
+          const curMonthNum = parseInt(String(ymKey || "").slice(5, 7), 10);
+          if (curMonthNum !== targetMonth) {
+            return { amount: 0, activeInMonth: false, note: `solo ${targetMonthLabel} (non spalmata)` };
+          }
+          if (item.singleOverrides && Object.prototype.hasOwnProperty.call(item.singleOverrides, ymKey)) {
+            const ovAmt = Number(item.singleOverrides[ymKey]);
+            if (Number.isFinite(ovAmt)) {
+              return { amount: Math.max(0, ovAmt), activeInMonth: true, note: `${targetMonthLabel} (solo questo anno)` };
+            }
+          }
+          if (Array.isArray(item.history) && item.history.length > 0) {
+            const sorted = [...item.history].sort((a, b) => a.fromYm.localeCompare(b.fromYm));
+            let matched = null;
+            for (const h of sorted) {
+              if (h.fromYm <= ymKey) matched = h;
+            }
+            if (matched) {
+              return {
+                amount: Math.max(0, Number(matched.amount) || 0),
+                activeInMonth: true,
+                note: `ogni ${targetMonthLabel} (dal ${matched.fromYm.slice(5)}/${matched.fromYm.slice(0, 4)})`
+              };
+            }
+          }
+          return {
+            amount: Math.max(0, Number(item.amount) || 0),
+            activeInMonth: true,
+            note: `ogni ${targetMonthLabel} (non spalmata)`
           };
         }
         if (item.startYm && ymKey < item.startYm) {
@@ -8302,11 +8363,11 @@
           incomeMonthlyTotal += monthlyAmount;
           if (withDetails) {
             incomeItems.push({
-              title: String(inc.title || "Entrata"),
+              title: String(inc.name || inc.title || "Entrata"),
               amount: monthlyAmount,
               rawAmount: eff.amount,
               frequency: inc.frequency || "monthly",
-              note: eff.note || ""
+              note: [eff.note, inc.notes].filter(Boolean).join(" • ")
             });
           }
         });
@@ -8320,9 +8381,9 @@
           fixedExpensesTotal += eff.amount;
           if (withDetails) {
             fixedItems.push({
-              title: String(fx.title || "Uscita fissa"),
+              title: String(fx.name || fx.title || "Uscita fissa"),
               amount: eff.amount,
-              note: eff.note || ""
+              note: [eff.note, fx.notes].filter(Boolean).join(" • ")
             });
           }
         });
@@ -8337,9 +8398,10 @@
             variableExpensesCount++;
             if (withDetails) {
               variableItems.push({
-                title: String(vx.title || "Spesa una-tantum"),
+                title: String(vx.name || vx.title || "Spesa una-tantum"),
                 date: String(vx.date || ""),
-                amount: amt
+                amount: amt,
+                note: String(vx.notes || "")
               });
             }
           }
@@ -8388,10 +8450,43 @@
           ? mortgageFromCal
           : (mortgageActiveInMonth ? acc.mortgage.monthlyPayment : 0);
 
-        const flexiaActiveInMonth = acc.flexia.enabled && (acc.flexia.alwaysInBudget || acc.flexia.usedBalance > 0);
-        const flexiaAmount = hasFlexiaInCal
-          ? flexiaFromCal
-          : (flexiaActiveInMonth ? acc.flexia.monthlyInstallment : 0);
+        const effFlexiaRate = getEffectiveFlexiaRate(acc);
+        const nowAnchor = new Date();
+        const realCurYm = `${nowAnchor.getFullYear()}-${String(nowAnchor.getMonth() + 1).padStart(2, "0")}`;
+        const payoffEndYm = acc.flexia.payoffEndYm || "";
+        const rawFlexiaCandidate = hasFlexiaInCal
+          ? (flexiaFromCal > 0 ? flexiaFromCal : effFlexiaRate)
+          : effFlexiaRate;
+
+        let flexiaAmount = 0;
+        let flexiaSourceMsg = "non attiva / azzerata";
+        if (acc.flexia.enabled) {
+          if (acc.flexia.alwaysInBudget) {
+            if (hasFlexiaInCal || rawFlexiaCandidate > 0) {
+              flexiaAmount = rawFlexiaCandidate;
+              flexiaSourceMsg = hasFlexiaInCal ? "evento su Tasse + budget sempre attivo" : "rata fissa sempre attiva in budget";
+            }
+          } else {
+            if (payoffEndYm && curMonthKey > payoffEndYm) {
+              flexiaAmount = 0;
+              flexiaSourceMsg = `estinta entro ${formatYmLabelIt(payoffEndYm)}`;
+            } else if (curMonthKey < realCurYm) {
+              flexiaAmount = hasFlexiaInCal ? rawFlexiaCandidate : (acc.flexia.usedBalance > 0 ? rawFlexiaCandidate : 0);
+              flexiaSourceMsg = hasFlexiaInCal ? "evento storico Tasse" : "storico rata";
+            } else if (acc.flexia.usedBalance > 0 && rawFlexiaCandidate > 0) {
+              const mOffset = (year - nowAnchor.getFullYear()) * 12 + (month0 - nowAnchor.getMonth());
+              const remBefore = Math.max(0, (Number(acc.flexia.usedBalance) || 0) - (mOffset * rawFlexiaCandidate));
+              flexiaAmount = Math.min(rawFlexiaCandidate, remBefore);
+              if (flexiaAmount <= 0) {
+                flexiaSourceMsg = "debito Flexia già estinto (€ 0)";
+              } else if (remBefore < rawFlexiaCandidate) {
+                flexiaSourceMsg = "ultima rata parziale a saldo";
+              } else {
+                flexiaSourceMsg = "rata rimborso debito Flexia";
+              }
+            }
+          }
+        }
 
         const totalExpenses = taxesOtherTotal + mortgageAmount + flexiaAmount + fixedExpensesTotal + variableExpensesTotal;
         const surplus = incomeMonthlyTotal - totalExpenses;
@@ -8403,6 +8498,7 @@
           taxesOtherTotal,
           mortgageAmount,
           flexiaAmount,
+          rawFlexiaRate: acc.flexia.enabled ? rawFlexiaCandidate : 0,
           fixedExpensesTotal,
           variableExpensesTotal,
           variableExpensesCount,
@@ -8422,11 +8518,7 @@
             mortgageSource: hasMortgageInCal
               ? "evento su Tasse_CoseDaPagare"
               : (mortgageActiveInMonth ? "rata automatica Mutuo" : "non attivo / scaduto"),
-            flexiaSource: hasFlexiaInCal
-              ? "evento su Tasse_CoseDaPagare"
-              : (flexiaActiveInMonth
-                  ? (acc.flexia.alwaysInBudget ? "rata fissa budget mensile" : "rimborso debito residuo")
-                  : "non attiva / azzerata")
+            flexiaSource: flexiaSourceMsg
           };
         }
         return res;
@@ -12848,14 +12940,16 @@
           const flexiaLimit = Math.max(100, Number(acc.flexia.limit) || 5000);
           const flexiaAvail = Math.max(0, flexiaLimit - flexiaUsed);
           const flexiaPct = Math.min(100, Math.round((flexiaUsed / flexiaLimit) * 100));
-          const flexiaRata = Math.max(0, Number(acc.flexia.monthlyInstallment) || 0);
+          const flexiaRata = getEffectiveFlexiaRate(acc);
           const flexiaMonthsLeft = flexiaUsed <= 0 ? 0 : (flexiaRata > 0 ? Math.ceil(flexiaUsed / flexiaRata) : Infinity);
-          const flexiaPayoffDateStr = Number.isFinite(flexiaMonthsLeft) && flexiaMonthsLeft > 0
-            ? (() => {
-                const d = new Date(contabilitaViewYear, contabilitaViewMonth + flexiaMonthsLeft, 1);
-                return `${monthNames[d.getMonth()]} ${d.getFullYear()}`;
-              })()
-            : "";
+          const flexiaPayoffDateStr = acc.flexia.payoffEndYm
+            ? formatYmLabelIt(acc.flexia.payoffEndYm)
+            : (Number.isFinite(flexiaMonthsLeft) && flexiaMonthsLeft > 0
+                ? (() => {
+                    const d = new Date(contabilitaViewYear, contabilitaViewMonth + Math.max(0, flexiaMonthsLeft - 1), 1);
+                    return `${monthNames[d.getMonth()]} ${d.getFullYear()}`;
+                  })()
+                : "");
           const flexiaBoostRata = flexiaRata + 200;
           const flexiaBoostMonths = flexiaUsed > 0 && flexiaBoostRata > 0 ? Math.ceil(flexiaUsed / flexiaBoostRata) : 0;
 
@@ -13021,8 +13115,14 @@
                       <input class="input" id="contiSimMonthInp" type="text" inputmode="decimal" value="${contiSimMonthly.toFixed(2)}" />
                     </div>
                   </div>
+                  ${flexiaUsed > 0 ? `
+                    <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; font-weight:700; cursor:pointer; background:var(--bg-panel); padding:6px 10px; border-radius:8px; border:1px solid var(--border);">
+                      <input type="checkbox" id="contiSimApplyFlexiaChk" ${contiSimClosesFlexia ? "checked" : ""} />
+                      <span>💳 Usa lo "Sposta subito" come rimborso parziale o totale su Carta Flexia (debito € ${formatEuroIt(flexiaUsed)})</span>
+                    </label>
+                  ` : ""}
                   <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
-                    ${flexiaUsed > 0 ? `<button type="button" class="btn btn-xs ${contiSimClosesFlexia ? "btn-primary" : ""}" id="contiSimFlexiaPayoffBtn">💳 Simula estinzione Flexia (€ ${formatEuroIt(flexiaUsed)})</button>` : ""}
+                    ${flexiaUsed > 0 ? `<button type="button" class="btn btn-xs ${contiSimClosesFlexia && contiSimImmediate >= flexiaUsed ? "btn-primary" : ""}" id="contiSimFlexiaPayoffBtn">💳 Estingui tutta Flexia (€ ${formatEuroIt(flexiaUsed)})</button>` : ""}
                     <button type="button" class="btn btn-xs" id="contiSimAdd500Btn">💰 Simula € 500/mese</button>
                     <span class="hint" style="font-size:12px; margin-left:auto;">Orizzonte:</span>
                     ${[6, 12, 24].map(h => `<button type="button" class="btn btn-xs conti-sim-horizon-btn ${contiSimHorizonMonths === h ? "btn-primary" : ""}" data-horizon="${h}">${h} Mesi</button>`).join("")}
@@ -13068,10 +13168,17 @@
                     <strong>Rata Mensile Impostata:</strong> € ${formatEuroIt(flexiaRata)}/mese
                     ${
                       flexiaUsed > 0 && Number.isFinite(flexiaMonthsLeft)
-                        ? `• Estinzione in <strong>${flexiaMonthsLeft} ${flexiaMonthsLeft === 1 ? "mese" : "mesi"}</strong> (${esc(flexiaPayoffDateStr)})`
-                        : flexiaUsed <= 0
-                          ? "• <span class=\"val-ok\" style=\"font-weight:800;\">Saldo a zero!</span>"
-                          : ""
+                        ? `• Estinzione prevista in <strong>${flexiaMonthsLeft} ${flexiaMonthsLeft === 1 ? "mese" : "mesi"}</strong> (${esc(flexiaPayoffDateStr)})`
+                        : (acc.flexia.payoffEndYm
+                            ? `• Estinzione fissata entro <strong>${esc(formatYmLabelIt(acc.flexia.payoffEndYm))}</strong>`
+                            : (flexiaUsed <= 0 ? "• <span class=\"val-ok\" style=\"font-weight:800;\">Saldo a zero!</span>" : ""))
+                    }
+                  </div>
+                  <div class="hint" style="font-size:12.5px;">
+                    ${
+                      acc.flexia.alwaysInBudget
+                        ? "♾️ Modalità budget fisso: la rata resta conteggiata ogni mese anche dopo l'azzeramento (cambia in ✏️ Configura)."
+                        : "✅ Collegata al cronoprogramma: dopo il saldo/scadenza la rata passa automaticamente a <strong>€ 0,00</strong> nei mesi successivi."
                     }
                   </div>
                   ${
@@ -13101,20 +13208,24 @@
                       : acc.incomes.map(inc => {
                           const eff = getEffectiveRecurringItemInfo(inc, activeYmKey);
                           const isInactiveThisMonth = !inc.active || !eff.activeInMonth;
+                          const exactMName = monthNames[Math.min(11, Math.max(0, (parseInt(inc.exactMonth, 10) || 12) - 1))];
                           const freqTag = inc.frequency === "one_time"
                             ? "Una-Tantum"
-                            : (inc.frequency === "yearly" ? "Annuale ÷12" : "Mensile");
+                            : (inc.frequency === "yearly_exact"
+                                ? `Annuale • ${exactMName} (non spalmata)`
+                                : (inc.frequency === "yearly" ? "Annuale ÷12" : "Mensile"));
+                          const shownAmt = eff.activeInMonth ? eff.amount : (Number(inc.amount) || 0);
                           return `
                             <div class="item-row" style="border-left:5px solid ${!isInactiveThisMonth ? "#22c55e" : "#64748b"};">
                               <div class="item-left" style="flex-wrap:wrap;">
                                 <input type="checkbox" class="conti-inc-active" data-id="${inc.id}" ${inc.active ? "checked" : ""} title="Attiva o sospendi entrata" />
-                                <span class="tag ${!isInactiveThisMonth ? "tag-ok" : "tag-muted"}">${freqTag}</span>
+                                <span class="tag ${!isInactiveThisMonth ? "tag-ok" : "tag-muted"}">${esc(freqTag)}</span>
                                 <span class="item-txt ${isInactiveThisMonth ? "done" : ""}">${esc(inc.name)}</span>
                                 ${eff.note ? `<span class="tag tag-muted">${esc(eff.note)}</span>` : ""}
                                 ${inc.notes ? `<span class="hint" style="font-size:12.5px;">• ${esc(inc.notes)}</span>` : ""}
                               </div>
                               <div style="display:flex; gap:6px; align-items:center;">
-                                <strong style="font-size:17px; font-variant-numeric:tabular-nums;">€ ${formatEuroIt(eff.amount)}${inc.frequency === "yearly" && eff.activeInMonth ? `/anno (€ ${formatEuroIt(eff.amount / 12)}/m)` : ""}</strong>
+                                <strong style="font-size:17px; font-variant-numeric:tabular-nums;">€ ${formatEuroIt(shownAmt)}${inc.frequency === "yearly" && eff.activeInMonth ? `/anno (€ ${formatEuroIt(shownAmt / 12)}/m)` : (inc.frequency === "yearly_exact" ? ` a ${esc(exactMName)}` : "")}</strong>
                                 <button type="button" class="btn btn-xs conti-inc-edit" data-id="${inc.id}">✏️</button>
                                 <button type="button" class="x-btn conti-inc-del" data-id="${inc.id}">&times;</button>
                               </div>
@@ -13349,10 +13460,11 @@
             const startOffset = contiSimIncludeCurrent ? 0 : 1;
             const imm = Math.max(0, Number(contiSimImmediate) || 0);
             const mon = Math.max(0, Number(contiSimMonthly) || 0);
-            const simClosesFlexiaNow = Boolean(contiSimClosesFlexia && flexiaUsed > 0 && imm >= flexiaUsed);
-            const extraImmSaved = simClosesFlexiaNow ? 0 : imm;
+            const applyImmToFlexia = Boolean(contiSimClosesFlexia && flexiaUsed > 0);
+            const paidToFlexiaNow = applyImmToFlexia ? Math.min(flexiaUsed, imm) : 0;
+            const extraImmSaved = Math.max(0, imm - paidToFlexiaNow);
 
-            let simFlexiaRem = simClosesFlexiaNow ? 0 : flexiaUsed;
+            let simFlexiaRem = Math.max(0, flexiaUsed - paidToFlexiaNow);
             let runningFree = bankBal - imm;
             const startFreeBal = runningFree;
 
@@ -13369,43 +13481,54 @@
             let minFreeReason = "";
             let maxOutMonth = null;
             let bestSurplusMonth = null;
+            let flexiaPayoffMonthLabel = (applyImmToFlexia && flexiaUsed > 0 && simFlexiaRem <= 0) ? "Subito (con simulazione)" : "";
             const allUnpriced = [];
             const timeline = [];
+            const payoffEndYm = acc.flexia.payoffEndYm || "";
 
             for (let k = 0; k < horizon; k++) {
               const fd = new Date(contabilitaViewYear, contabilitaViewMonth + startOffset + k, 1);
               const fYear = fd.getFullYear();
               const fMonth = fd.getMonth();
+              const fYm = `${fYear}-${String(fMonth + 1).padStart(2, "0")}`;
               const ms = computeAccountingMonthSnapshot(fYear, fMonth, true);
               const mName = `${monthNames[fMonth]} ${fYear}`;
               const shortLbl = `${monthNames[fMonth].slice(0, 3)} ${String(fYear).slice(2)}`;
 
+              const rawFlexiaCandidate = Math.max(0, Number(ms.rawFlexiaRate) || getEffectiveFlexiaRate(acc));
               let simFlexiaAmt = ms.flexiaAmount;
               let freedFlexiaThisMonth = 0;
               let flexiaNote = ms.details?.flexiaSource || "";
               let flexiaJustCleared = false;
 
-              if (simClosesFlexiaNow) {
-                freedFlexiaThisMonth = ms.flexiaAmount;
+              if (!acc.flexia.enabled) {
                 simFlexiaAmt = 0;
-                flexiaNote = ms.flexiaAmount > 0 ? "azzerata da estinzione simulata" : "non attiva";
-              } else if (!ms.hasFlexiaInCal && ms.flexiaAmount > 0 && !acc.flexia.alwaysInBudget) {
-                if (simFlexiaRem <= 0) {
-                  freedFlexiaThisMonth = ms.flexiaAmount;
+                flexiaNote = "carta disattivata";
+              } else if (applyImmToFlexia || !acc.flexia.alwaysInBudget) {
+                if (payoffEndYm && fYm > payoffEndYm) {
                   simFlexiaAmt = 0;
-                  flexiaNote = "debito già estinto nei mesi precedenti";
-                } else if (simFlexiaRem < ms.flexiaAmount) {
-                  freedFlexiaThisMonth = ms.flexiaAmount - simFlexiaRem;
+                  freedFlexiaThisMonth = rawFlexiaCandidate;
+                  flexiaNote = `azzerata dopo scadenza ${formatYmLabelIt(payoffEndYm)}`;
+                } else if (simFlexiaRem <= 0) {
+                  simFlexiaAmt = 0;
+                  freedFlexiaThisMonth = rawFlexiaCandidate;
+                  flexiaNote = paidToFlexiaNow >= flexiaUsed && flexiaUsed > 0
+                    ? "estinta con il versamento simulato"
+                    : "debito già estinto nei mesi precedenti (€ 0)";
+                } else if (rawFlexiaCandidate <= 0) {
+                  simFlexiaAmt = 0;
+                  flexiaNote = "rata impostata a € 0";
+                } else if (simFlexiaRem <= rawFlexiaCandidate) {
                   simFlexiaAmt = simFlexiaRem;
+                  freedFlexiaThisMonth = Math.max(0, rawFlexiaCandidate - simFlexiaAmt);
                   simFlexiaRem = 0;
                   flexiaJustCleared = true;
-                  flexiaNote = "ultima rata ridotta a saldo";
+                  if (!flexiaPayoffMonthLabel) flexiaPayoffMonthLabel = mName;
+                  flexiaNote = "ultima rata a saldo (dai prossimi mesi € 0!)";
                 } else {
-                  simFlexiaRem -= ms.flexiaAmount;
-                  if (simFlexiaRem <= 0) flexiaJustCleared = true;
-                  flexiaNote = simFlexiaRem <= 0
-                    ? "ultima rata (saldo azzerato!)"
-                    : `residuo dopo rata: € ${formatEuroIt(simFlexiaRem)}`;
+                  simFlexiaAmt = rawFlexiaCandidate;
+                  simFlexiaRem -= rawFlexiaCandidate;
+                  flexiaNote = `debito residuo dopo rata: € ${formatEuroIt(simFlexiaRem)}`;
                 }
               }
 
@@ -13481,12 +13604,14 @@
             const rowAt6 = timeline[Math.min(5, timeline.length - 1)];
             const rowAt12 = timeline[Math.min(11, timeline.length - 1)];
             const rowAtEnd = timeline[timeline.length - 1];
-            const negativeMonthsCount = timeline.filter(r => r.endFree < 0).length;
+            const negFlowMonths = timeline.filter(r => r.netAfterAcc < 0 || r.endFree < 0);
+            const taxActiveMonths = timeline.filter(r => r.taxes > 0 || r.details.unpricedTaxItems.length > 0);
+            const negAccountMonthsCount = timeline.filter(r => r.endFree < 0).length;
 
             box.innerHTML = `
               <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; border-bottom:1px solid var(--border); padding-bottom:6px;">
                 <span style="font-size:12.5px; font-weight:800;">📅 Periodo: ${esc(startPeriodLbl)} → ${esc(endPeriodLbl)} (${horizon} mesi)</span>
-                <span class="hint" style="font-size:12px;">Partenza: Reale € ${formatEuroIt(bankBal)}${imm > 0 ? ` − € ${formatEuroIt(imm)} = <strong>€ ${formatEuroIt(startFreeBal)}</strong>` : ""}</span>
+                <span class="hint" style="font-size:12px;">Partenza: Saldo Reale € ${formatEuroIt(bankBal)}${imm > 0 ? ` − € ${formatEuroIt(imm)} = <strong>€ ${formatEuroIt(startFreeBal)}</strong>` : ""}</span>
               </div>
 
               <div class="sim-summary-grid">
@@ -13506,27 +13631,32 @@
                   <span class="hint" style="font-size:11.5px;">Dopo accant.: ${avgLeftAfterAcc >= 0 ? "+" : ""}€ ${formatEuroIt(avgLeftAfterAcc)}/m</span>
                 </div>
                 <div class="sim-kpi-pill">
-                  <span class="lbl">Fine Periodo (${esc(rowAtEnd?.shortLbl || "")})</span>
+                  <span class="lbl">Saldo Disponibile a ${esc(rowAtEnd?.shortLbl || "")}</span>
                   <span class="val ${(rowAtEnd?.endFree || 0) >= 0 ? "val-ok" : "val-danger"}">€ ${formatEuroIt(rowAtEnd?.endFree || 0)}</span>
-                  <span class="hint" style="font-size:11.5px;">Accantonato: € ${formatEuroIt(rowAtEnd?.savedTotal || 0)}</span>
+                  <span class="hint" style="font-size:11.5px;">Messo da parte: € ${formatEuroIt(rowAtEnd?.savedTotal || 0)}</span>
                 </div>
+              </div>
+
+              <div class="hint" style="font-size:12px; line-height:1.4; background:var(--bg-panel); padding:7px 10px; border-radius:9px; border:1px solid var(--border);">
+                💡 <strong>Cosa vuol dire "Saldo Disponibile sul Conto":</strong> è quanto ti rimane davvero spendibile sul conto corrente dopo aver pagato tutte le spese e separato eventuali soldi messi da parte nel fondo accantonato.
               </div>
 
               <div class="hint" style="font-size:12.5px; line-height:1.5; background:var(--bg-panel); padding:8px 10px; border-radius:9px; border:1px solid var(--border);">
                 <strong>Composizione Uscite (${horizon} mesi):</strong>
                 Mutuo <strong>€ ${formatEuroIt(sumMortgage)}</strong> (€ ${formatEuroIt(sumMortgage / horizon)}/m) •
-                Flexia <strong>€ ${formatEuroIt(sumFlexia)}</strong> (€ ${formatEuroIt(sumFlexia / horizon)}/m${avgFreedFlexia > 0 ? `, risparmiati € ${formatEuroIt(sumFreedFlexia)}` : ""}) •
+                Flexia <strong>€ ${formatEuroIt(sumFlexia)}</strong> (€ ${formatEuroIt(sumFlexia / horizon)}/m${sumFreedFlexia > 0 ? `, risparmiati € ${formatEuroIt(sumFreedFlexia)} nei mesi post-estinzione` : ""}) •
                 Uscite Fisse <strong>€ ${formatEuroIt(sumFixed)}</strong> (€ ${formatEuroIt(sumFixed / horizon)}/m) •
                 Tasse/Scadenze (<strong>${sumTaxEventsCount}</strong>) <strong>€ ${formatEuroIt(sumTaxes)}</strong> (€ ${formatEuroIt(sumTaxes / horizon)}/m)${sumVariable > 0 ? ` • Una-Tantum <strong>€ ${formatEuroIt(sumVariable)}</strong>` : ""}
+                ${flexiaPayoffMonthLabel ? `<br>🎉 <strong>Flexia azzerata:</strong> ${esc(flexiaPayoffMonthLabel)} — dai mesi successivi la rata Flexia scende a <strong>€ 0,00</strong>.` : ""}
               </div>
 
               <div style="display:flex; flex-wrap:wrap; gap:8px; font-size:12.5px; align-items:center;">
-                ${horizon > 6 && rowAt6 ? `<span><strong>Tra 6m (${esc(rowAt6.shortLbl)}):</strong> Libero € ${formatEuroIt(rowAt6.endFree)} (Acc. € ${formatEuroIt(rowAt6.savedTotal)})</span>` : (rowAt3 && horizon === 6 ? `<span><strong>Tra 3m (${esc(rowAt3.shortLbl)}):</strong> Libero € ${formatEuroIt(rowAt3.endFree)} (Acc. € ${formatEuroIt(rowAt3.savedTotal)})</span>` : "")}
-                ${horizon === 24 && rowAt12 ? `<span>• <strong>Tra 12m (${esc(rowAt12.shortLbl)}):</strong> Libero € ${formatEuroIt(rowAt12.endFree)} (Acc. € ${formatEuroIt(rowAt12.savedTotal)})</span>` : ""}
+                ${horizon > 6 && rowAt6 ? `<span><strong>Tra 6m (${esc(rowAt6.shortLbl)}):</strong> Disponibile € ${formatEuroIt(rowAt6.endFree)} (Accant. € ${formatEuroIt(rowAt6.savedTotal)})</span>` : (rowAt3 && horizon === 6 ? `<span><strong>Tra 3m (${esc(rowAt3.shortLbl)}):</strong> Disponibile € ${formatEuroIt(rowAt3.endFree)} (Accant. € ${formatEuroIt(rowAt3.savedTotal)})</span>` : "")}
+                ${horizon === 24 && rowAt12 ? `<span>• <strong>Tra 12m (${esc(rowAt12.shortLbl)}):</strong> Disponibile € ${formatEuroIt(rowAt12.endFree)} (Accant. € ${formatEuroIt(rowAt12.savedTotal)})</span>` : ""}
               </div>
 
               <div class="hint" style="font-size:12.5px; line-height:1.45;">
-                📉 <strong>Punto minimo sul conto:</strong> <strong class="${minFree >= 0 ? "val-ok" : "val-danger"}">€ ${formatEuroIt(minFree)}</strong> (${esc(minFreeLabel)}${minFreeReason ? ` — ${esc(minFreeReason)}` : ""})${negativeMonthsCount > 0 ? ` • <span class="val-danger" style="font-weight:800;">⚠️ ${negativeMonthsCount} ${negativeMonthsCount === 1 ? "mese sotto zero" : "mesi sotto zero"}</span>` : ""}
+                📉 <strong>Saldo minimo stimato sul conto:</strong> <strong class="${minFree >= 0 ? "val-ok" : "val-danger"}">€ ${formatEuroIt(minFree)}</strong> (${esc(minFreeLabel)}${minFreeReason ? ` — ${esc(minFreeReason)}` : ""})${negAccountMonthsCount > 0 ? ` • <span class="val-danger" style="font-weight:800;">⚠️ ${negAccountMonthsCount} ${negAccountMonthsCount === 1 ? "mese sotto zero" : "mesi sotto zero"}</span>` : ""}
                 ${allUnpriced.length > 0 ? `<br>🔎 <span class="val-warn" style="font-weight:800;">Verifica dati:</span> ${allUnpriced.length} ${allUnpriced.length === 1 ? "scadenza fiscale ha" : "scadenze fiscali hanno"} importo € 0,00 nei prossimi ${horizon} mesi (${esc(allUnpriced.slice(0, 3).map(u => `${u.title} [${u.monthLabel}]`).join(", "))}${allUnpriced.length > 3 ? "…" : ""}). Controllale nella tabella qui sotto o in <strong>Tasse</strong>.` : ""}
               </div>
             `;
@@ -13571,11 +13701,11 @@
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
                   <div>
                     <strong style="font-size:15px;">📈 Grafico Andamento Simulato (${horizon} mesi)</strong>
-                    <div class="hint" style="font-size:12px;">Mostra mese per mese come varia il saldo del conto${hasSavings ? " rispetto al patrimonio totale con il fondo accantonato" : ""}.</div>
+                    <div class="hint" style="font-size:12px;">Mostra mese per mese come varia il saldo disponibile sul conto${hasSavings ? " rispetto al totale con i soldi messi da parte" : ""}.</div>
                   </div>
                   <div style="display:flex; gap:12px; flex-wrap:wrap; font-size:12px; font-weight:800;">
-                    <span style="color:#38bdf8;">● Conto Libero</span>
-                    ${hasSavings ? `<span style="color:#22c55e;">● Conto + Accantonato</span>` : ""}
+                    <span style="color:#38bdf8;">● Saldo Disponibile sul Conto</span>
+                    ${hasSavings ? `<span style="color:#22c55e;">● Totale (Disponibile + Accantonato)</span>` : ""}
                     <span style="color:#ef4444;">--- Soglia € 0</span>
                   </div>
                 </div>
@@ -13595,7 +13725,7 @@
                     const showLbl = i === 0 || i === chartPts.length - 1 || (i % labelStep === 0);
                     return `
                       <g>
-                        <title>${esc(p.fullLbl)}: Conto Libero € ${formatEuroIt(p.free)}${hasSavings ? ` | Conto + Accantonato € ${formatEuroIt(p.total)}` : ""}</title>
+                        <title>${esc(p.fullLbl)}: Disponibile sul Conto € ${formatEuroIt(p.free)}${hasSavings ? ` | Totale con Accantonato € ${formatEuroIt(p.total)}` : ""}</title>
                         <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${i === 0 || i === chartPts.length - 1 ? 4.8 : 3.8}" fill="${dotCol}" stroke="#0f172a" stroke-width="1.2" />
                         ${hasSavings ? `<circle cx="${cx.toFixed(1)}" cy="${yAt(p.total).toFixed(1)}" r="3" fill="#22c55e" />` : ""}
                         ${showLbl ? `<text x="${cx.toFixed(1)}" y="${svgH - 10}" text-anchor="middle" font-size="10.5" font-weight="700" fill="currentColor" opacity="0.8">${esc(p.shortLbl)}</text>` : ""}
@@ -13606,12 +13736,12 @@
               </div>
             `;
 
-            const filteredTimeline = contiSimFilterMode === "critical"
-              ? timeline.filter(r => r.endFree < 0 || r.netBeforeAcc < 0 || r.taxes > 0 || r.details.unpricedTaxItems.length > 0)
-              : timeline;
+            const filteredTimeline = contiSimFilterMode === "neg"
+              ? negFlowMonths
+              : (contiSimFilterMode === "taxes" ? taxActiveMonths : timeline);
 
             const ledgerHtml = filteredTimeline.length === 0
-              ? `<div class="empty-txt">Nessun mese critico o con scadenze fiscali in questo orizzonte.</div>`
+              ? `<div class="empty-txt">${contiSimFilterMode === "neg" ? "Nessun mese in calo o sotto zero nel periodo selezionato 🎉" : "Nessun mese con scadenze fiscali in questo periodo."}</div>`
               : filteredTimeline.map(r => {
                   const isNegBal = r.endFree < 0;
                   const isNegFlow = r.netAfterAcc < 0;
@@ -13619,51 +13749,64 @@
                   const isMinMonth = r.label === minFreeLabel;
                   const isMaxOutMonth = maxOutMonth && r.label === maxOutMonth.label && r.totalOutBeforeAcc > 0;
 
-                  const incNames = r.details.incomeItems.map(i => `${i.title} (€ ${formatEuroIt(i.amount)})`).join(", ");
+                  const incNames = r.details.incomeItems.map(i => `${i.title}: € ${formatEuroIt(i.amount)}`).join(" • ");
+                  const fixedNames = r.details.fixedItems.map(fx => `${fx.title}: € ${formatEuroIt(fx.amount)}`).join(" • ");
+                  const varNames = r.details.variableItems.map(vx => `${vx.title}: € ${formatEuroIt(vx.amount)}`).join(" • ");
                   const taxNamed = r.details.taxItems.slice(0, 4).map(t =>
-                    `${t.title} ${t.amount > 0 ? `€ ${formatEuroIt(t.amount)}` : "⚠️ € 0"}`
+                    `${t.title}: ${t.amount > 0 ? `€ ${formatEuroIt(t.amount)}` : "⚠️ € 0"}`
                   ).join(" • ");
                   const moreTaxesCount = Math.max(0, r.details.taxItems.length - 4);
 
                   let storyParts = [];
                   if (r.income > 0) {
-                    storyParts.push(`Entrate per <strong>€ ${formatEuroIt(r.income)}</strong>${incNames ? ` (${esc(incNames)})` : ""}`);
+                    storyParts.push(`<strong>💵 Entrate +€ ${formatEuroIt(r.income)}</strong>${incNames ? ` (${esc(incNames)})` : ""}`);
                   } else {
-                    storyParts.push(`<span class="val-danger">Nessuna entrata prevista</span>`);
+                    storyParts.push(`<span class="val-danger">⚠️ Nessuna entrata prevista</span>`);
                   }
-                  const obligParts = [];
-                  if (r.mortgage > 0) obligParts.push(`Mutuo € ${formatEuroIt(r.mortgage)}`);
-                  if (r.flexia > 0) obligParts.push(`Flexia € ${formatEuroIt(r.flexia)}`);
-                  else if (r.flexiaNote && simClosesFlexiaNow) obligParts.push(`Flexia € 0 (estinta)`);
-                  if (r.fixed > 0) obligParts.push(`Fisse € ${formatEuroIt(r.fixed)}`);
-                  if (r.variable > 0) obligParts.push(`Una-tantum € ${formatEuroIt(r.variable)}`);
-                  if (obligParts.length > 0) {
-                    storyParts.push(`spese ricorrenti <strong>€ ${formatEuroIt(r.mortgage + r.flexia + r.fixed + r.variable)}</strong> (${esc(obligParts.join(" + "))})`);
+                  const rateParts = [];
+                  if (r.mortgage > 0) rateParts.push(`Mutuo € ${formatEuroIt(r.mortgage)}`);
+                  if (r.flexia > 0) rateParts.push(`Flexia € ${formatEuroIt(r.flexia)}`);
+                  else if (acc.flexia.enabled && r.flexiaNote) rateParts.push(`Flexia € 0 (${r.flexiaNote})`);
+                  if (rateParts.length > 0) {
+                    storyParts.push(`<strong>🏦 Mutuo/Flexia -€ ${formatEuroIt(r.mortgage + r.flexia)}</strong> (${esc(rateParts.join(" + "))})`);
+                  }
+                  if (r.fixed > 0 || r.details.fixedItems.length > 0) {
+                    storyParts.push(`<strong>📌 Uscite Fisse -€ ${formatEuroIt(r.fixed)}</strong>${fixedNames ? ` (${esc(fixedNames)})` : ""}`);
+                  }
+                  if (r.variable > 0) {
+                    storyParts.push(`<strong>🛍️ Una-Tantum -€ ${formatEuroIt(r.variable)}</strong>${varNames ? ` (${esc(varNames)})` : ""}`);
                   }
                   if (r.details.taxItems.length > 0) {
-                    storyParts.push(`<strong>${r.details.taxItems.length} ${r.details.taxItems.length === 1 ? "scadenza" : "scadenze"} Tasse</strong> per <strong>€ ${formatEuroIt(r.taxes)}</strong>${taxNamed ? `: ${esc(taxNamed)}${moreTaxesCount > 0 ? ` (+altre ${moreTaxesCount})` : ""}` : ""}`);
+                    storyParts.push(`<strong>💶 Tasse (${r.details.taxItems.length}) -€ ${formatEuroIt(r.taxes)}</strong>${taxNamed ? `: ${esc(taxNamed)}${moreTaxesCount > 0 ? ` (+altre ${moreTaxesCount})` : ""}` : ""}`);
                   } else {
-                    storyParts.push(`nessuna tassa in calendario`);
+                    storyParts.push(`nessuna tassa da pagare`);
                   }
 
                   const storyEnd = r.netBeforeAcc >= 0
-                    ? `Avanzo del mese prima dell'accantonamento: <strong class="val-ok">+€ ${formatEuroIt(r.netBeforeAcc)}</strong>.`
-                    : `Disavanzo del mese prima dell'accantonamento: <strong class="val-danger">€ ${formatEuroIt(r.netBeforeAcc)}</strong> (coperto attingendo dal saldo precedente).`;
+                    ? `Avanzo prima dell'accantonamento: <strong class="val-ok">+€ ${formatEuroIt(r.netBeforeAcc)}</strong>.`
+                    : `Disavanzo del mese prima dell'accantonamento: <strong class="val-danger">€ ${formatEuroIt(r.netBeforeAcc)}</strong> (coperto dal saldo precedente).`;
+
+                  const flexiaDetailColHtml = `
+                    <div class="sim-detail-line">
+                      <span>− ${esc(acc.flexia.name || "Carta Flexia")}${r.flexiaNote ? ` <span class="hint">(${esc(r.flexiaNote)})</span>` : ""}</span>
+                      <strong class="${r.flexia > 0 ? "val-danger" : "val-ok"}">${r.flexia > 0 ? `-€ ${formatEuroIt(r.flexia)}` : "€ 0,00"}</strong>
+                    </div>
+                  `;
 
                   return `
                     <div class="sim-month-card ${cardCls}">
                       <div class="sim-month-head">
                         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                           <strong style="font-size:16px;">${r.idx}. ${esc(r.label)}</strong>
-                          ${isNegBal ? `<span class="tag tag-danger">🔴 Conto sotto zero</span>` : (r.netAfterAcc >= 0 ? `<span class="tag tag-ok">📈 Mese in attivo</span>` : `<span class="tag tag-warn">📉 Mese in calo</span>`)}
+                          ${isNegBal ? `<span class="tag tag-danger">🔴 Conto sotto zero</span>` : (r.netAfterAcc >= 0 ? `<span class="tag tag-ok">📈 Mese positivo</span>` : `<span class="tag tag-warn">📉 Mese in calo</span>`)}
                           ${isMinMonth ? `<span class="tag tag-danger">Punto minimo</span>` : ""}
                           ${isMaxOutMonth && !isMinMonth ? `<span class="tag tag-warn">Picco spese</span>` : ""}
-                          ${r.flexiaJustCleared ? `<span class="tag tag-ok">🎉 Flexia estinta</span>` : ""}
+                          ${r.flexiaJustCleared ? `<span class="tag tag-ok">🎉 Ultima rata Flexia</span>` : (r.flexia === 0 && acc.flexia.enabled && !acc.flexia.alwaysInBudget ? `<span class="tag tag-ok">✅ Flexia € 0</span>` : "")}
                           ${r.details.unpricedTaxItems.length > 0 ? `<span class="tag tag-warn">⚠️ ${r.details.unpricedTaxItems.length} senza €</span>` : ""}
                         </div>
                         <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; font-variant-numeric:tabular-nums;">
-                          <span class="hint" style="font-size:12.5px;">Flusso netto: <strong class="${r.netAfterAcc >= 0 ? "val-ok" : "val-danger"}">${r.netAfterAcc >= 0 ? "+" : ""}€ ${formatEuroIt(r.netAfterAcc)}</strong></span>
-                          <span style="font-size:16px; font-weight:900;">Fine Mese: <span class="${isNegBal ? "val-danger" : "val-ok"}">€ ${formatEuroIt(r.endFree)}</span></span>
+                          <span class="hint" style="font-size:12.5px;">Variazione mese: <strong class="${r.netAfterAcc >= 0 ? "val-ok" : "val-danger"}">${r.netAfterAcc >= 0 ? "+" : ""}€ ${formatEuroIt(r.netAfterAcc)}</strong></span>
+                          <span style="font-size:16px; font-weight:900;">Disponibile Fine Mese: <span class="${isNegBal ? "val-danger" : "val-ok"}">€ ${formatEuroIt(r.endFree)}</span></span>
                         </div>
                       </div>
 
@@ -13672,66 +13815,73 @@
                         <span>+</span>
                         <span class="sim-eq-chip val-ok">Entrate € ${formatEuroIt(r.income)}</span>
                         <span>−</span>
-                        <span class="sim-eq-chip val-danger">Rate/Fisse € ${formatEuroIt(r.mortgage + r.flexia + r.fixed + r.variable)}</span>
+                        <span class="sim-eq-chip val-danger">Mutuo/Flexia € ${formatEuroIt(r.mortgage + r.flexia)}</span>
+                        <span>−</span>
+                        <span class="sim-eq-chip val-danger">Fisse € ${formatEuroIt(r.fixed + r.variable)}</span>
                         <span>−</span>
                         <span class="sim-eq-chip ${r.taxes > 0 ? "val-danger" : ""}">Tasse € ${formatEuroIt(r.taxes)}</span>
                         ${r.accMonthly > 0 ? `<span>−</span><span class="sim-eq-chip">Accant. € ${formatEuroIt(r.accMonthly)}</span>` : ""}
                         <span>=</span>
                         <span class="sim-eq-chip ${isNegBal ? "val-danger" : "val-ok"}" style="font-weight:900;">€ ${formatEuroIt(r.endFree)}</span>
-                        ${r.savedTotal > 0 ? `<span class="hint" style="font-size:12px;">(Fondo accantonato: <strong>€ ${formatEuroIt(r.savedTotal)}</strong>)</span>` : ""}
+                        ${r.savedTotal > 0 ? `<span class="hint" style="font-size:12px;">(Messo da parte: <strong>€ ${formatEuroIt(r.savedTotal)}</strong>)</span>` : ""}
                       </div>
 
-                      <div class="hint" style="font-size:12.5px; line-height:1.45;">
-                        <strong>Cosa succede:</strong> ${storyParts.join("; ")}. ${storyEnd}${r.accMonthly > 0 ? ` Accantonando € ${formatEuroIt(r.accMonthly)}, la variazione netta sul conto è <strong class="${r.netAfterAcc >= 0 ? "val-ok" : "val-danger"}">${r.netAfterAcc >= 0 ? "+" : ""}€ ${formatEuroIt(r.netAfterAcc)}</strong>.` : ""}
+                      <div class="hint" style="font-size:12.5px; line-height:1.5;">
+                        <strong>Cosa succede:</strong> ${storyParts.join(" • ")}. ${storyEnd}${r.accMonthly > 0 ? ` Mettendo da parte € ${formatEuroIt(r.accMonthly)}, la variazione netta sul conto è <strong class="${r.netAfterAcc >= 0 ? "val-ok" : "val-danger"}">${r.netAfterAcc >= 0 ? "+" : ""}€ ${formatEuroIt(r.netAfterAcc)}</strong>.` : ""}
                       </div>
 
                       <details class="sim-month-details">
-                        <summary>🔍 Verifica voci esatte di ${esc(r.label)} (${r.details.incomeItems.length} entrate • ${r.details.taxItems.length} tasse • Mutuo/Flexia/Fisse)</summary>
+                        <summary>🔍 Dettaglio voci esatte di ${esc(r.label)} (Entrate € ${formatEuroIt(r.income)} • Fisse € ${formatEuroIt(r.fixed + r.variable)} • Mutuo/Flexia € ${formatEuroIt(r.mortgage + r.flexia)} • Tasse € ${formatEuroIt(r.taxes)})</summary>
                         <div class="sim-detail-cols">
                           <div class="sim-detail-col">
-                            <strong style="font-size:12px; text-transform:uppercase; color:var(--muted);">💵 Entrate &amp; Spese Ricorrenti</strong>
+                            <strong style="font-size:12px; text-transform:uppercase; color:var(--muted);">💵 Entrate del Mese (Totale: +€ ${formatEuroIt(r.income)})</strong>
                             ${
                               r.details.incomeItems.length === 0
                                 ? `<div class="sim-detail-line"><span>Nessuna entrata attiva</span><span class="val-danger">€ 0,00</span></div>`
                                 : r.details.incomeItems.map(inc => `
                                     <div class="sim-detail-line">
-                                      <span>+ ${esc(inc.title)}${inc.frequency === "yearly" ? ` <span class="hint">(annuale € ${formatEuroIt(inc.rawAmount)} ÷12)</span>` : (inc.frequency === "one_time" ? ` <span class="hint">(una-tantum ${esc(inc.note)})</span>` : "")}</span>
+                                      <span>+ <strong>${esc(inc.title)}</strong>${inc.frequency === "yearly" ? ` <span class="hint">(annuale € ${formatEuroIt(inc.rawAmount)} ÷12)</span>` : (inc.note ? ` <span class="hint">(${esc(inc.note)})</span>` : "")}</span>
                                       <strong class="val-ok">+€ ${formatEuroIt(inc.amount)}</strong>
                                     </div>
                                   `).join("")
                             }
+                            <strong style="font-size:12px; text-transform:uppercase; color:var(--muted); margin-top:6px;">🏦 Mutuo &amp; Flexia (Totale: -€ ${formatEuroIt(r.mortgage + r.flexia)})</strong>
                             ${r.mortgage > 0 || acc.mortgage.enabled ? `
                               <div class="sim-detail-line">
-                                <span>− ${esc(acc.mortgage.name || "Mutuo")} <span class="hint">(${esc(r.details.mortgageSource || "")})</span></span>
+                                <span>− <strong>${esc(acc.mortgage.name || "Mutuo")}</strong> <span class="hint">(${esc(r.details.mortgageSource || "")})</span></span>
                                 <strong class="${r.mortgage > 0 ? "val-danger" : ""}">-€ ${formatEuroIt(r.mortgage)}</strong>
                               </div>
                             ` : ""}
-                            <div class="sim-detail-line">
-                              <span>− ${esc(acc.flexia.name || "Carta Flexia")} <span class="hint">(${esc(r.flexiaNote || r.details.flexiaSource || "")})</span></span>
-                              <strong class="${r.flexia > 0 ? "val-danger" : "val-ok"}">${r.flexia > 0 ? `-€ ${formatEuroIt(r.flexia)}` : "€ 0,00"}</strong>
-                            </div>
-                            ${r.details.fixedItems.map(fx => `
-                              <div class="sim-detail-line">
-                                <span>− ${esc(fx.title)}${fx.note ? ` <span class="hint">(${esc(fx.note)})</span>` : ""}</span>
-                                <strong class="val-danger">-€ ${formatEuroIt(fx.amount)}</strong>
-                              </div>
-                            `).join("")}
-                            ${r.details.variableItems.map(vx => `
-                              <div class="sim-detail-line">
-                                <span>− Una-tantum ${esc(vx.title)} (${esc(formatItDate(vx.date))})</span>
-                                <strong class="val-danger">-€ ${formatEuroIt(vx.amount)}</strong>
-                              </div>
-                            `).join("")}
+                            ${flexiaDetailColHtml}
+                            <strong style="font-size:12px; text-transform:uppercase; color:var(--muted); margin-top:6px;">📌 Uscite Fisse &amp; Una-Tantum (Totale: -€ ${formatEuroIt(r.fixed + r.variable)})</strong>
+                            ${
+                              (r.details.fixedItems.length === 0 && r.details.variableItems.length === 0)
+                                ? `<div class="sim-detail-line"><span class="hint">Nessuna uscita fissa o una-tantum attiva.</span><strong>€ 0,00</strong></div>`
+                                : `
+                                  ${r.details.fixedItems.map(fx => `
+                                    <div class="sim-detail-line">
+                                      <span>− <strong>${esc(fx.title)}</strong>${fx.note ? ` <span class="hint">(${esc(fx.note)})</span>` : ""}</span>
+                                      <strong class="val-danger">-€ ${formatEuroIt(fx.amount)}</strong>
+                                    </div>
+                                  `).join("")}
+                                  ${r.details.variableItems.map(vx => `
+                                    <div class="sim-detail-line">
+                                      <span>− Una-tantum <strong>${esc(vx.title)}</strong> (${esc(formatItDate(vx.date))})${vx.note ? ` <span class="hint">• ${esc(vx.note)}</span>` : ""}</span>
+                                      <strong class="val-danger">-€ ${formatEuroIt(vx.amount)}</strong>
+                                    </div>
+                                  `).join("")}
+                                `
+                            }
                           </div>
 
                           <div class="sim-detail-col">
-                            <strong style="font-size:12px; text-transform:uppercase; color:var(--muted);">💶 Scadenze su Tasse_CoseDaPagare (${r.details.taxItems.length})</strong>
+                            <strong style="font-size:12px; text-transform:uppercase; color:var(--muted);">💶 Scadenze su Tasse_CoseDaPagare (${r.details.taxItems.length} • Totale: -€ ${formatEuroIt(r.taxes)})</strong>
                             ${
                               r.details.taxItems.length === 0
                                 ? `<div class="sim-detail-line"><span class="hint">Nessuna tassa/scadenza in questo mese.</span><strong>€ 0,00</strong></div>`
                                 : r.details.taxItems.map(tx => `
                                     <div class="sim-detail-line">
-                                      <span>${esc(formatItDate(tx.date).slice(0, 5))} • ${esc(tx.title)}${tx.paid ? ` <span class="tag tag-ok" style="padding:1px 5px; font-size:10px;">Pagata</span>` : ""}${tx.amount <= 0 ? ` <span class="tag tag-warn" style="padding:1px 5px; font-size:10px;">Senza €</span>` : ""}</span>
+                                      <span>${esc(formatItDate(tx.date).slice(0, 5))} • <strong>${esc(tx.title)}</strong>${tx.paid ? ` <span class="tag tag-ok" style="padding:1px 5px; font-size:10px;">Pagata</span>` : ""}${tx.amount <= 0 ? ` <span class="tag tag-warn" style="padding:1px 5px; font-size:10px;">Senza €</span>` : ""}</span>
                                       <strong class="${tx.amount > 0 ? "val-danger" : "val-warn"}">${tx.amount > 0 ? `-€ ${formatEuroIt(tx.amount)}` : "€ 0,00"}</strong>
                                     </div>
                                   `).join("")
@@ -13748,11 +13898,12 @@
               <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
                 <div>
                   <strong style="font-size:16px;">📋 Cronoprogramma Dettagliato Mese per Mese</strong>
-                  <div class="hint" style="font-size:12.5px;">Controlla ogni entrata, rata e scadenza fiscale per verificare subito se mancano importi o ci sono anomalie.</div>
+                  <div class="hint" style="font-size:12.5px;">Controlla ogni entrata, uscita fissa, rata e scadenza fiscale per verificare subito impatti e correttezza dei dati.</div>
                 </div>
                 <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
                   <button type="button" class="btn btn-xs ${contiSimFilterMode === "all" ? "btn-primary" : ""}" id="contiSimFilterAllBtn">Tutti (${timeline.length})</button>
-                  <button type="button" class="btn btn-xs ${contiSimFilterMode === "critical" ? "btn-primary" : ""}" id="contiSimFilterCritBtn">Solo Tasse / Calo</button>
+                  <button type="button" class="btn btn-xs ${contiSimFilterMode === "neg" ? "btn-primary" : ""}" id="contiSimFilterNegBtn">Solo Mesi in Calo (${negFlowMonths.length})</button>
+                  <button type="button" class="btn btn-xs ${contiSimFilterMode === "taxes" ? "btn-primary" : ""}" id="contiSimFilterTaxBtn">Solo con Tasse (${taxActiveMonths.length})</button>
                   <button type="button" class="btn btn-xs" id="contiSimExpandAllBtn">▾ Espandi Voci</button>
                   <button type="button" class="btn btn-xs" id="contiSimCollapseAllBtn">▴ Comprimi</button>
                 </div>
@@ -13766,8 +13917,12 @@
               contiSimFilterMode = "all";
               renderContiSimulatorOutput();
             });
-            document.getElementById("contiSimFilterCritBtn")?.addEventListener("click", () => {
-              contiSimFilterMode = "critical";
+            document.getElementById("contiSimFilterNegBtn")?.addEventListener("click", () => {
+              contiSimFilterMode = "neg";
+              renderContiSimulatorOutput();
+            });
+            document.getElementById("contiSimFilterTaxBtn")?.addEventListener("click", () => {
+              contiSimFilterMode = "taxes";
               renderContiSimulatorOutput();
             });
             document.getElementById("contiSimExpandAllBtn")?.addEventListener("click", () => {
@@ -13826,10 +13981,10 @@
 
           const simImmInp = document.getElementById("contiSimImmInp");
           const simMonthInp = document.getElementById("contiSimMonthInp");
+          const simApplyFlexiaChk = document.getElementById("contiSimApplyFlexiaChk");
           if (simImmInp) {
             simImmInp.addEventListener("input", () => {
               contiSimImmediate = Math.max(0, parseEuroInput(simImmInp.value));
-              if (contiSimImmediate < flexiaUsed) contiSimClosesFlexia = false;
               renderContiSimulatorOutput();
             });
           }
@@ -13839,10 +13994,17 @@
               renderContiSimulatorOutput();
             });
           }
+          if (simApplyFlexiaChk) {
+            simApplyFlexiaChk.addEventListener("change", () => {
+              contiSimClosesFlexia = Boolean(simApplyFlexiaChk.checked);
+              renderContiSimulatorOutput();
+            });
+          }
           document.getElementById("contiSimFlexiaPayoffBtn")?.addEventListener("click", () => {
             contiSimImmediate = flexiaUsed;
             contiSimClosesFlexia = true;
             if (simImmInp) simImmInp.value = contiSimImmediate.toFixed(2);
+            if (simApplyFlexiaChk) simApplyFlexiaChk.checked = true;
             renderContiSimulatorOutput();
           });
           document.getElementById("contiSimAdd500Btn")?.addEventListener("click", () => {
@@ -13856,6 +14018,7 @@
             contiSimClosesFlexia = false;
             if (simImmInp) simImmInp.value = "0.00";
             if (simMonthInp) simMonthInp.value = "0.00";
+            if (simApplyFlexiaChk) simApplyFlexiaChk.checked = false;
             renderContiSimulatorOutput();
           });
           bodyEl.querySelectorAll(".conti-sim-horizon-btn").forEach(btn => {
@@ -13913,17 +14076,82 @@
                 <div class="field"><span class="lbl">Plafond Totale (€)</span><input class="input" id="tmFlxLim" type="number" step="50" min="100" value="${(Number(acc.flexia.limit) || 5000).toFixed(2)}" /></div>
                 <div class="field"><span class="lbl">Debito Attuale Eroso (€)</span><input class="input" id="tmFlxUsed" type="number" step="0.01" min="0" value="${(Number(acc.flexia.usedBalance) || 0).toFixed(2)}" /></div>
                 <div class="field"><span class="lbl">Rata Mensile Rimborso (€)</span><input class="input" id="tmFlxRata" type="number" step="10" min="0" value="${(Number(acc.flexia.monthlyInstallment) || 500).toFixed(2)}" /></div>
-                <div class="field full"><label style="display:flex; align-items:center; gap:8px; font-weight:700;"><input type="checkbox" id="tmFlxAlways" ${acc.flexia.alwaysInBudget ? "checked" : ""} /> <span>Considera sempre la rata nel bilancio mensile</span></label></div>
+                <div class="field">
+                  <span class="lbl">Rimborso entro il mese (opzionale)</span>
+                  <div style="display:flex; gap:6px; align-items:center;">
+                    <input class="input" id="tmFlxPayoffYm" type="month" value="${esc(acc.flexia.payoffEndYm || "")}" style="flex:1;" />
+                    <button type="button" class="btn btn-xs" id="tmFlxCalcRataBtn" title="Calcola rata mensile per estinguere entro questo mese">Calcola rata</button>
+                  </div>
+                </div>
+                <div class="field full">
+                  <span class="lbl">Comportamento nei mesi successivi all'estinzione</span>
+                  <select class="select" id="tmFlxModeSel">
+                    <option value="until_paid" ${!acc.flexia.alwaysInBudget ? "selected" : ""}>✅ Azzera la spesa (€ 0/mese) dopo l'estinzione del debito</option>
+                    <option value="always" ${acc.flexia.alwaysInBudget ? "selected" : ""}>♾️ Mantieni sempre la rata nel budget (la riutilizzo ogni mese)</option>
+                  </select>
+                </div>
+                <div class="field full"><span class="hint" id="tmFlxHint" style="font-size:12.5px;"></span></div>
               `,
+              onMount: (b) => {
+                const usedInp = b.querySelector("#tmFlxUsed");
+                const rataInp = b.querySelector("#tmFlxRata");
+                const ymInp = b.querySelector("#tmFlxPayoffYm");
+                const modeSel = b.querySelector("#tmFlxModeSel");
+                const hintEl = b.querySelector("#tmFlxHint");
+                function refreshHint() {
+                  const u = Math.max(0, parseFloat(usedInp?.value) || 0);
+                  const r = Math.max(0, parseFloat(rataInp?.value) || 0);
+                  const ym = String(ymInp?.value || "");
+                  let txt = "";
+                  if (u > 0 && r > 0) {
+                    const mCount = Math.ceil(u / r);
+                    const dt = new Date(curYear, curMonth + Math.max(0, mCount - 1), 1);
+                    txt = `Con € ${formatEuroIt(r)}/m estingui € ${formatEuroIt(u)} in ${mCount} ${mCount === 1 ? "mese" : "mesi"} (${monthNames[dt.getMonth()]} ${dt.getFullYear()}).`;
+                  }
+                  if (/^\d{4}-\d{2}$/.test(ym)) {
+                    const [ey, em] = ym.split("-").map(Number);
+                    const mSpan = Math.max(1, (ey - curYear) * 12 + ((em - 1) - curMonth) + 1);
+                    const needed = u > 0 ? Math.ceil(u / mSpan) : 0;
+                    txt += `${txt ? " • " : ""}Scadenza impostata a ${formatYmLabelIt(ym)} (${mSpan} mesi → serve rata € ${formatEuroIt(needed)}/m): dai mesi dopo scenderà a € 0.`;
+                  }
+                  if (hintEl) hintEl.textContent = txt;
+                }
+                ymInp?.addEventListener("change", () => {
+                  if (/^\d{4}-\d{2}$/.test(ymInp.value || "") && modeSel) {
+                    modeSel.value = "until_paid";
+                  }
+                  refreshHint();
+                });
+                usedInp?.addEventListener("input", refreshHint);
+                rataInp?.addEventListener("input", refreshHint);
+                b.querySelector("#tmFlxCalcRataBtn")?.addEventListener("click", () => {
+                  const ym = String(ymInp?.value || "");
+                  const u = Math.max(0, parseFloat(usedInp?.value) || 0);
+                  if (!/^\d{4}-\d{2}$/.test(ym)) { toast("Seleziona prima il mese target."); return; }
+                  const [ey, em] = ym.split("-").map(Number);
+                  const mSpan = Math.max(1, (ey - curYear) * 12 + ((em - 1) - curMonth) + 1);
+                  if (rataInp) rataInp.value = Math.ceil(u / mSpan).toFixed(2);
+                  if (modeSel) modeSel.value = "until_paid";
+                  refreshHint();
+                });
+                refreshHint();
+              },
               onConfirm: (b) => {
                 acc.flexia.name = b.querySelector("#tmFlxName").value.trim() || "Carta di Credito Flexia";
                 acc.flexia.limit = Math.max(100, parseFloat(b.querySelector("#tmFlxLim").value) || 5000);
                 acc.flexia.usedBalance = Math.max(0, parseFloat(b.querySelector("#tmFlxUsed").value) || 0);
                 acc.flexia.monthlyInstallment = Math.max(0, parseFloat(b.querySelector("#tmFlxRata").value) || 0);
-                acc.flexia.alwaysInBudget = Boolean(b.querySelector("#tmFlxAlways").checked);
+                const ymVal = String(b.querySelector("#tmFlxPayoffYm")?.value || "").trim();
+                acc.flexia.payoffEndYm = /^\d{4}-\d{2}$/.test(ymVal) ? ymVal : "";
+                acc.flexia.alwaysInBudget = b.querySelector("#tmFlxModeSel")?.value === "always";
+                acc.flexia.flexiaPolicy = 2;
+                const fGoal = acc.goals.find(g => g.id === "goal_flexia" || /\bflexia\b/i.test(String(g.title || "")));
+                if (fGoal && fGoal.monthlyAllocation > 0) {
+                  fGoal.monthlyAllocation = acc.flexia.monthlyInstallment;
+                }
                 save();
                 openPageSheet("contabilita");
-                toast("Carta Flexia aggiornata.");
+                toast("Carta Flexia aggiornata e collegata al cronoprogramma.");
               }
             });
           });
@@ -13958,22 +14186,23 @@
               ? isoDate(nowDt)
               : `${contabilitaViewYear}-${String(contabilitaViewMonth + 1).padStart(2, "0")}-15`;
             const isExistingOneTime = existing?.frequency === "one_time";
+            const isExistingYearlyExact = existing?.frequency === "yearly_exact";
             const effCur = existing
-              ? (isExistingOneTime ? (Number(existing.amount) || 0) : getEffectiveRecurringItemInfo(existing, activeYmKey).amount)
+              ? ((isExistingOneTime || isExistingYearlyExact) ? (Number(existing.amount) || 0) : getEffectiveRecurringItemInfo(existing, activeYmKey).amount)
               : 0;
-            const item = existing || { id: "", name: "", amount: 0, frequency: "monthly", onceDate: defaultOnceDate, active: true, notes: "", startYm: "" };
+            const item = existing || { id: "", name: "", amount: 0, frequency: "monthly", exactMonth: 12, onceDate: defaultOnceDate, active: true, notes: "", startYm: "" };
             const incPresets = [
-              { lbl: "💼 Stipendio", name: "Stipendio", freq: "monthly" },
-              { lbl: "🎄 Tredicesima", name: "Tredicesima", freq: "one_time" },
-              { lbl: "🏦 Bonifico", name: "Bonifico", freq: "one_time" },
-              { lbl: "🎁 Regalo", name: "Regalo / Mamma", freq: "one_time" }
+              { lbl: "💼 Stipendio", name: "Stipendio", freq: "monthly", exactMonth: 12 },
+              { lbl: "🎄 Tredicesima (Dic.)", name: "Tredicesima", freq: "yearly_exact", exactMonth: 12 },
+              { lbl: "🏦 Bonifico", name: "Bonifico", freq: "one_time", exactMonth: 12 },
+              { lbl: "🎁 Regalo", name: "Regalo / Mamma", freq: "one_time", exactMonth: 12 }
             ];
             openTouchAddModal({
               title: existing ? "✏️ Modifica Entrata" : "💵 Nuova Entrata",
               html: `
                 ${
                   !existing
-                    ? `<div class="field full"><div class="quick-chips-row">${incPresets.map(p => `<button type="button" class="btn btn-xs conti-inc-preset" data-name="${esc(p.name)}" data-freq="${p.freq}">${esc(p.lbl)}</button>`).join("")}</div></div>`
+                    ? `<div class="field full"><div class="quick-chips-row">${incPresets.map(p => `<button type="button" class="btn btn-xs conti-inc-preset" data-name="${esc(p.name)}" data-freq="${p.freq}" data-month="${p.exactMonth}">${esc(p.lbl)}</button>`).join("")}</div></div>`
                     : ""
                 }
                 <div class="field full"><span class="lbl">Descrizione (es. Stipendio, Tredicesima, Bonifico, Regalo)</span><input class="input" id="tmIncName" type="text" value="${esc(item.name)}" placeholder="Es. Tredicesima o Bonifico" /></div>
@@ -13981,13 +14210,20 @@
                 <div class="field">
                   <span class="lbl">Ricorrenza</span>
                   <select class="select" id="tmIncFreq">
-                    <option value="monthly" ${item.frequency === "monthly" ? "selected" : ""}>Mensile (€/mese)</option>
-                    <option value="one_time" ${item.frequency === "one_time" ? "selected" : ""}>Una-Tantum (solo nel mese/data)</option>
-                    <option value="yearly" ${item.frequency === "yearly" ? "selected" : ""}>Annuale spalmata (÷ 12)</option>
+                    <option value="monthly" ${item.frequency === "monthly" ? "selected" : ""}>Mensile (ogni mese)</option>
+                    <option value="yearly_exact" ${item.frequency === "yearly_exact" ? "selected" : ""}>Annuale NON spalmata (intera nel mese scelto)</option>
+                    <option value="one_time" ${item.frequency === "one_time" ? "selected" : ""}>Una-Tantum (solo 1 volta nella data scelta)</option>
+                    <option value="yearly" ${item.frequency === "yearly" ? "selected" : ""}>Annuale spalmata (÷ 12 al mese)</option>
+                  </select>
+                </div>
+                <div class="field full" id="tmIncExactMonthWrap" style="display:${item.frequency === "yearly_exact" ? "flex" : "none"};">
+                  <span class="lbl">Mese di incasso ogni anno (entra intera SOLO in questo mese, senza dividere per 12)</span>
+                  <select class="select" id="tmIncExactMonth">
+                    ${monthNames.map((mn, idx) => `<option value="${idx + 1}" ${(parseInt(item.exactMonth, 10) || 12) === (idx + 1) ? "selected" : ""}>${esc(mn)}</option>`).join("")}
                   </select>
                 </div>
                 <div class="field full" id="tmIncOnceDateWrap" style="display:${item.frequency === "one_time" ? "flex" : "none"};">
-                  <span class="lbl">Data incasso Una-Tantum (conta solo in questo mese, senza dividere per 12)</span>
+                  <span class="lbl">Data incasso Una-Tantum (es. 15/12/2027 — conta SOLO in quel mese, mai negli altri)</span>
                   <input class="input" id="tmIncOnceDate" type="date" value="${esc(item.onceDate || defaultOnceDate)}" />
                 </div>
                 <div class="field full" id="tmIncScopeWrap" style="display:${item.frequency === "one_time" ? "none" : "flex"};">
@@ -14001,7 +14237,7 @@
                           <option value="all">Tutti i mesi (anche precedenti)</option>
                         `
                         : `
-                          <option value="all" selected>Sempre (tutti i mesi)</option>
+                          <option value="all" selected>Sempre (tutti i mesi / anni)</option>
                           <option value="from_month">Solo da ${esc(mLabel)} in poi</option>
                         `
                     }
@@ -14011,12 +14247,15 @@
               `,
               onMount: (b) => {
                 const freqSel = b.querySelector("#tmIncFreq");
+                const exactWrap = b.querySelector("#tmIncExactMonthWrap");
+                const exactSel = b.querySelector("#tmIncExactMonth");
                 const onceWrap = b.querySelector("#tmIncOnceDateWrap");
                 const scopeWrap = b.querySelector("#tmIncScopeWrap");
                 const syncFreqFields = () => {
-                  const isOne = freqSel?.value === "one_time";
-                  if (onceWrap) onceWrap.style.display = isOne ? "flex" : "none";
-                  if (scopeWrap) scopeWrap.style.display = isOne ? "none" : "flex";
+                  const val = freqSel?.value || "monthly";
+                  if (onceWrap) onceWrap.style.display = val === "one_time" ? "flex" : "none";
+                  if (exactWrap) exactWrap.style.display = val === "yearly_exact" ? "flex" : "none";
+                  if (scopeWrap) scopeWrap.style.display = val === "one_time" ? "none" : "flex";
                 };
                 freqSel?.addEventListener("change", syncFreqFields);
                 b.querySelectorAll(".conti-inc-preset").forEach(btn => {
@@ -14024,6 +14263,7 @@
                     const nInp = b.querySelector("#tmIncName");
                     if (nInp) nInp.value = btn.dataset.name || "";
                     if (freqSel && btn.dataset.freq) freqSel.value = btn.dataset.freq;
+                    if (exactSel && btn.dataset.month) exactSel.value = btn.dataset.month;
                     syncFreqFields();
                     b.querySelector("#tmIncAmt")?.focus();
                   });
@@ -14033,7 +14273,8 @@
                 const name = b.querySelector("#tmIncName").value.trim();
                 const amt = Math.max(0, parseEuroInput(b.querySelector("#tmIncAmt").value));
                 const rawFreq = b.querySelector("#tmIncFreq").value;
-                const freq = ["monthly", "yearly", "one_time"].includes(rawFreq) ? rawFreq : "monthly";
+                const freq = ["monthly", "yearly", "yearly_exact", "one_time"].includes(rawFreq) ? rawFreq : "monthly";
+                const exactMonth = Math.min(12, Math.max(1, parseInt(b.querySelector("#tmIncExactMonth")?.value, 10) || 12));
                 const onceDate = /^\d{4}-\d{2}-\d{2}$/.test(b.querySelector("#tmIncOnceDate")?.value || "")
                   ? b.querySelector("#tmIncOnceDate").value
                   : defaultOnceDate;
@@ -14046,6 +14287,7 @@
                   const target = curAcc.incomes.find(x => x.id === existing.id) || existing;
                   target.name = name;
                   target.frequency = freq;
+                  target.exactMonth = exactMonth;
                   target.notes = notes;
                   if (freq === "one_time") {
                     target.amount = amt;
@@ -14063,6 +14305,7 @@
                     name,
                     amount: amt,
                     frequency: freq,
+                    exactMonth,
                     onceDate: freq === "one_time" ? onceDate : "",
                     active: true,
                     notes,
@@ -14073,7 +14316,7 @@
                 }
                 save();
                 openPageSheet("contabilita");
-                toast(freq === "one_time" ? "Entrata una-tantum salvata." : "Entrata salvata.");
+                toast(freq === "one_time" ? "Entrata una-tantum salvata." : (freq === "yearly_exact" ? "Entrata annuale non spalmata salvata." : "Entrata salvata."));
               }
             });
           }
@@ -14270,6 +14513,11 @@
                   existing.savedAmount = savedAmount;
                   existing.monthlyAllocation = monthlyAllocation;
                   existing.notes = notes;
+                  if ((existing.id === "goal_flexia" || /\bflexia\b/i.test(title)) && monthlyAllocation > 0) {
+                    acc.flexia.monthlyInstallment = monthlyAllocation;
+                    acc.flexia.alwaysInBudget = false;
+                    acc.flexia.flexiaPolicy = 2;
+                  }
                 } else {
                   acc.goals.push({ id: `goal_${uid()}`, title, targetAmount, savedAmount, monthlyAllocation, notes });
                 }
