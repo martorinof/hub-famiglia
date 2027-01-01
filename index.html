@@ -13048,7 +13048,7 @@
                                       <span class="tag tag-muted">${ms.taxEventsCount} tasse</span>
                                     </div>
                                     <div class="hint" style="font-size:13px;">
-                                      Entrate € ${formatEuroIt(ms.incomeMonthlyTotal)} • Tasse € ${formatEuroIt(ms.taxesOtherTotal)} • Mutuo € ${formatEuroIt(ms.mortgageAmount)} • Flexia € ${formatEuroIt(ms.flexiaAmount)}${ms.fixedExpensesTotal > 0 ? ` • Fisse € ${formatEuroIt(ms.fixedExpensesTotal)}` : ""}${ms.variableExpensesTotal > 0 ? ` • Una-Tantum € ${formatEuroIt(ms.variableExpensesTotal)}` : ""}
+                                      Entrate € ${formatEuroIt(ms.incomeMonthlyTotal)} • Tasse € ${formatEuroIt(ms.taxesOtherTotal)} • Mutuo € ${formatEuroIt(ms.mortgageAmount)} • ${ms.flexiaAmount > 0 ? `Flexia € ${formatEuroIt(ms.flexiaAmount)}` : `<span class="val-ok" style="font-weight:800;">Flexia € 0,00 (${acc.flexia.enabled ? "estinta" : "off"})</span>`}${ms.fixedExpensesTotal > 0 ? ` • Fisse € ${formatEuroIt(ms.fixedExpensesTotal)}` : ""}${ms.variableExpensesTotal > 0 ? ` • Una-Tantum € ${formatEuroIt(ms.variableExpensesTotal)}` : ""}
                                     </div>
                                   </div>
                                   <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
@@ -13495,7 +13495,7 @@
               const mName = `${monthNames[fMonth]} ${fYear}`;
               const shortLbl = `${monthNames[fMonth].slice(0, 3)} ${String(fYear).slice(2)}`;
 
-              const rawFlexiaCandidate = Math.max(0, Number(ms.rawFlexiaRate) || getEffectiveFlexiaRate(acc));
+              const rawFlexiaCandidate = Number.isFinite(Number(ms.rawFlexiaRate)) ? Number(ms.rawFlexiaRate) : getEffectiveFlexiaRate(acc);
               let simFlexiaAmt = ms.flexiaAmount;
               let freedFlexiaThisMonth = 0;
               let flexiaNote = ms.details?.flexiaSource || "";
@@ -13763,12 +13763,13 @@
                   } else {
                     storyParts.push(`<span class="val-danger">⚠️ Nessuna entrata prevista</span>`);
                   }
-                  const rateParts = [];
-                  if (r.mortgage > 0) rateParts.push(`Mutuo € ${formatEuroIt(r.mortgage)}`);
-                  if (r.flexia > 0) rateParts.push(`Flexia € ${formatEuroIt(r.flexia)}`);
-                  else if (acc.flexia.enabled && r.flexiaNote) rateParts.push(`Flexia € 0 (${r.flexiaNote})`);
-                  if (rateParts.length > 0) {
-                    storyParts.push(`<strong>🏦 Mutuo/Flexia -€ ${formatEuroIt(r.mortgage + r.flexia)}</strong> (${esc(rateParts.join(" + "))})`);
+                  if (r.mortgage > 0) {
+                    storyParts.push(`<strong>🏠 Mutuo -€ ${formatEuroIt(r.mortgage)}</strong>`);
+                  }
+                  if (r.flexia > 0) {
+                    storyParts.push(`<strong>💳 Flexia -€ ${formatEuroIt(r.flexia)}</strong>${r.flexiaNote ? ` (${esc(r.flexiaNote)})` : ""}`);
+                  } else if (acc.flexia.enabled) {
+                    storyParts.push(`<strong class="val-ok">✅ Flexia € 0,00</strong> (${esc(r.flexiaNote || "estinta — nessuna rata")})`);
                   }
                   if (r.fixed > 0 || r.details.fixedItems.length > 0) {
                     storyParts.push(`<strong>📌 Uscite Fisse -€ ${formatEuroIt(r.fixed)}</strong>${fixedNames ? ` (${esc(fixedNames)})` : ""}`);
@@ -13786,12 +13787,21 @@
                     ? `Avanzo prima dell'accantonamento: <strong class="val-ok">+€ ${formatEuroIt(r.netBeforeAcc)}</strong>.`
                     : `Disavanzo del mese prima dell'accantonamento: <strong class="val-danger">€ ${formatEuroIt(r.netBeforeAcc)}</strong> (coperto dal saldo precedente).`;
 
-                  const flexiaDetailColHtml = `
-                    <div class="sim-detail-line">
-                      <span>− ${esc(acc.flexia.name || "Carta Flexia")}${r.flexiaNote ? ` <span class="hint">(${esc(r.flexiaNote)})</span>` : ""}</span>
-                      <strong class="${r.flexia > 0 ? "val-danger" : "val-ok"}">${r.flexia > 0 ? `-€ ${formatEuroIt(r.flexia)}` : "€ 0,00"}</strong>
-                    </div>
-                  `;
+                  const flexiaDetailColHtml = acc.flexia.enabled
+                    ? (r.flexia > 0
+                        ? `
+                          <div class="sim-detail-line">
+                            <span>− <strong>${esc(acc.flexia.name || "Carta Flexia")}</strong>${r.flexiaNote ? ` <span class="hint">(${esc(r.flexiaNote)})</span>` : ""}</span>
+                            <strong class="val-danger">-€ ${formatEuroIt(r.flexia)}</strong>
+                          </div>
+                        `
+                        : `
+                          <div class="sim-detail-line">
+                            <span>✅ <strong>${esc(acc.flexia.name || "Carta Flexia")}</strong> <span class="hint">(${esc(r.flexiaNote || "estinta — nessuna rata")})</span></span>
+                            <strong class="val-ok">€ 0,00 (estinta)</strong>
+                          </div>
+                        `)
+                    : "";
 
                   return `
                     <div class="sim-month-card ${cardCls}">
@@ -13801,7 +13811,7 @@
                           ${isNegBal ? `<span class="tag tag-danger">🔴 Conto sotto zero</span>` : (r.netAfterAcc >= 0 ? `<span class="tag tag-ok">📈 Mese positivo</span>` : `<span class="tag tag-warn">📉 Mese in calo</span>`)}
                           ${isMinMonth ? `<span class="tag tag-danger">Punto minimo</span>` : ""}
                           ${isMaxOutMonth && !isMinMonth ? `<span class="tag tag-warn">Picco spese</span>` : ""}
-                          ${r.flexiaJustCleared ? `<span class="tag tag-ok">🎉 Ultima rata Flexia</span>` : (r.flexia === 0 && acc.flexia.enabled && !acc.flexia.alwaysInBudget ? `<span class="tag tag-ok">✅ Flexia € 0</span>` : "")}
+                          ${r.flexiaJustCleared ? `<span class="tag tag-ok">🎉 Ultima rata Flexia</span>` : (r.flexia === 0 && acc.flexia.enabled && !acc.flexia.alwaysInBudget ? `<span class="tag tag-ok">✅ Flexia Estinta (€ 0)</span>` : "")}
                           ${r.details.unpricedTaxItems.length > 0 ? `<span class="tag tag-warn">⚠️ ${r.details.unpricedTaxItems.length} senza €</span>` : ""}
                         </div>
                         <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; font-variant-numeric:tabular-nums;">
@@ -13813,16 +13823,15 @@
                       <div class="sim-eq-strip">
                         <span class="sim-eq-chip">Partenza € ${formatEuroIt(r.startFree)}</span>
                         <span>+</span>
-                        <span class="sim-eq-chip val-ok">Entrate € ${formatEuroIt(r.income)}</span>
-                        <span>−</span>
-                        <span class="sim-eq-chip val-danger">Mutuo/Flexia € ${formatEuroIt(r.mortgage + r.flexia)}</span>
-                        <span>−</span>
-                        <span class="sim-eq-chip val-danger">Fisse € ${formatEuroIt(r.fixed + r.variable)}</span>
-                        <span>−</span>
-                        <span class="sim-eq-chip ${r.taxes > 0 ? "val-danger" : ""}">Tasse € ${formatEuroIt(r.taxes)}</span>
+                        <span class="sim-eq-chip ${r.income > 0 ? "val-ok" : "val-danger"}">Entrate € ${formatEuroIt(r.income)}</span>
+                        ${r.mortgage > 0 ? `<span>−</span><span class="sim-eq-chip val-danger">Mutuo € ${formatEuroIt(r.mortgage)}</span>` : ""}
+                        ${r.flexia > 0 ? `<span>−</span><span class="sim-eq-chip val-danger">Flexia € ${formatEuroIt(r.flexia)}</span>` : ""}
+                        ${(r.fixed + r.variable) > 0 ? `<span>−</span><span class="sim-eq-chip val-danger">Fisse € ${formatEuroIt(r.fixed + r.variable)}</span>` : ""}
+                        ${r.taxes > 0 ? `<span>−</span><span class="sim-eq-chip val-danger">Tasse € ${formatEuroIt(r.taxes)}</span>` : `<span>−</span><span class="sim-eq-chip">Tasse € 0,00</span>`}
                         ${r.accMonthly > 0 ? `<span>−</span><span class="sim-eq-chip">Accant. € ${formatEuroIt(r.accMonthly)}</span>` : ""}
                         <span>=</span>
                         <span class="sim-eq-chip ${isNegBal ? "val-danger" : "val-ok"}" style="font-weight:900;">€ ${formatEuroIt(r.endFree)}</span>
+                        ${r.flexia === 0 && acc.flexia.enabled ? `<span class="sim-eq-chip val-ok" style="font-size:12px;">✅ Flexia € 0,00 (estinta)</span>` : ""}
                         ${r.savedTotal > 0 ? `<span class="hint" style="font-size:12px;">(Messo da parte: <strong>€ ${formatEuroIt(r.savedTotal)}</strong>)</span>` : ""}
                       </div>
 
@@ -13831,7 +13840,7 @@
                       </div>
 
                       <details class="sim-month-details">
-                        <summary>🔍 Dettaglio voci esatte di ${esc(r.label)} (Entrate € ${formatEuroIt(r.income)} • Fisse € ${formatEuroIt(r.fixed + r.variable)} • Mutuo/Flexia € ${formatEuroIt(r.mortgage + r.flexia)} • Tasse € ${formatEuroIt(r.taxes)})</summary>
+                        <summary>🔍 Dettaglio voci esatte di ${esc(r.label)} (Entrate € ${formatEuroIt(r.income)} • Mutuo € ${formatEuroIt(r.mortgage)} • Flexia € ${formatEuroIt(r.flexia)} • Fisse € ${formatEuroIt(r.fixed + r.variable)} • Tasse € ${formatEuroIt(r.taxes)})</summary>
                         <div class="sim-detail-cols">
                           <div class="sim-detail-col">
                             <strong style="font-size:12px; text-transform:uppercase; color:var(--muted);">💵 Entrate del Mese (Totale: +€ ${formatEuroIt(r.income)})</strong>
@@ -13845,11 +13854,11 @@
                                     </div>
                                   `).join("")
                             }
-                            <strong style="font-size:12px; text-transform:uppercase; color:var(--muted); margin-top:6px;">🏦 Mutuo &amp; Flexia (Totale: -€ ${formatEuroIt(r.mortgage + r.flexia)})</strong>
+                            <strong style="font-size:12px; text-transform:uppercase; color:var(--muted); margin-top:6px;">🏦 Mutuo &amp; Carta di Credito (Totale addebitato: ${r.mortgage + r.flexia > 0 ? `-€ ${formatEuroIt(r.mortgage + r.flexia)}` : "€ 0,00"})</strong>
                             ${r.mortgage > 0 || acc.mortgage.enabled ? `
                               <div class="sim-detail-line">
-                                <span>− <strong>${esc(acc.mortgage.name || "Mutuo")}</strong> <span class="hint">(${esc(r.details.mortgageSource || "")})</span></span>
-                                <strong class="${r.mortgage > 0 ? "val-danger" : ""}">-€ ${formatEuroIt(r.mortgage)}</strong>
+                                <span>${r.mortgage > 0 ? "−" : "✅"} <strong>${esc(acc.mortgage.name || "Mutuo")}</strong> <span class="hint">(${esc(r.details.mortgageSource || "")})</span></span>
+                                <strong class="${r.mortgage > 0 ? "val-danger" : "val-ok"}">${r.mortgage > 0 ? `-€ ${formatEuroIt(r.mortgage)}` : "€ 0,00"}</strong>
                               </div>
                             ` : ""}
                             ${flexiaDetailColHtml}
